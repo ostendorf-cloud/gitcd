@@ -52,7 +52,8 @@ tasks:
       - |
         addlicense -check -c "Simon Ostendorf" -y 2026 -l apache -s=only \
           $(find . \( -name "*.go" -o -name "*.sh" \) \
-            -not -path "./.git/*" -not -path "./.claude/*" -not -path "./bin/*" -not -path "./dist/*")
+            -not -path "./.git/*" -not -path "./.claude/*" -not -path "./bin/*" -not -path "./dist/*" \
+            -not -path "*/node_modules/*")
 
   lint:license-spdx:
     desc: Every covered source file names the license of LICENSE

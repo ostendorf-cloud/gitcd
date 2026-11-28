@@ -2,6 +2,8 @@ extends: default
 
 ignore:
   - .claude/worktrees/
+  - site/web/node_modules/
+  - site/web/pnpm-lock.yaml
 
 rules:
   line-length:
