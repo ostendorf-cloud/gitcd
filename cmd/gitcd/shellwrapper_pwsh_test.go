@@ -73,7 +73,9 @@ func TestShellWrapper_ExecutesInPowerShell(t *testing.T) {
 	runGit(t, home, "config", "--global", "url."+testenv.FileURL(source)+".insteadOf", cloneURL)
 
 	scriptPath := filepath.Join(t.TempDir(), "init.ps1")
-	writeFile(t, scriptPath, shell.PowerShell()+pwshHarness(cloneURL))
+	// Outside the clone root, like a worktreeDir outside it would be.
+	worktreePath := filepath.Join(t.TempDir(), "feat-x")
+	writeFile(t, scriptPath, shell.PowerShell()+pwshHarness(cloneURL, worktreePath))
 
 	cmd := exec.CommandContext(context.Background(), pwshBinary, "-NoLogo", "-NoProfile", "-NonInteractive", "-File", scriptPath)
 	cmd.Env = append(os.Environ(),
@@ -98,6 +100,10 @@ func TestShellWrapper_ExecutesInPowerShell(t *testing.T) {
 		{"DRYRUN_OUT", wantClonePath},
 		{"CLONE_CWD", wantClonePath},
 		{"CLONE_CHANGED", "True"},
+		{"WORKTREE_CWD", worktreePath},
+		{"WORKTREE_CHANGED", "True"},
+		{"WT_CWD", worktreePath},
+		{"WT_CHANGED", "True"},
 		{"FAIL_EXIT", "2"},
 		{"FAIL_OUT_EMPTY", "True"},
 		{"FAIL_CHANGED", "False"},
@@ -111,7 +117,7 @@ func TestShellWrapper_ExecutesInPowerShell(t *testing.T) {
 		{"STRICT_VERSION_OUT", "gitcd dev (commit none, built unknown)"},
 		{"STRICT_VERSION_FLAG_OUT", "gitcd dev (commit none, built unknown)"},
 	} {
-		if want.key == "DRYRUN_OUT" || want.key == "CLONE_CWD" {
+		if want.key == "DRYRUN_OUT" || want.key == "CLONE_CWD" || want.key == "WORKTREE_CWD" || want.key == "WT_CWD" {
 			// A path: the same directory can be spelled with a short
 			// (8.3) or a long name on Windows.
 			if !samePath(got[want.key], want.value) {
@@ -131,9 +137,10 @@ func TestShellWrapper_ExecutesInPowerShell(t *testing.T) {
 // controls rather than anything user supplied, to drive the function
 // through every behaviour the acceptance criteria name. Each step prints
 // a "KEY=value" marker parseMarkers reads back.
-func pwshHarness(cloneURL string) string {
+func pwshHarness(cloneURL, worktreePath string) string {
 	return fmt.Sprintf(`
 $cloneUrl = '%s'
+$worktreePath = '%s'
 $initial = (Get-Location).Path
 "FUNCTION_DEFINED=$((Get-Command gitcd -CommandType Function -ErrorAction SilentlyContinue) -ne $null)"
 
@@ -148,6 +155,20 @@ $dryRunOut = gitcd clone --dry-run $cloneUrl 2>$null
 gitcd clone $cloneUrl 2>$null | Out-Null
 "CLONE_CWD=$((Get-Location).Path)"
 "CLONE_CHANGED=$((Get-Location).Path -ne $initial)"
+
+# A linked worktree of the clone, for "worktree" and "wt" below.
+git worktree add -b feat/x $worktreePath 2>$null | Out-Null
+Set-Location -LiteralPath $initial
+
+# "worktree" and its spelling "wt" print the path of the worktree their
+# filter selects: both must "cd" into it, like "cd" does.
+gitcd worktree --repo widget feat/x 2>$null | Out-Null
+"WORKTREE_CWD=$((Get-Location).Path)"
+"WORKTREE_CHANGED=$((Get-Location).Path -ne $initial)"
+Set-Location -LiteralPath $initial
+gitcd wt --repo widget feat/x 2>$null | Out-Null
+"WT_CWD=$((Get-Location).Path)"
+"WT_CHANGED=$((Get-Location).Path -ne $initial)"
 Set-Location -LiteralPath $initial
 
 # "clone" with no argument is gitcd's own, deterministic, no network
@@ -197,7 +218,7 @@ try {
 } catch {
     "STRICT_ERROR=$($_.Exception.Message)"
 }
-`, cloneURL)
+`, cloneURL, worktreePath)
 }
 
 // parseMarkers splits "KEY=value" lines in out into a map, ignoring every

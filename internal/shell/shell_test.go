@@ -285,6 +285,31 @@ func TestWrapper_WorktreeCommandChangesDirectory(t *testing.T) {
 	}
 }
 
+// TestFish_ChangesDirectoryForTheWorktreeCommand checks by string match
+// only, since fish is not installed here, that the fish snippet puts
+// "worktree" and its spelling "wt" in the same case as the other commands
+// that print a path.
+func TestFish_ChangesDirectoryForTheWorktreeCommand(t *testing.T) {
+	t.Parallel()
+
+	const want = "case clone path cd worktree wt\n"
+	if !strings.Contains(shell.Fish(), want) {
+		t.Fatalf("fish snippet does not contain %q: %s", want, shell.Fish())
+	}
+}
+
+// TestPowerShell_ChangesDirectoryForTheWorktreeCommand is the PowerShell
+// counterpart of the fish string test, next to the real PowerShell run in
+// cmd/gitcd.
+func TestPowerShell_ChangesDirectoryForTheWorktreeCommand(t *testing.T) {
+	t.Parallel()
+
+	const want = "{ $_ -in 'clone', 'path', 'cd', 'worktree', 'wt' }"
+	if !strings.Contains(shell.PowerShell(), want) {
+		t.Fatalf("powershell snippet does not contain %q: %s", want, shell.PowerShell())
+	}
+}
+
 // TestFish_GuardsABareCall checks the fish snippet by string match only,
 // since fish is not installed here: an empty "$argv" expands to no word at
 // all, so "switch $argv[1]" has to stay behind a guard that runs the
