@@ -2,5 +2,8 @@ bin/
 dist/
 coverage.out
 .DS_Store
+site/web/node_modules/
+site/web/.prerender-ssr/
+site/web/src/generated/
 .claude/worktrees/
 .claude/.cc-writes/

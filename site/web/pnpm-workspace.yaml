@@ -1,0 +1,8 @@
+# web/ is a single package, not a multi-package workspace. pnpm 12 reads "overrides" from
+# this file and no longer from a "pnpm" field in package.json (https://pnpm.io/settings).
+#
+# One @testing-library/dom across jest-dom, user-event and @testing-library/vue: without
+# this, @testing-library/vue pulls in an older major next to the one the other two need,
+# and Vitest sees two instances in one run.
+overrides:
+  '@testing-library/dom': '^10'
