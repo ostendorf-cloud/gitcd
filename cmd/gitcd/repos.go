@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/ostendorf-cloud/gitcd/internal/config"
 	"github.com/ostendorf-cloud/gitcd/internal/scan"
@@ -43,6 +44,10 @@ import (
 //     repository shares that repository's remote and local git
 //     configuration, so fetching or checking one again repeats exactly
 //     what its main checkout's own pass already covered.
+//   - "worktree --repo" passes false: it resolves the query to a main
+//     checkout, then asks git for that repository's worktrees itself, so
+//     a query matching a repository and each of its worktrees stays
+//     unambiguous.
 //
 // The result is sorted once here, by repoName, before any caller sees
 // it: the deleted discoverRepos sorted its own results the same way, and
@@ -71,8 +76,24 @@ import (
 // git registers somewhere else entirely under root, unrelated to its
 // main checkout's own name, sorts wherever its own repoName falls
 // instead, exactly like any other repository.
+//
+// A caller that includes worktrees also gets the ones outside root that
+// lie in the repository's configured "worktreeDir", where "worktree add"
+// puts them: scan.WithOutsideWorktrees. They are named by their absolute
+// path and sort after every repository under root, by that path. Without
+// "worktreeDir", or with one inside root, the result is the same as
+// before. A worktree outside root that is not in "worktreeDir", that git
+// lists as prunable or whose directory is gone, is never reported: git
+// registers worktrees in places gitcd did not choose, a scratch directory
+// above all.
 func scanRepositories(ctx context.Context, cfg config.Config, managedDir string, includeWorktrees bool) ([]scan.Result, error) {
-	results, err := scan.Walk(ctx, cfg.Root, cfg, managedDir)
+	// A caller that hides worktrees has no use for the ones outside root,
+	// so the extra work is only done for a caller that reports them.
+	var opts []scan.Option
+	if includeWorktrees {
+		opts = append(opts, scan.WithOutsideWorktrees())
+	}
+	results, err := scan.Walk(ctx, cfg.Root, cfg, managedDir, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -85,6 +106,10 @@ func scanRepositories(ctx context.Context, cfg config.Config, managedDir string,
 		kept = append(kept, res)
 	}
 	sort.Slice(kept, func(i, j int) bool {
+		outsideI, outsideJ := outsideRoot(cfg.Root, kept[i].Repo.Path), outsideRoot(cfg.Root, kept[j].Repo.Path)
+		if outsideI != outsideJ {
+			return outsideJ
+		}
 		return repoName(cfg.Root, kept[i].Repo.Path) < repoName(cfg.Root, kept[j].Repo.Path)
 	})
 	return kept, nil
@@ -126,13 +151,24 @@ func keepInspectable(results []scan.Result, logger *slog.Logger) []scan.Result {
 // "doctor" report it under: path relative to root, "/" separated
 // regardless of platform, so a long host/owner/repo path still reads as
 // one recognisable unit rather than an ambiguous bare repository name two
-// different owners could both carry.
+// different owners could both carry. A path outside root, a worktree in
+// its configured worktreeDir, has no such relative name, so it is reported
+// by its absolute path, "/" separated like the rest.
 func repoName(root, path string) string {
+	if outsideRoot(root, path) {
+		return filepath.ToSlash(path)
+	}
 	rel, err := filepath.Rel(root, path)
 	if err != nil {
 		return path
 	}
 	return filepath.ToSlash(rel)
+}
+
+// outsideRoot reports whether path is not root and not below it.
+func outsideRoot(root, path string) bool {
+	rel, err := filepath.Rel(root, path)
+	return err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // findByName reports every repository scanRepositories finds under

@@ -13,7 +13,10 @@
 // "<repo>/.claude/worktrees/<branch>" convention: once a repository
 // boundary is found, scan asks git itself which worktrees it has
 // registered for it, rather than looking any further inside a path the
-// boundary rule always skips past.
+// boundary rule always skips past. Only a worktree under root is reported
+// that way, unless WithOutsideWorktrees is given: it also reports one
+// outside root that lies in the repository's configured worktree
+// directory.
 package scan
 
 import (
@@ -41,13 +44,36 @@ type Result struct {
 	Err  error
 }
 
+// Option changes what Walk reports.
+type Option func(*options)
+
+type options struct {
+	outsideWorktrees bool
+}
+
+// WithOutsideWorktrees makes Walk also report a linked worktree that lies
+// outside root, provided git has it registered for a repository under
+// root, git does not list it as prunable, its directory exists and it lies
+// under the directory cfg.WorktreeDir resolves to for that repository:
+// where "gitcd worktree add" puts one, and nowhere else. Without
+// cfg.WorktreeDir, or with one that resolves to a directory inside root, it
+// changes nothing: a worktree inside root is reported either way.
+func WithOutsideWorktrees() Option {
+	return func(o *options) { o.outsideWorktrees = true }
+}
+
 // Walk walks root for every repository boundary under it and reports one
 // Result per match, in the deterministic lexical order filepath.WalkDir
 // already visits directories in. managedDir is profile.Inspect's own
 // "gitcd apply" managed directory, passed through unchanged. A root that
 // does not exist yet yields no results and no error: a clone root nothing
 // has ever been cloned into is not a failure.
-func Walk(ctx context.Context, root string, cfg config.Config, managedDir string) ([]Result, error) {
+func Walk(ctx context.Context, root string, cfg config.Config, managedDir string, opts ...Option) ([]Result, error) {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
+
 	if _, err := os.Stat(root); err != nil {
 		if os.IsNotExist(err) {
 			return nil, nil
@@ -86,7 +112,7 @@ func Walk(ctx context.Context, root string, cfg config.Config, managedDir string
 			return nil
 		}
 
-		if err := inspectBoundary(ctx, path, root, resolvedRoot, cfg, managedDir, &results, seen); err != nil {
+		if err := inspectBoundary(ctx, path, root, resolvedRoot, cfg, managedDir, o, &results, seen); err != nil {
 			return err
 		}
 		// This path is a repository boundary: whatever it holds beneath
@@ -113,8 +139,10 @@ func Walk(ctx context.Context, root string, cfg config.Config, managedDir string
 // resolvedRoot is root with any symlink resolved, matching the form git
 // itself reports a worktree's path in, used only to recognise which
 // worktree sits under root; every path actually inspected and stored
-// stays expressed against root exactly as given.
-func inspectBoundary(ctx context.Context, path, root, resolvedRoot string, cfg config.Config, managedDir string, results *[]Result, seen map[string]bool) error {
+// stays expressed against root exactly as given. With outsideWorktrees set,
+// a registered worktree that is not under root is reported too when it
+// lies under path's resolved worktree directory: see WithOutsideWorktrees.
+func inspectBoundary(ctx context.Context, path, root, resolvedRoot string, cfg config.Config, managedDir string, o options, results *[]Result, seen map[string]bool) error {
 	if seen[path] {
 		return nil
 	}
@@ -142,7 +170,7 @@ func inspectBoundary(ctx context.Context, path, root, resolvedRoot string, cfg c
 		return nil
 	}
 
-	worktrees, err := git.Worktrees(ctx, path)
+	worktrees, err := git.ListWorktrees(ctx, path)
 	if err != nil {
 		if inspectErr != nil {
 			// The repository is already reported with its own error: a
@@ -151,12 +179,34 @@ func inspectBoundary(ctx context.Context, path, root, resolvedRoot string, cfg c
 		}
 		return fmt.Errorf("scan: list the worktrees of %s: %w", path, err)
 	}
+
+	var worktreeDir, resolvedWorktreeDir string
+	if o.outsideWorktrees {
+		worktreeDir, err = config.ResolveWorktreeDir(cfg.WorktreeDir, path)
+		if err != nil {
+			return fmt.Errorf("scan: resolve worktreeDir for %s: %w", path, err)
+		}
+		resolvedWorktreeDir = worktreeDir
+		if resolved, err := filepath.EvalSymlinks(worktreeDir); worktreeDir != "" && err == nil {
+			resolvedWorktreeDir = resolved
+		}
+	}
 	for _, worktree := range worktrees {
-		candidate, ok := relocateUnderRoot(filepath.Clean(worktree), root, resolvedRoot)
+		candidate, ok := relocateUnderRoot(filepath.Clean(worktree.Path), root, resolvedRoot)
+		if !ok && worktreeDir != "" && !worktree.Prunable {
+			candidate, ok = relocateUnderDir(filepath.Clean(worktree.Path), worktreeDir, resolvedWorktreeDir)
+			if ok {
+				// Git never lists a locked worktree as prunable, even once
+				// its directory is gone, so look for the directory here.
+				if _, err := os.Stat(candidate); err != nil {
+					ok = false
+				}
+			}
+		}
 		if !ok || candidate == path || seen[candidate] {
 			continue
 		}
-		if err := inspectBoundary(ctx, candidate, root, resolvedRoot, cfg, managedDir, results, seen); err != nil {
+		if err := inspectBoundary(ctx, candidate, root, resolvedRoot, cfg, managedDir, o, results, seen); err != nil {
 			return err
 		}
 	}
@@ -176,6 +226,18 @@ func isLinkedWorktree(ctx context.Context, path string) bool {
 		return false
 	}
 	return gitDir != commonDir
+}
+
+// relocateUnderDir is relocateUnderRoot for a worktree directory: it reports
+// whether worktree, a path git reported with any symlink resolved, lies
+// strictly below resolvedDir, dir with any symlink resolved, and returns it
+// rejoined onto dir as configured. dir itself is not a worktree.
+func relocateUnderDir(worktree, dir, resolvedDir string) (path string, ok bool) {
+	rel, err := filepath.Rel(resolvedDir, worktree)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return filepath.Join(dir, rel), true
 }
 
 // relocateUnderRoot reports whether worktree, a path git reported with any
