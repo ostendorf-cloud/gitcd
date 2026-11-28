@@ -131,16 +131,20 @@ jobs:
   #
   # Covered: every .go and .sh file, the generated internal/config/gitkeys.go
   # included, since its generator writes the header. Not covered: .claude/
-  # (agent worktrees), .git/, bin/ and dist/ (build output). Keep this find
-  # in step with the one in Taskfile.yaml.
+  # (agent worktrees), .git/, bin/ and dist/ (build output) and any
+  # node_modules/ (installed packages). Keep this find in step with the one
+  # in Taskfile.yaml. The site's own .go files are covered.
   license:
     uses: ostendorf-cloud/workflows/.github/workflows/reusable-license.yaml@v0
     with:
       copyright-holder: Simon Ostendorf
       year: "2026"
       license-type: apache
-      find-commands: |
-        find . \( -name "*.go" -o -name "*.sh" \) -not -path "./.git/*" -not -path "./.claude/*" -not -path "./bin/*" -not -path "./dist/*"
+      # A folded scalar: the reusable workflow runs one find per line, so the
+      # lines below join into one command.
+      find-commands: >-
+        find . \( -name "*.go" -o -name "*.sh" \) -not -path "./.git/*" -not -path "./.claude/*"
+        -not -path "./bin/*" -not -path "./dist/*" -not -path "*/node_modules/*"
 
   # addlicense only proves a header exists. This compares the SPDX identifier
   # of every covered file against the license of LICENSE.
@@ -319,3 +323,80 @@ jobs:
             ${{ runner.os }}-test-
             ${{ runner.os }}-pwsh-
       - run: task build
+
+  # The site in site/, a nested module with a web package, see
+  # docs/adr/0006-gitcd-site-nested-module.md. One job per Task target, like
+  # the jobs above. No Go cache: the module is small and the jobs run once.
+  site-fmt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+      - run: task site:lint:fmt
+
+  site-vet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+      - run: task site:lint:vet
+
+  site-golangci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+      - run: task site:lint:golangci
+
+  site-web-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+      - run: task site:web:lint
+
+  site-web-format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+      - run: task site:web:format
+
+  site-web-types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+      - run: task site:web:types
+
+  site-web-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+      - run: task site:web:test
+
+  # Builds and prerenders the pages first, since the Go tests read the real
+  # embedded build.
+  site-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+      - run: task site:test:go
+
+  site-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+      - run: task site:build
