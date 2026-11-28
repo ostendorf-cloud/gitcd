@@ -8,13 +8,15 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"path/filepath"
 	"strings"
 )
 
 // Worktree is one entry of "git worktree list --porcelain": a working tree
 // git has registered for a repository, the main checkout included.
 type Worktree struct {
-	// Path is the working tree's absolute path, as git reports it.
+	// Path is the working tree's absolute path. Git reports it with forward
+	// slashes on every platform, so the parser converts it to the native form.
 	Path string
 	// Head is the commit the working tree has checked out, empty for a
 	// bare repository.
@@ -58,7 +60,7 @@ func ParseWorktrees(out string) []Worktree {
 		label, value, _ := strings.Cut(line, " ")
 		if label == "worktree" {
 			flush()
-			current = &Worktree{Path: value}
+			current = &Worktree{Path: filepath.FromSlash(value)}
 			continue
 		}
 		if current == nil {

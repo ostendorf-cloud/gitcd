@@ -252,8 +252,11 @@ func TestWrapper_WorktreeCommandChangesDirectory(t *testing.T) {
 				if err := os.WriteFile(file, []byte(sh.snippet), 0o644); err != nil {
 					t.Fatalf("write %s: %v", file, err)
 				}
-				// pwd -P prints the directory the shell ended up in.
+				// pwd -P prints the directory the shell ended up in. Git bash
+				// on Windows prints it as /c/Users/..., cygpath -w turns it
+				// back into the native form the test compares against.
 				script := "compdef() { :; }\n. \"$1\"\ncd /\n" + tc.call + " >/dev/null\nwd=\"$(pwd -P)\"\n" +
+					"if command -v cygpath >/dev/null 2>&1; then wd=\"$(cygpath -w \"$wd\")\"; fi\n" +
 					"if [ \"$wd\" = \"/\" ]; then printf '%s\\n' \"$(" + tc.call + ")\"; else printf '%s\\n' \"$wd\"; fi\n"
 
 				cmd := exec.CommandContext(context.Background(), path, "-c", script, "--", file)

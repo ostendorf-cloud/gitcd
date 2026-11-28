@@ -93,9 +93,15 @@ func TestParseWorktrees(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
+			// Git writes forward slashes, the parser returns native paths.
+			var want []git.Worktree
+			for _, w := range tt.want {
+				w.Path = filepath.FromSlash(w.Path)
+				want = append(want, w)
+			}
 			got := git.ParseWorktrees(tt.input)
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Fatalf("ParseWorktrees() = %+v, want %+v", got, tt.want)
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("ParseWorktrees() = %+v, want %+v", got, want)
 			}
 		})
 	}
