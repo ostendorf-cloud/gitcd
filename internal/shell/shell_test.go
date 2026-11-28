@@ -252,12 +252,18 @@ func TestWrapper_WorktreeCommandChangesDirectory(t *testing.T) {
 				if err := os.WriteFile(file, []byte(sh.snippet), 0o644); err != nil {
 					t.Fatalf("write %s: %v", file, err)
 				}
-				// pwd -P prints the directory the shell ended up in. Git bash
-				// on Windows prints it as /c/Users/..., cygpath -w turns it
-				// back into the native form the test compares against.
+				// pwd -P prints the directory the shell ended up in. A shell
+				// still at "/" did not change directory, so the call's own
+				// output is printed instead. That check must run on the raw
+				// pwd -P output: Git bash on Windows maps "/" to its install
+				// directory, so after cygpath -w the value is no longer "/".
+				// For any other directory Git bash prints /c/Users/...,
+				// cygpath -w turns it back into the native form the test
+				// compares against.
 				script := "compdef() { :; }\n. \"$1\"\ncd /\n" + tc.call + " >/dev/null\nwd=\"$(pwd -P)\"\n" +
+					"if [ \"$wd\" = \"/\" ]; then printf '%s\\n' \"$(" + tc.call + ")\"; exit; fi\n" +
 					"if command -v cygpath >/dev/null 2>&1; then wd=\"$(cygpath -w \"$wd\")\"; fi\n" +
-					"if [ \"$wd\" = \"/\" ]; then printf '%s\\n' \"$(" + tc.call + ")\"; else printf '%s\\n' \"$wd\"; fi\n"
+					"printf '%s\\n' \"$wd\"\n"
 
 				cmd := exec.CommandContext(context.Background(), path, "-c", script, "--", file)
 				cmd.Env = append(os.Environ(),
