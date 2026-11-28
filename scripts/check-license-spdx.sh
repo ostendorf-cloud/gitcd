@@ -25,7 +25,8 @@ case "${text}" in
 esac
 
 files=$(find . \( -name "*.go" -o -name "*.sh" \) \
-	-not -path "./.git/*" -not -path "./.claude/*" -not -path "./bin/*" -not -path "./dist/*")
+	-not -path "./.git/*" -not -path "./.claude/*" -not -path "./bin/*" -not -path "./dist/*" \
+	-not -path "*/node_modules/*")
 if [ -z "${files}" ]; then
 	echo "no .go or .sh file found under $(pwd): nothing was checked" >&2
 	exit 1

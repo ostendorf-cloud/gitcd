@@ -42,7 +42,8 @@ func run(args []string) error {
 	if err != nil {
 		return fmt.Errorf("docsgen: %w", err)
 	}
-	defer rootFS.Close()
+	// The root is only read, so a failed close loses nothing.
+	defer func() { _ = rootFS.Close() }()
 
 	byLocale := map[string]map[string]docs.Page{}
 	for _, locale := range locales {
