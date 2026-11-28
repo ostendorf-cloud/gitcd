@@ -313,3 +313,116 @@ func TestWalk_ReportsAnUninspectableRepositoryRatherThanDroppingIt(t *testing.T)
 		t.Fatal("Walk() result carries no error for a repository with no configured remote, want one")
 	}
 }
+
+// outsideFixture is a repository under root with, besides its main
+// checkout, a worktree in a worktree directory outside root, one in the same
+// directory that git would prune, one in a scratch directory outside root
+// that no worktreeDir names, and one inside the repository.
+type outsideFixture struct {
+	home, root, main string
+	// dirTemplate is the worktreeDir value naming wtDir/{repo}.
+	dirTemplate string
+	// added, pruned and stray are the worktrees outside root.
+	added, pruned, stray string
+	// nested is the worktree inside the repository.
+	nested string
+}
+
+func newOutsideFixture(t *testing.T) outsideFixture {
+	t.Helper()
+	home := setupGitEnv(t)
+	f := outsideFixture{home: home, root: filepath.Join(home, "Code")}
+	f.main = filepath.Join(f.root, "github.com", "acme", "widget")
+	initRepository(t, f.main, "https://github.com/acme/widget.git")
+
+	wtDir := filepath.Join(t.TempDir(), "worktrees")
+	f.dirTemplate = filepath.ToSlash(wtDir) + "/{repo}"
+	f.added = filepath.Join(wtDir, "widget", "feat", "40-search")
+	f.pruned = filepath.Join(wtDir, "widget", "gone")
+	f.stray = filepath.Join(t.TempDir(), "stray")
+	f.nested = filepath.Join(f.main, ".worktrees", "inside")
+	runGit(t, f.main, "worktree", "add", "-b", "feat/40-search", f.added)
+	runGit(t, f.main, "worktree", "add", "-b", "gone", f.pruned)
+	runGit(t, f.main, "worktree", "add", "-b", "stray", f.stray)
+	runGit(t, f.main, "worktree", "add", "-b", "inside", f.nested)
+	if err := os.RemoveAll(f.pruned); err != nil {
+		t.Fatalf("remove %s: %v", f.pruned, err)
+	}
+	return f
+}
+
+func sorted(paths ...string) []string {
+	sort.Strings(paths)
+	return paths
+}
+
+func equalPaths(got, want []string) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for i := range got {
+		if got[i] != want[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// TestWalk_WithOutsideWorktreesReportsOnlyTheWorktreeDirectorysWorktrees
+// covers the option: a worktree outside root is reported when it lies in
+// the repository's resolved worktreeDir and git does not list it as
+// prunable, and never otherwise.
+func TestWalk_WithOutsideWorktreesReportsOnlyTheWorktreeDirectorysWorktrees(t *testing.T) {
+	f := newOutsideFixture(t)
+	managedDir := filepath.Join(f.home, ".config", "gitcd")
+
+	tests := []struct {
+		name string
+		cfg  config.Config
+		opts []scan.Option
+		want []string
+	}{
+		{
+			name: "without the option a worktree outside root stays unreported",
+			cfg:  config.Config{WorktreeDir: f.dirTemplate},
+			want: sorted(f.main, f.nested),
+		},
+		{
+			name: "with the option the worktree in worktreeDir is reported",
+			cfg:  config.Config{WorktreeDir: f.dirTemplate},
+			opts: []scan.Option{scan.WithOutsideWorktrees()},
+			want: sorted(f.main, f.nested, f.added),
+		},
+		{
+			name: "with the option and no worktreeDir nothing outside root is reported",
+			cfg:  config.Config{},
+			opts: []scan.Option{scan.WithOutsideWorktrees()},
+			want: sorted(f.main, f.nested),
+		},
+		{
+			name: "with the option and a worktreeDir inside root nothing outside root is reported",
+			cfg:  config.Config{WorktreeDir: ".worktrees"},
+			opts: []scan.Option{scan.WithOutsideWorktrees()},
+			want: sorted(f.main, f.nested),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			results, err := scan.Walk(context.Background(), f.root, tt.cfg, managedDir, tt.opts...)
+			if err != nil {
+				t.Fatalf("Walk() returned an unexpected error: %v", err)
+			}
+			if got := paths(results); !equalPaths(got, tt.want) {
+				t.Fatalf("Walk() paths = %v, want %v", got, tt.want)
+			}
+			for _, r := range results {
+				if r.Err != nil {
+					t.Fatalf("Walk() result for %s carries an unexpected error: %v", r.Repo.Path, r.Err)
+				}
+				if want := r.Repo.Path != f.main; r.Repo.IsWorktree != want {
+					t.Fatalf("Walk() result for %s has IsWorktree = %v, want %v", r.Repo.Path, r.Repo.IsWorktree, want)
+				}
+			}
+		})
+	}
+}

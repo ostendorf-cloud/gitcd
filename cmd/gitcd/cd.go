@@ -115,11 +115,7 @@ func repoCandidates(ctx context.Context, cfg config.Config, managedDir string, i
 		if res.Err != nil {
 			logger.Debug("a repository scan could not fully inspect is still a cd candidate", "path", res.Repo.Path, "error", res.Err)
 		}
-		rel, err := filepath.Rel(cfg.Root, res.Repo.Path)
-		if err != nil {
-			rel = res.Repo.Path
-		}
-		rel = filepath.ToSlash(rel)
+		rel := repoName(cfg.Root, res.Repo.Path)
 		candidates = append(candidates, cdCandidate{
 			path: res.Repo.Path,
 			rel:  rel,
