@@ -53,11 +53,11 @@ type options struct {
 
 // WithOutsideWorktrees makes Walk also report a linked worktree that lies
 // outside root, provided git has it registered for a repository under
-// root, git does not list it as prunable and it lies under the directory
-// cfg.WorktreeDir resolves to for that repository: where "gitcd worktree
-// add" puts one, and nowhere else. Without cfg.WorktreeDir, or with one
-// that resolves to a directory inside root, it changes nothing: a worktree
-// inside root is reported either way.
+// root, git does not list it as prunable, its directory exists and it lies
+// under the directory cfg.WorktreeDir resolves to for that repository:
+// where "gitcd worktree add" puts one, and nowhere else. Without
+// cfg.WorktreeDir, or with one that resolves to a directory inside root, it
+// changes nothing: a worktree inside root is reported either way.
 func WithOutsideWorktrees() Option {
 	return func(o *options) { o.outsideWorktrees = true }
 }
@@ -195,6 +195,13 @@ func inspectBoundary(ctx context.Context, path, root, resolvedRoot string, cfg c
 		candidate, ok := relocateUnderRoot(filepath.Clean(worktree.Path), root, resolvedRoot)
 		if !ok && worktreeDir != "" && !worktree.Prunable {
 			candidate, ok = relocateUnderDir(filepath.Clean(worktree.Path), worktreeDir, resolvedWorktreeDir)
+			if ok {
+				// Git never lists a locked worktree as prunable, even once
+				// its directory is gone, so look for the directory here.
+				if _, err := os.Stat(candidate); err != nil {
+					ok = false
+				}
+			}
 		}
 		if !ok || candidate == path || seen[candidate] {
 			continue

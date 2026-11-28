@@ -82,9 +82,10 @@ import (
 // puts them: scan.WithOutsideWorktrees. They are named by their absolute
 // path and sort after every repository under root, by that path. Without
 // "worktreeDir", or with one inside root, the result is the same as
-// before. A worktree outside root that is not in "worktreeDir", or that
-// git lists as prunable, is never reported: git registers worktrees in
-// places gitcd did not choose, a scratch directory above all.
+// before. A worktree outside root that is not in "worktreeDir", that git
+// lists as prunable or whose directory is gone, is never reported: git
+// registers worktrees in places gitcd did not choose, a scratch directory
+// above all.
 func scanRepositories(ctx context.Context, cfg config.Config, managedDir string, includeWorktrees bool) ([]scan.Result, error) {
 	// A caller that hides worktrees has no use for the ones outside root,
 	// so the extra work is only done for a caller that reports them.

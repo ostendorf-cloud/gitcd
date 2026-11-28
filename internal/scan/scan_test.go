@@ -368,10 +368,35 @@ func equalPaths(got, want []string) bool {
 	return true
 }
 
+// TestWalk_WithOutsideWorktreesSkipsALockedWorktreeWhoseDirectoryIsGone
+// covers the case git's prunable marker misses: git never lists a locked
+// worktree as prunable, even once its directory is gone, so the scan has to
+// notice the missing directory itself.
+func TestWalk_WithOutsideWorktreesSkipsALockedWorktreeWhoseDirectoryIsGone(t *testing.T) {
+	f := newOutsideFixture(t)
+	managedDir := filepath.Join(f.home, ".config", "gitcd")
+
+	locked := filepath.Join(filepath.Dir(f.pruned), "locked")
+	runGit(t, f.main, "worktree", "add", "-b", "locked", locked)
+	runGit(t, f.main, "worktree", "lock", locked)
+	if err := os.RemoveAll(locked); err != nil {
+		t.Fatalf("remove %s: %v", locked, err)
+	}
+
+	results, err := scan.Walk(context.Background(), f.root, config.Config{WorktreeDir: f.dirTemplate}, managedDir, scan.WithOutsideWorktrees())
+	if err != nil {
+		t.Fatalf("Walk() returned an unexpected error: %v", err)
+	}
+	want := sorted(f.main, f.nested, f.added)
+	if got := paths(results); !equalPaths(got, want) {
+		t.Fatalf("Walk() paths = %v, want %v: a locked worktree whose directory is gone must not be reported", got, want)
+	}
+}
+
 // TestWalk_WithOutsideWorktreesReportsOnlyTheWorktreeDirectorysWorktrees
 // covers the option: a worktree outside root is reported when it lies in
-// the repository's resolved worktreeDir and git does not list it as
-// prunable, and never otherwise.
+// the repository's resolved worktreeDir and its directory exists, and never
+// otherwise.
 func TestWalk_WithOutsideWorktreesReportsOnlyTheWorktreeDirectorysWorktrees(t *testing.T) {
 	f := newOutsideFixture(t)
 	managedDir := filepath.Join(f.home, ".config", "gitcd")

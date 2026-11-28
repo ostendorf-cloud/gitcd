@@ -98,7 +98,8 @@ Such a worktree is reported by `list --worktrees`, `cd`, `path`, `open` and `sta
 these hold:
 
 - Its directory lies under the repository's own `worktreeDir`, resolved as above.
-- Git does not list it as prunable, so its directory still exists.
+- Its directory still exists. Git does not list a locked worktree as prunable even after its
+  directory is gone, so gitcd checks the directory itself.
 
 A worktree outside `root` that `worktreeDir` does not name, such as one created by hand in
 `/tmp`, is not reported. These commands name a worktree outside `root` by its absolute path, and

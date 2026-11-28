@@ -45,7 +45,7 @@ own row, since its branch and dirty state are its own; `sync` and `doctor` skip 
 shares its main checkout's remote and git configuration and checking or fetching it again
 would only repeat that pass. `scan.Walk` keeps a worktree under the root, and with
 `scan.WithOutsideWorktrees` also one outside it that lies in the repository's `worktreeDir` and
-is not prunable. `scanRepositories` passes the option for every caller that includes worktrees,
+still exists. `scanRepositories` passes the option for every caller that includes worktrees,
 and `repoName` names such a worktree by its absolute path. `worktree` asks git for one
 repository's worktrees directly, so it finds every one, wherever it lies.
 
