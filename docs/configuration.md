@@ -92,9 +92,19 @@ worktreeDir: .claude/worktrees
   absolute, holds a backslash or a colon, or has an empty, `.` or `..` segment is refused.
 
 `list` shows worktrees by the rule it already has: a linked worktree is hidden unless
-`--worktrees` is given, wherever `worktreeDir` puts it. gitcd walks `root`, so a worktree whose
-directory is outside `root` is not found by `list`, `cd` or `status` at all, only by
-`gitcd worktree`, which asks git.
+`--worktrees` is given, wherever `worktreeDir` puts it. gitcd walks `root`, and a worktree
+directory outside `root` is found from the main checkout under `root` that git registers it in.
+Such a worktree is reported by `list --worktrees`, `cd`, `path`, `open` and `status` when both of
+these hold:
+
+- Its directory lies under the repository's own `worktreeDir`, resolved as above.
+- Git does not list it as prunable, so its directory still exists.
+
+A worktree outside `root` that `worktreeDir` does not name, such as one created by hand in
+`/tmp`, is not reported. These commands name a worktree outside `root` by its absolute path, and
+`list --worktrees` and `status` print it after every repository under `root`. With `worktreeDir`
+unset, or pointing inside `root`, nothing changes. `gitcd worktree` asks git directly and finds
+every worktree of one repository, wherever it lies.
 
 ## `layout.default`
 

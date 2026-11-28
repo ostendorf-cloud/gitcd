@@ -29,7 +29,8 @@ not repeated here.
   command layer writes.
 - `internal/scan/`: the one walk over the configured root every command that takes a
   repository query consumes, stopping at a repository boundary, a `.git` entry, file or
-  directory alike, and asking git for the linked worktrees that boundary skips past.
+  directory alike, and asking git for the linked worktrees that boundary skips past, those
+  under the root and, on request, those in the configured `worktreeDir`.
 - `internal/shell/`: the per shell init snippet `shell-init` prints, including the `cd` tab
   completion registered for zsh and fish.
 - `scripts/`: CI glue specific to this repository's own workflows, such as attaching and
@@ -42,8 +43,11 @@ comment names it. `list` hides a worktree unless `--worktrees` is given; `cd`, `
 `open` resolve a query to one just as readily as to its main checkout; `status` gives one its
 own row, since its branch and dirty state are its own; `sync` and `doctor` skip one, since it
 shares its main checkout's remote and git configuration and checking or fetching it again
-would only repeat that pass. `worktree` asks git for one repository's worktrees directly, so it
-also finds one outside the root.
+would only repeat that pass. `scan.Walk` keeps a worktree under the root, and with
+`scan.WithOutsideWorktrees` also one outside it that lies in the repository's `worktreeDir` and
+is not prunable. `scanRepositories` passes the option for every caller that includes worktrees,
+and `repoName` names such a worktree by its absolute path. `worktree` asks git for one
+repository's worktrees directly, so it finds every one, wherever it lies.
 
 ## Commands
 

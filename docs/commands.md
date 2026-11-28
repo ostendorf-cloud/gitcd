@@ -125,8 +125,9 @@ Resolves one query to the path of a repository already cloned, printing it on st
 holding a `/` is read as a `host/owner/repo` shorthand, resolved by rendering the path it would
 clone into and checking it already exists; any other query is an exact match, case sensitive,
 against the final directory name of every repository under the configured root, a linked
-worktree included, erroring when none or more than one matches rather than guessing. Fuzzy and
-case insensitive matching belongs to `cd`.
+worktree included, erroring when none or more than one matches rather than guessing. A worktree
+in the configured [`worktreeDir`](configuration.md#worktreedir) outside the root is included.
+Fuzzy and case insensitive matching belongs to `cd`.
 
 - `--verbose` enables debug logging on stderr.
 
@@ -148,7 +149,9 @@ Prints every repository under the configured root, one path per line, hiding a l
 unless `--worktrees` is given: a worktree is not itself a distinct clone someone maintains in
 the fleet listing.
 
-- `--worktrees` includes a linked worktree, hidden by default.
+- `--worktrees` includes a linked worktree, hidden by default. A worktree outside the root counts
+  when it lies in the repository's [`worktreeDir`](configuration.md#worktreedir). It is printed
+  after the repositories under the root.
 - `--json` prints the same repositories as a JSON array instead, each entry carrying `path`,
   `remote` (omitted when it could not be read) and `worktree`.
 - `--verbose` enables debug logging on stderr.
@@ -174,8 +177,9 @@ Exit codes:
 ## cd
 
 Resolves one query against every managed repository, a linked worktree included, and prints the
-match on stdout: the command the shell function `shell-init` emits wraps to actually change
-directory.
+match on stdout. A worktree in the configured [`worktreeDir`](configuration.md#worktreedir)
+outside the root is a candidate too, and the tab completion offers it. The shell function
+`shell-init` emits wraps the command to actually change directory.
 
 Resolution runs in two tiers. An exact match, against a repository's absolute path, its path
 relative to the configured root, or its final directory name, case insensitively, always wins
@@ -449,7 +453,9 @@ Prints one row per repository under the configured root, a linked worktree inclu
 worktree carries its own branch and its own dirty state: `NAME`, `BRANCH` (`(detached)` for a
 detached `HEAD`), `STATE` (`unborn`, `clean`, `dirty` or `error`) and `SYNC` (`up to date`,
 `+<ahead> -<behind>`, `no upstream`, or `-` when no comparison could be made at all, an unborn
-`HEAD` or a repository that failed to inspect).
+`HEAD` or a repository that failed to inspect). A worktree in the configured
+[`worktreeDir`](configuration.md#worktreedir) outside the root gets a row too, named by its
+absolute path and listed after the rest.
 
 - `--strict` makes `status` exit non zero when any repository is dirty, by a staged change, an
   unstaged change or an untracked file, so a script can gate on a clean fleet without parsing
