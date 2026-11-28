@@ -1,5 +1,8 @@
 bin/
 dist/
+!site/cmd/frontend/dist/
+site/cmd/frontend/dist/*
+!site/cmd/frontend/dist/.gitkeep
 coverage.out
 .DS_Store
 site/web/node_modules/
