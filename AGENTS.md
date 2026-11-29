@@ -113,6 +113,8 @@ task run -- clone github.com/acme/widget   # run the CLI from source
 - `site/Dockerfile` builds the site image from the repository root, because it renders `README.md`
   and `docs/` itself. `task site:image:smoke` builds it and runs `scripts/smoke-test-image.sh`. It
   needs a container engine, so it is CI only (`docker-build`) and not part of `check`.
+  `publish.yaml` pushes `ghcr.io/ostendorf-cloud/gitcd-site` on `release: published`. That event
+  fires because `release.yaml` publishes the draft with the App token, not `GITHUB_TOKEN`.
 - `.goreleaser.yaml` uses the deprecated `brews` key, a formula instead of a cask, so
   `goreleaser check` exits 2. `task lint:goreleaser` accepts that exit only when the `brews`
   notice is the sole deprecation. Facts and the revisit trigger: `docs/adr/0003-homebrew-formula-not-cask.md`.
