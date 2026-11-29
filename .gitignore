@@ -9,4 +9,5 @@ site/web/node_modules/
 site/web/.prerender-ssr/
 site/web/src/generated/
 .claude/worktrees/
+.task/
 .claude/.cc-writes/

@@ -98,6 +98,80 @@ tasks:
     cmds:
       - hadolint site/Dockerfile
 
+  # The combinations below are the documented ways to install the chart. The default render
+  # has no route and no Umami. Every route needs trustedProxyCidrs, and with the default
+  # NetworkPolicy also the ingress controller's namespace. These are placeholder values for
+  # the lint and schema runs only, not defaults of the chart.
+  lint:helm:
+    desc: Helm chart lint
+    vars:
+      INGRESS_SET: >-
+        config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.namespaceSelector.name=ingress-nginx
+      HTTPROUTE_SET: >-
+        config.trustedProxyCidrs=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=gitcd.example.org,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system,networkPolicy.ingressController.namespaceSelector.name=gateway-system
+      UMAMI_SET: >-
+        config.umami.url=https://umami.example.org,config.umami.websiteId=3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77,networkPolicy.umami.cidr=203.0.113.10/32
+    cmds:
+      - helm lint charts/gitcd-site
+      - helm lint charts/gitcd-site --set {{.INGRESS_SET}}
+      - helm lint charts/gitcd-site --set {{.HTTPROUTE_SET}}
+      - helm lint charts/gitcd-site --set {{.INGRESS_SET}},{{.UMAMI_SET}}
+
+  # kubeconform's default schema location carries no Gateway API schemas. A second
+  # -schema-location, after the default one, adds the community CRDs-catalog
+  # (https://github.com/datreeio/CRDs-catalog). It reads that catalog over the network,
+  # so this target needs one.
+  validate:kubeconform:
+    desc: Schema validation of the rendered Helm chart
+    vars:
+      INGRESS_SET: >-
+        config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.namespaceSelector.name=ingress-nginx
+      HTTPROUTE_SET: >-
+        config.trustedProxyCidrs=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=gitcd.example.org,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system,networkPolicy.ingressController.namespaceSelector.name=gateway-system
+      UMAMI_SET: >-
+        config.umami.url=https://umami.example.org,config.umami.websiteId=3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77,networkPolicy.umami.cidr=203.0.113.10/32
+      GATEWAY_API_SCHEMA_1: 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{"{{"}}.Group{{"}}"}}'
+      GATEWAY_API_SCHEMA_2: '/{{"{{"}}.ResourceKind{{"}}"}}_{{"{{"}}.ResourceAPIVersion{{"}}"}}.json'
+    cmds:
+      - >-
+        helm template charts/gitcd-site
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      - >-
+        helm template charts/gitcd-site --set {{.INGRESS_SET}}
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      - >-
+        helm template charts/gitcd-site --set {{.HTTPROUTE_SET}}
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      - >-
+        helm template charts/gitcd-site --set {{.INGRESS_SET}},{{.UMAMI_SET}}
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+
+  # helm-unittest is a Helm plugin, and helm only finds a plugin inside HELM_PLUGINS. The
+  # mise entry's postinstall copies it into helm's own plugin directory, but that hook runs
+  # only on a fresh install: a cached tool skips it. This builds a plugin directory holding
+  # exactly one entry, pointing at whatever mise resolved, so the target no longer depends
+  # on the hook having run.
+  helm:plugins:
+    desc: Link helm-unittest into a plugin directory helm can read
+    internal: true
+    run: once
+    cmds:
+      - rm -rf .task/helm-plugins
+      - mkdir -p .task/helm-plugins
+      - ln -s "$(mise where 'github:helm-unittest/helm-unittest')" .task/helm-plugins/unittest
+
+  test:helm:
+    desc: Helm chart unit tests
+    deps: [helm:plugins]
+    env:
+      HELM_PLUGINS: .task/helm-plugins
+    cmds:
+      - helm unittest charts/gitcd-site
+
   lint:secrets:
     desc: Secret scan over the git history
     cmds:
@@ -298,12 +372,15 @@ tasks:
       - task: lint:goreleaser
       - task: lint:shell
       - task: lint:docker
+      - task: lint:helm
+      - task: validate:kubeconform
       - task: lint:secrets
       - task: test:go
       - task: test:pwsh
       - task: test:shell
       - task: test:formula
       - task: test:winget
+      - task: test:helm
       - task: build
       - task: site:lint:fmt
       - task: site:lint:vet
