@@ -32,6 +32,11 @@ CLI has no chart: it ships as release archives.
 - `task validate:kubeconform` validates the rendered output. It downloads the Kubernetes
   schemas and the CRDs catalog for `HTTPRoute`, so it fails offline. It is in `check` all the
   same: run the other targets by name without a network.
+- `task test:chart-install` is the install test, CI only (`chart-install` job), not in `check`.
+  `scripts/test-chart-install.sh` creates a kind cluster, loads the image of `site:image:build`,
+  runs `helm install --wait` with the default values and probes the pod through
+  `kubectl port-forward` with the checks of `scripts/smoke-test-image.sh`. It deletes the cluster
+  on every exit. `kind` and `kubectl` are pinned in `mise.toml`. The chart has no `helm test`.
 - `helm-unittest` is pinned in `mise.toml` through the generic `github:` backend, since it
   is not in the mise registry and `helm plugin install <url>` is forbidden by the baseline.
   `task test:helm` links it into `.task/helm-plugins` and sets `HELM_PLUGINS`.

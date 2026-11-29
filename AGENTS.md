@@ -60,8 +60,8 @@ task run -- clone github.com/acme/widget   # run the CLI from source
 ```
 
 - One task target per check and one CI job per target. `check` aggregates them and holds no
-  command of its own. CI calls the small targets, never `check`. `lint:formula-audit` and
-  `site:image:smoke` are the targets outside `check`, see Deviations.
+  command of its own. CI calls the small targets, never `check`. `lint:formula-audit`,
+  `site:image:smoke` and `test:chart-install` are the targets outside `check`, see Deviations.
 - Supported systems: Linux, macOS and Windows. The `test` job in `checks.yaml` runs
   `task test:go` on all three. Every other job runs on Linux only.
 - Two license checks, both in `check`:
@@ -110,10 +110,10 @@ task run -- clone github.com/acme/widget   # run the CLI from source
 - The `renovate-config` job in `checks.yaml` calls `reusable-renovate-config.yaml` and has no
   local Task target. The shared workflow runs Renovate through npm and needs the network, so a
   local copy would add a second pin to keep in step. Only CI validates `renovate.json`.
-
-- `site/Dockerfile` builds the site image from the repository root, because it renders `README.md`
-  and `docs/` itself. `task site:image:smoke` builds it and runs `scripts/smoke-test-image.sh`. It
-  needs a container engine, so it is CI only (`docker-build`) and not part of `check`.
+- `site/Dockerfile` builds the site image from the repository root, since it renders `README.md`
+  and `docs/` itself. `task site:image:smoke` runs `scripts/smoke-test-image.sh` on it and
+  `task test:chart-install` installs the chart with it into kind. Both need a container engine,
+  so they are CI only (`docker-build`, `chart-install`) and not part of `check`.
   `publish.yaml` pushes `ghcr.io/ostendorf-cloud/gitcd-site` on `release: published`. That event
   fires because `release.yaml` publishes the draft with the App token, not `GITHUB_TOKEN`.
 - `.goreleaser.yaml` uses the deprecated `brews` key, a formula instead of a cask, so

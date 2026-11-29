@@ -358,6 +358,14 @@ tasks:
     cmds:
       - scripts/smoke-test-image.sh gitcd-site:local
 
+  # CI only: not part of "check", because it needs a container engine for kind, like the image
+  # targets above. The cluster is deleted on every exit, see scripts/test-chart-install.sh.
+  test:chart-install:
+    desc: Install the chart into a kind cluster with the local site image and probe the pod
+    deps: [site:image:build]
+    cmds:
+      - scripts/test-chart-install.sh gitcd-site:local
+
   check:
     desc: Every check, one after another
     cmds:
