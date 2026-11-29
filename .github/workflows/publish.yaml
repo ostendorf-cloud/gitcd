@@ -5,7 +5,8 @@ name: publish
 # App's token, which is what fires this event: a publish by the workflow's own
 # GITHUB_TOKEN would start no workflow. release-me's own publish.yaml relies on
 # the same event for the same flow. The CLI archives and the Homebrew formula
-# stay in release.yaml. This workflow only builds and pushes the site image.
+# stay in release.yaml. This workflow only builds and pushes the site image
+# and the Helm chart that deploys it.
 on:
   release:
     types: [published]
@@ -165,3 +166,53 @@ jobs:
               "${IMAGE}" "${VERSION}" "${missing[*]}" "${platforms}" >&2
             exit 1
           fi
+
+  # The chart's default image tag is its appVersion, so the chart goes out only
+  # after the image it points at exists. release-me stamps version and
+  # appVersion of Chart.yaml in the release pull request, so the tagged tree
+  # already carries the release version.
+  chart:
+    needs: image-merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: write
+    env:
+      CHART_REGISTRY: oci://ghcr.io/${{ github.repository_owner }}/charts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+        with:
+          install_args: helm
+          cache: false
+
+      - name: Package the chart
+        run: helm package charts/gitcd-site
+
+      - name: Verify the packaged chart version matches the release
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG_NAME#v}"
+          if [ ! -f "gitcd-site-${version}.tgz" ]; then
+            echo "packaged chart version does not match the release version ${version}: found $(ls gitcd-site-*.tgz)" >&2
+            exit 1
+          fi
+
+      - name: Log in to GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: echo "${GITHUB_TOKEN}" | helm registry login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+
+      - name: Push the chart
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG_NAME#v}"
+          helm push "gitcd-site-${version}.tgz" "${CHART_REGISTRY}"
