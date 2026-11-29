@@ -52,7 +52,8 @@ tasks:
       - |
         addlicense -check -c "Simon Ostendorf" -y 2026 -l apache -s=only \
           $(find . \( -name "*.go" -o -name "*.sh" \) \
-            -not -path "./.git/*" -not -path "./.claude/*" -not -path "./bin/*" -not -path "./dist/*")
+            -not -path "./.git/*" -not -path "./.claude/*" -not -path "./bin/*" -not -path "./dist/*" \
+            -not -path "*/node_modules/*")
 
   lint:license-spdx:
     desc: Every covered source file names the license of LICENSE
@@ -169,6 +170,102 @@ tasks:
       - task: test:formula
       - scripts/audit-formula.sh dist/homebrew/Formula/gitcd.rb
 
+  # The site at gitcd.ostendorf.cloud, a nested Go module in site/ with a Vue
+  # package in site/web, see docs/adr/0006-gitcd-site-nested-module.md. The
+  # root targets above skip it, since ./... stops at a nested go.mod, so the
+  # site has its own targets, one per check. They run from site/ and golangci-lint
+  # finds the root .golangci.yaml from there.
+
+  site:docs:
+    desc: Render README.md and docs/ to the JSON file the site's pages import
+    run: once
+    dir: site
+    cmds:
+      - go run ./cmd/docsgen -root .. -out web/src/generated/docs.json
+
+  site:web:install:
+    desc: Install the site's web dependencies from the lockfile
+    run: once
+    dir: site/web
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  site:web:lint:
+    desc: ESLint over the site's web package
+    dir: site/web
+    deps: [site:web:install]
+    cmds:
+      - pnpm run lint
+
+  site:web:format:
+    desc: Prettier check over the site's web package
+    dir: site/web
+    deps: [site:web:install]
+    cmds:
+      - pnpm run format:check
+
+  site:web:types:
+    desc: Type check the site's web package
+    dir: site/web
+    deps: [site:docs, site:web:install]
+    cmds:
+      - pnpm run typecheck
+
+  site:web:test:
+    desc: Unit tests of the site's web package, including the theme contrast
+    dir: site/web
+    deps: [site:docs, site:web:install]
+    cmds:
+      - pnpm run test
+
+  site:web:build:
+    desc: Build the site's web package into site/cmd/frontend/dist
+    run: once
+    dir: site/web
+    deps: [site:docs, site:web:install]
+    cmds:
+      - pnpm run build
+
+  site:web:prerender:
+    desc: Write every page, the sitemap and the 404 pages into the build, then check the legal pages
+    run: once
+    dir: site/web
+    cmds:
+      - task: site:web:build
+      - pnpm run prerender
+
+  site:lint:fmt:
+    desc: Go format check of the site module through golangci-lint
+    dir: site
+    cmds:
+      - golangci-lint fmt --diff
+
+  site:lint:vet:
+    desc: Go vet of the site module
+    dir: site
+    cmds:
+      - go vet ./...
+
+  site:lint:golangci:
+    desc: Go lint of the site module
+    dir: site
+    cmds:
+      - golangci-lint run
+
+  site:test:go:
+    desc: Go tests of the site module, against the real prerendered build
+    dir: site
+    cmds:
+      - task: site:web:prerender
+      - go test -race -count=1 ./...
+
+  site:build:
+    desc: Build the site server into bin/
+    dir: site
+    cmds:
+      - task: site:web:prerender
+      - go build -o ../bin/gitcd-site ./cmd/frontend
+
   check:
     desc: Every check, one after another
     cmds:
@@ -189,8 +286,32 @@ tasks:
       - task: test:formula
       - task: test:winget
       - task: build
+      - task: site:lint:fmt
+      - task: site:lint:vet
+      - task: site:lint:golangci
+      - task: site:web:lint
+      - task: site:web:format
+      - task: site:web:types
+      - task: site:web:test
+      - task: site:test:go
+      - task: site:build
 
   fmt:
     desc: Format Go code
     cmds:
       - golangci-lint fmt
+      - task: site:fmt
+
+  site:fmt:
+    desc: Format the site's Go and web code
+    dir: site
+    cmds:
+      - golangci-lint fmt
+      - task: site:web:fmt
+
+  site:web:fmt:
+    desc: Format the site's web package with Prettier
+    dir: site/web
+    deps: [site:web:install]
+    cmds:
+      - pnpm exec prettier --write .
