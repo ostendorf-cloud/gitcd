@@ -33,6 +33,7 @@ not repeated here.
   under the root and, on request, those in the configured `worktreeDir`.
 - `internal/shell/`: the per shell init snippet `shell-init` prints, including the `cd` tab
   completion registered for zsh and fish.
+- `charts/gitcd-site/`: the Helm chart of the site image. Details in `charts/AGENTS.md`.
 - `scripts/`: CI glue specific to this repository's own workflows, such as attaching and
   publishing release assets after `release.yaml` drafts a release, pushing the Homebrew
   formula to the tap once the release is public, and checking the generated winget manifest.
@@ -59,8 +60,8 @@ task run -- clone github.com/acme/widget   # run the CLI from source
 ```
 
 - One task target per check and one CI job per target. `check` aggregates them and holds no
-  command of its own. CI calls the small targets, never `check`. `lint:formula-audit` is the
-  one target outside `check`, see Deviations.
+  command of its own. CI calls the small targets, never `check`. Three targets stay outside it:
+  `lint:formula-audit`, `site:image:smoke`, `test:chart-install`. See Deviations, `site/AGENTS.md`.
 - Supported systems: Linux, macOS and Windows. The `test` job in `checks.yaml` runs
   `task test:go` on all three. Every other job runs on Linux only.
 - Two license checks, both in `check`:
@@ -109,7 +110,6 @@ task run -- clone github.com/acme/widget   # run the CLI from source
 - The `renovate-config` job in `checks.yaml` calls `reusable-renovate-config.yaml` and has no
   local Task target. The shared workflow runs Renovate through npm and needs the network, so a
   local copy would add a second pin to keep in step. Only CI validates `renovate.json`.
-
 - `.goreleaser.yaml` uses the deprecated `brews` key, a formula instead of a cask, so
   `goreleaser check` exits 2. `task lint:goreleaser` accepts that exit only when the `brews`
   notice is the sole deprecation. Facts and the revisit trigger: `docs/adr/0003-homebrew-formula-not-cask.md`.

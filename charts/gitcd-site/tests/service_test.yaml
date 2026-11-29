@@ -1,0 +1,47 @@
+suite: Service and ServiceAccount
+templates:
+  - templates/service.yaml
+  - templates/serviceaccount.yaml
+tests:
+  - it: renders a ClusterIP Service with the http and admin ports
+    template: templates/service.yaml
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports
+          value:
+            - port: 8080
+              targetPort: http
+              protocol: TCP
+              name: http
+            - port: 8081
+              targetPort: admin
+              protocol: TCP
+              name: admin
+      - equal:
+          path: spec.selector
+          value:
+            app.kubernetes.io/name: gitcd-site
+            app.kubernetes.io/instance: RELEASE-NAME
+
+  - it: renders a ServiceAccount that mounts no token
+    template: templates/serviceaccount.yaml
+    asserts:
+      - isKind:
+          of: ServiceAccount
+      - equal:
+          path: automountServiceAccountToken
+          value: false
+
+  - it: renders no ServiceAccount when create is off
+    template: templates/serviceaccount.yaml
+    set:
+      serviceAccount:
+        create: false
+    asserts:
+      - hasDocuments:
+          count: 0

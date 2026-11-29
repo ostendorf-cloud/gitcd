@@ -1,0 +1,153 @@
+suite: Ingress and HTTPRoute
+templates:
+  - templates/ingress.yaml
+  - templates/httproute.yaml
+tests:
+  - it: renders neither by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders an Ingress to the http port only, for the host the values name
+    template: templates/ingress.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      ingress:
+        enabled: true
+        className: nginx
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        ingressController:
+          namespaceSelector:
+            kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - isKind:
+          of: Ingress
+      - equal:
+          path: spec.ingressClassName
+          value: nginx
+      - equal:
+          path: spec.rules
+          value:
+            - host: gitcd.example.org
+              http:
+                paths:
+                  - path: /
+                    pathType: Prefix
+                    backend:
+                      service:
+                        name: RELEASE-NAME-gitcd-site
+                        port:
+                          number: 8080
+
+  - it: carries the TLS block and annotations of the values
+    template: templates/ingress.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      ingress:
+        enabled: true
+        annotations:
+          example.org/key: value
+        hosts:
+          - host: gitcd.example.org
+        tls:
+          - secretName: gitcd-tls
+            hosts:
+              - gitcd.example.org
+      networkPolicy:
+        ingressController:
+          namespaceSelector:
+            kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - equal:
+          path: metadata.annotations["example.org/key"]
+          value: value
+      - equal:
+          path: spec.tls[0].secretName
+          value: gitcd-tls
+
+  - it: renders an HTTPRoute to the http port only, attached to the named Gateway
+    template: templates/httproute.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      httpRoute:
+        enabled: true
+        hostnames:
+          - gitcd.example.org
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+          sectionName: https
+      networkPolicy:
+        ingressController:
+          namespaceSelector:
+            kubernetes.io/metadata.name: gateway-system
+    asserts:
+      - isAPIVersion:
+          of: gateway.networking.k8s.io/v1
+      - isKind:
+          of: HTTPRoute
+      - equal:
+          path: spec.parentRefs
+          value:
+            - name: shared-gateway
+              namespace: gateway-system
+              sectionName: https
+      - equal:
+          path: spec.hostnames
+          value:
+            - gitcd.example.org
+      - equal:
+          path: spec.rules
+          value:
+            - matches:
+                - path:
+                    type: PathPrefix
+                    value: /
+              backendRefs:
+                - name: RELEASE-NAME-gitcd-site
+                  port: 8080
+
+  - it: fails when the HTTPRoute is enabled and parentRefs.name is empty
+    template: templates/httproute.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      httpRoute:
+        enabled: true
+        hostnames:
+          - gitcd.example.org
+        parentRefs:
+          name: ""
+          namespace: gateway-system
+      networkPolicy:
+        ingressController:
+          namespaceSelector:
+            kubernetes.io/metadata.name: gateway-system
+    asserts:
+      - failedTemplate:
+          errorMessage: httpRoute.parentRefs.name is required when httpRoute.enabled is true
+
+  - it: fails when the HTTPRoute is enabled and parentRefs.namespace is empty
+    template: templates/httproute.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      httpRoute:
+        enabled: true
+        hostnames:
+          - gitcd.example.org
+        parentRefs:
+          name: shared-gateway
+          namespace: ""
+      networkPolicy:
+        ingressController:
+          namespaceSelector:
+            kubernetes.io/metadata.name: gateway-system
+    asserts:
+      - failedTemplate:
+          errorPattern: httpRoute.parentRefs.namespace is required when httpRoute.enabled is true

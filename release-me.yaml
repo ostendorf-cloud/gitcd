@@ -17,3 +17,12 @@
 # and every release would fail at the worktree add.
 github-release-draft-until-assets-attach: true
 force-tag-creation: true
+# The chart carries the release version as its own version and appVersion, so the
+# image tag the chart defaults to is the one publish.yaml pushes. The chart is
+# stamped in the release pull request, so the tagged tree already holds it.
+files:
+  - path: charts/gitcd-site/Chart.yaml
+    updater: helm
+  - path: charts/gitcd-site/Chart.yaml
+    updater: yaml
+    key: appVersion

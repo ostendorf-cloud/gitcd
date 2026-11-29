@@ -1,0 +1,218 @@
+suite: Deployment
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: renders one Deployment named after the release
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-gitcd-site
+
+  - it: defaults the image tag to the chart's appVersion
+    chart:
+      appVersion: 9.8.7
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ostendorf-cloud/gitcd-site:9.8.7
+
+  - it: takes an explicit image tag over the appVersion
+    set:
+      image:
+        tag: sha-abc123
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ostendorf-cloud/gitcd-site:sha-abc123
+
+  - it: keeps the version out of the selector, so an upgrade never changes it
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: gitcd-site
+            app.kubernetes.io/instance: RELEASE-NAME
+
+  - it: renders no environment variable by default
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].env
+
+  - it: renders TRUSTED_PROXIES from config.trustedProxyCidrs
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8,fd00::/8
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+            value: 10.0.0.0/8,fd00::/8
+
+  - it: renders SITE_URL from config.siteUrl
+    set:
+      config:
+        siteUrl: https://gitcd.example.org
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_URL
+            value: https://gitcd.example.org
+
+  - it: renders both Umami variables together, taken from values
+    set:
+      config:
+        umami:
+          url: https://umami.example.org
+          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+      networkPolicy:
+        umami:
+          cidr: 203.0.113.10/32
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: UMAMI_URL
+            value: https://umami.example.org
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: UMAMI_WEBSITE_ID
+            value: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+
+  - it: never sets a variable the chart does not own
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+        siteUrl: https://gitcd.example.org
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LISTEN_ADDR
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ALLOW_PLAIN_HTTP
+          any: true
+
+  - it: references no Secret, since the site holds none
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+        siteUrl: https://gitcd.example.org
+        umami:
+          url: https://umami.example.org
+          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+      networkPolicy:
+        umami:
+          cidr: 203.0.113.10/32
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: TRUSTED_PROXIES
+              value: 10.0.0.0/8
+            - name: SITE_URL
+              value: https://gitcd.example.org
+            - name: UMAMI_URL
+              value: https://umami.example.org
+            - name: UMAMI_WEBSITE_ID
+              value: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+      - notExists:
+          path: spec.template.spec.containers[0].envFrom
+      - notExists:
+          path: spec.template.spec.volumes
+      - notExists:
+          path: spec.template.spec.containers[0].volumeMounts
+
+  - it: probes the admin port, never the public one
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet
+          value:
+            path: /healthz
+            port: admin
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet
+          value:
+            path: /readyz
+            port: admin
+
+  - it: renders no startup probe unless enabled
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].startupProbe
+
+  - it: renders a startup probe when enabled
+    set:
+      startupProbe:
+        enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet
+          value:
+            path: /healthz
+            port: admin
+
+  - it: runs as the non root user of the image, read only, with every capability dropped
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 65532
+      - equal:
+          path: spec.template.spec.securityContext.seccompProfile.type
+          value: RuntimeDefault
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          value:
+            - ALL
+
+  - it: sets resource requests and a memory limit
+    asserts:
+      - exists:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+      - exists:
+          path: spec.template.spec.containers[0].resources.requests.memory
+      - exists:
+          path: spec.template.spec.containers[0].resources.limits.memory
+
+  - it: mounts no service account token
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+
+  - it: exposes the http and admin ports under their configured numbers
+    set:
+      service:
+        port: 9090
+        adminPort: 9091
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: http
+            containerPort: 9090
+            protocol: TCP
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: admin
+            containerPort: 9091
+            protocol: TCP

@@ -1,0 +1,167 @@
+suite: render time guards
+# Every guard lives in templates/deployment.yaml, which always renders. helm lint
+# cannot see a fail, so each one has a case here that asserts its message.
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: renders with the defaults, which name no route and no Umami
+    asserts:
+      - isKind:
+          of: Deployment
+
+  - it: fails when ingress and httpRoute are both enabled
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      httpRoute:
+        enabled: true
+        hostnames:
+          - gitcd.example.org
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+      networkPolicy:
+        ingressController:
+          namespaceSelector:
+            kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            ingress.enabled and httpRoute.enabled cannot both be true: pick one external
+            route and turn the other off.
+
+  - it: fails when the Ingress names no host
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      ingress:
+        enabled: true
+      networkPolicy:
+        ingressController:
+          namespaceSelector:
+            kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            ingress.hosts needs at least one host when ingress.enabled is true: the chart
+            names no host of its own.
+
+  - it: fails when the HTTPRoute names no hostname
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      httpRoute:
+        enabled: true
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+      networkPolicy:
+        ingressController:
+          namespaceSelector:
+            kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: httpRoute.hostnames needs at least one hostname when httpRoute.enabled is true
+
+  - it: fails when the Ingress is enabled without config.trustedProxyCidrs
+    set:
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        ingressController:
+          namespaceSelector:
+            kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: fails when the HTTPRoute is enabled without config.trustedProxyCidrs
+    set:
+      httpRoute:
+        enabled: true
+        hostnames:
+          - gitcd.example.org
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+      networkPolicy:
+        ingressController:
+          namespaceSelector:
+            kubernetes.io/metadata.name: gateway-system
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: fails when the Umami URL is set without a website id
+    set:
+      config:
+        umami:
+          url: https://umami.example.org
+    asserts:
+      - failedTemplate:
+          errorPattern: config.umami.websiteId must be set when config.umami.url is set
+
+  - it: fails when the Umami website id is set without a URL
+    set:
+      config:
+        umami:
+          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+    asserts:
+      - failedTemplate:
+          errorPattern: config.umami.url must be set when config.umami.websiteId is set
+
+  - it: fails when the NetworkPolicy is on, a route is on and no ingress controller is named
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+    asserts:
+      - failedTemplate:
+          errorPattern: networkPolicy.ingressController needs a namespaceSelector or a podSelector
+
+  - it: renders a route without an ingress controller once the NetworkPolicy is off
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        enabled: false
+    asserts:
+      - isKind:
+          of: Deployment
+
+  - it: fails when the NetworkPolicy is on, Umami is on and no Umami destination is named
+    set:
+      config:
+        umami:
+          url: https://umami.example.org
+          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+    asserts:
+      - failedTemplate:
+          errorPattern: networkPolicy.umami needs a cidr, a namespaceSelector or a podSelector
+
+  - it: renders Umami once the NetworkPolicy names a destination by selector
+    set:
+      config:
+        umami:
+          url: https://umami.example.org
+          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+      networkPolicy:
+        umami:
+          namespaceSelector:
+            kubernetes.io/metadata.name: umami
+    asserts:
+      - isKind:
+          of: Deployment

@@ -1,0 +1,9 @@
+.git
+.claude
+bin
+dist
+**/node_modules
+site/web/.prerender-ssr
+site/web/src/generated
+site/cmd/frontend/dist/*
+!site/cmd/frontend/dist/.gitkeep

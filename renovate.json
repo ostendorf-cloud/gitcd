@@ -1,4 +1,22 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>ostendorf-cloud/workflows#v0"]
+  "extends": ["github>ostendorf-cloud/workflows#v0"],
+  "customManagers": [
+    {
+      "description": "The site Dockerfile's Node stage installs pnpm through corepack at the version of its PNPM_VERSION argument, which Renovate's Dockerfile manager does not read. This manager reads the argument under its renovate comment, so it moves with the mise.toml pin.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^site/Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nARG PNPM_VERSION=(?<currentValue>\\S+)"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "pnpm is pinned in mise.toml and in the site Dockerfile's PNPM_VERSION. Both move in one pull request, because the image must install the pnpm that wrote site/web/pnpm-lock.yaml.",
+      "matchPackageNames": ["pnpm"],
+      "matchManagers": ["mise", "custom.regex"],
+      "groupName": "pnpm"
+    }
+  ]
 }

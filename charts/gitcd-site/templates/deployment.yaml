@@ -1,0 +1,150 @@
+{{- /*
+The site: the prerendered pages and the documentation, served with govue's
+frontend package. It holds no secret, so this Deployment never references a
+Secret, neither as a secretKeyRef nor as a volume.
+*/ -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gitcd-site.fullname" . }}
+  labels:
+    {{- include "gitcd-site.labels" . | nindent 4 }}
+spec:
+  {{/*
+  Every render-time guard of the values that no schema can express lives in
+  this one template, since it always renders, whichever routing flag is set
+  or none. A guard split across templates that render only on a flag would
+  fire only when its own template renders, and Helm aborts the render at the
+  first fail, so a second guard in another file would never be reached. Each
+  guard has a failedTemplate case in tests/guards_test.yaml.
+  */}}
+  {{- if and .Values.ingress.enabled .Values.httpRoute.enabled }}
+  {{ fail "ingress.enabled and httpRoute.enabled cannot both be true: pick one external route and turn the other off." }}
+  {{- end }}
+  {{- if and .Values.ingress.enabled (not .Values.ingress.hosts) }}
+  {{ fail "ingress.hosts needs at least one host when ingress.enabled is true: the chart names no host of its own." }}
+  {{- end }}
+  {{- if and .Values.httpRoute.enabled (not .Values.httpRoute.hostnames) }}
+  {{ fail "httpRoute.hostnames needs at least one hostname when httpRoute.enabled is true: the chart names no host of its own, and a route without one attaches to every host of the Gateway listener." }}
+  {{- end }}
+  {{- if and (or .Values.ingress.enabled .Values.httpRoute.enabled) (not .Values.config.trustedProxyCidrs) }}
+  {{ fail "config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true: with no trusted proxy every request is attributed to its TCP peer, which behind the Ingress or Gateway is the proxy's own address. The page rate limit then shares one bucket across all visitors, and page view counting sees only the proxy. Set it to the address range of the ingress controller or Gateway pods, comma separated; see README.md." }}
+  {{- end }}
+  {{- if and .Values.config.umami.url (not .Values.config.umami.websiteId) }}
+  {{ fail "config.umami.websiteId must be set when config.umami.url is set: the site refuses to start with only one of UMAMI_URL and UMAMI_WEBSITE_ID." }}
+  {{- end }}
+  {{- if and .Values.config.umami.websiteId (not .Values.config.umami.url) }}
+  {{ fail "config.umami.url must be set when config.umami.websiteId is set: the site refuses to start with only one of UMAMI_URL and UMAMI_WEBSITE_ID." }}
+  {{- end }}
+  {{- $np := .Values.networkPolicy }}
+  {{- $ic := $np.ingressController | default dict }}
+  {{- if and $np.enabled (or .Values.ingress.enabled .Values.httpRoute.enabled) (not (or $ic.namespaceSelector $ic.podSelector)) }}
+  {{ fail "networkPolicy.ingressController needs a namespaceSelector or a podSelector when networkPolicy.enabled and a route are set: the default deny policy would drop every request the ingress controller or Gateway sends. Name the controller's namespace, or turn networkPolicy.enabled off." }}
+  {{- end }}
+  {{- $umami := $np.umami | default dict }}
+  {{- if and $np.enabled .Values.config.umami.url (not (or $umami.cidr $umami.namespaceSelector $umami.podSelector)) }}
+  {{ fail "networkPolicy.umami needs a cidr, a namespaceSelector or a podSelector when networkPolicy.enabled and config.umami.url are set: the page views would be dropped without an egress rule for Umami." }}
+  {{- end }}
+  # No replica guard: the site keeps no per process state that a second pod
+  # could double, it serves the same pages from every pod.
+  replicas: {{ .Values.replicaCount }}
+  # RollingUpdate: two pods briefly coexisting during a rollout is harmless,
+  # and it keeps the site up.
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      {{- include "gitcd-site.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "gitcd-site.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "gitcd-site.serviceAccountName" . }}
+      # The site makes no Kubernetes API calls of its own; see
+      # templates/serviceaccount.yaml. Set on the pod too, not only the
+      # ServiceAccount, since the pod spec's own value would otherwise win if it
+      # were ever left unset here.
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: site
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+            - name: admin
+              containerPort: {{ .Values.service.adminPort }}
+              protocol: TCP
+          {{- with .Values.config }}
+          {{- if or .trustedProxyCidrs .siteUrl .umami.url }}
+          env:
+            {{- if .trustedProxyCidrs }}
+            - name: TRUSTED_PROXIES
+              value: {{ .trustedProxyCidrs | quote }}
+            {{- end }}
+            {{- if .siteUrl }}
+            - name: SITE_URL
+              value: {{ .siteUrl | quote }}
+            {{- end }}
+            {{- if .umami.url }}
+            - name: UMAMI_URL
+              value: {{ .umami.url | quote }}
+            - name: UMAMI_WEBSITE_ID
+              value: {{ .umami.websiteId | quote }}
+            {{- end }}
+          {{- end }}
+          {{- end }}
+          {{- if .Values.startupProbe.enabled }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: admin
+            initialDelaySeconds: {{ .Values.startupProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.startupProbe.periodSeconds }}
+            failureThreshold: {{ .Values.startupProbe.failureThreshold }}
+          {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: admin
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+            failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: admin
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+            failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
