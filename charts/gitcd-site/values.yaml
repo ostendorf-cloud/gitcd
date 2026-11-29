@@ -1,0 +1,197 @@
+# Default values for gitcd-site.
+# This is a YAML-formatted file.
+#
+# One workload: the prerendered gitcd site, served by govue's frontend package.
+# The image embeds the pages, the documentation and the legal pages, so nothing
+# of the operator's identity travels through this chart. The imprint and privacy
+# texts are page content in the image, not values.
+
+# Stateless: more than one replica is harmless, every pod serves the same
+# pages. The page rate limit is per pod, so several replicas weaken it.
+replicaCount: 1
+
+image:
+  repository: ghcr.io/ostendorf-cloud/gitcd-site
+  # Defaults to .Chart.AppVersion when left empty: chart and image are released
+  # under one tag.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  # No RBAC is created: the site makes no Kubernetes API calls of its own.
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+# Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  # Also used as the container port and for the NetworkPolicy: must match the
+  # port the site listens on (LISTEN_ADDR, ":8080" by default, which this chart
+  # never overrides). This is the only port the Ingress or HTTPRoute routes to.
+  port: 8080
+  # govue's admin listener: health, readiness and metrics, never routed by this
+  # chart's own Ingress or HTTPRoute. Must match ADMIN_ADDR (":8081" by default).
+  adminPort: 8081
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    # No CPU limit: serving the prerendered pages is bursty on a page load, not
+    # broken for being briefly busy. A memory limit stays in place as a safety
+    # net against a genuine leak.
+    memory: 128Mi
+
+startupProbe:
+  # Disabled by default: startup only loads the embedded pages, which is not
+  # expected to be slow enough to need one.
+  enabled: false
+  initialDelaySeconds: 0
+  periodSeconds: 5
+  failureThreshold: 30
+
+livenessProbe:
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  failureThreshold: 3
+
+readinessProbe:
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  failureThreshold: 3
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# The NetworkPolicy; see templates/networkpolicy.yaml. On by default and a
+# default deny: with nothing set below it admits no ingress and allows no egress.
+# That is safe, not useful: enabling an Ingress or HTTPRoute needs
+# ingressController below (the render fails without it), or no request reaches
+# the pod. This object does nothing at all on a cluster whose CNI does not
+# enforce NetworkPolicy, with no error or warning either way.
+#
+# Egress is DNS and Umami, and only while config.umami.url is set: page views
+# are counted on the server, so the pod reports every counted page to Umami.
+networkPolicy:
+  enabled: true
+  # Who may reach the http port. namespaceSelector is a map of labels, rendered
+  # as matchLabels. The podSelector narrows it to the controller's pods and may
+  # stay empty, which admits every pod of that namespace. For example
+  # namespaceSelector {kubernetes.io/metadata.name: ingress-nginx}. Empty
+  # renders no rule for the http port.
+  ingressController:
+    namespaceSelector: {}
+    podSelector: {}
+  # Optional: who may reach the admin port (health, readiness, metrics), for
+  # example a Prometheus. Both empty renders no rule: only the node's own
+  # kubelet probes reach the admin port then.
+  metrics:
+    namespaceSelector: {}
+    podSelector: {}
+  # DNS egress destination, kube-dns by default. Rendered only while
+  # config.umami.url is set. Helm merges maps key by key, so a different
+  # destination sets the keys it changes and nulls the others. Null both
+  # selectors for a rule on port 53 to any destination.
+  dns:
+    namespaceSelector:
+      kubernetes.io/metadata.name: kube-system
+    podSelector:
+      k8s-app: kube-dns
+  # Egress to Umami, required (a cidr, a namespaceSelector or a podSelector)
+  # when enabled and config.umami.url is set, ignored otherwise. cidr is for a
+  # Umami outside the cluster, the selectors for one inside it (both given
+  # renders both destinations). port is the port umami.url names: 443 for
+  # https, 80 for plain http, or the Service's own.
+  umami:
+    cidr: ""
+    namespaceSelector: {}
+    podSelector: {}
+    port: 443
+
+# Ingress and httpRoute below are two ways to reach this chart's Service
+# externally, chosen by their own enabled flag. Mutually exclusive (see the
+# guard in templates/deployment.yaml). Both default to false, so a default
+# install renders no external route at all until one of the two is chosen.
+# The chart names no host of its own: the owner supplies it.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # Required when enabled. Hosts only: the path is fixed, "/" to the http port,
+  # never the admin port.
+  hosts: []
+  tls: []
+
+# Gateway API alternative to ingress above.
+#
+# The HTTPRoute and Gateway kinds are Gateway API CRDs. This chart never ships
+# them (see kubernetes-conventions) and never creates the Gateway itself: both
+# the CRDs and a running Gateway with a listener that allows this release's
+# namespace are prerequisites, provisioned once per cluster, not by this chart.
+httpRoute:
+  enabled: false
+  # Required when enabled. A Gateway listener's own hostname (and allowedRoutes)
+  # still decides whether traffic for one of these actually reaches the route.
+  hostnames: []
+  annotations: {}
+  parentRefs:
+    # Name of the Gateway this HTTPRoute attaches to. Required when
+    # httpRoute.enabled is true.
+    name: ""
+    # Namespace the Gateway lives in. Required when httpRoute.enabled is true:
+    # a Gateway is usually platform owned and lives in a different namespace
+    # than this release, and Gateway API defaults an unset namespace to the
+    # HTTPRoute's own, which is normally wrong here.
+    namespace: ""
+    # Optional: the specific listener to attach to, when the Gateway exposes
+    # more than one.
+    sectionName: ""
+
+# Application settings, rendered as environment variables only when set.
+config:
+  # TRUSTED_PROXIES: comma separated CIDRs of the proxies in front of the
+  # service, whose X-Forwarded-For header is believed. Required while an Ingress
+  # or HTTPRoute is enabled: without it every request comes from the proxy's own
+  # address, so the page rate limit shares one bucket across all visitors and
+  # page view counting sees only the proxy. No default: the range is the
+  # cluster's. Empty trusts no header.
+  trustedProxyCidrs: ""
+  # SITE_URL: the public origin the site is served from. Empty keeps the
+  # application default.
+  siteUrl: ""
+  # Server side page view counting through Umami. Neither value is a secret: the
+  # URL carries no credentials and the website id is a public identifier.
+  # Counting is off unless both are set, and setting only one fails the render,
+  # as it fails the start.
+  umami:
+    # UMAMI_URL: base URL of the Umami instance, https (or plain http only for a
+    # name inside the cluster).
+    url: ""
+    # UMAMI_WEBSITE_ID: the website's UUID in Umami.
+    websiteId: ""

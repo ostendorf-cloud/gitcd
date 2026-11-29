@@ -1,0 +1,17 @@
+apiVersion: v2
+name: gitcd-site
+description: >-
+  The landing page and documentation of gitcd: one Go workload serving a prerendered Vue 3 site.
+type: application
+# version and appVersion are stamped by release-me on every release; see release-me.yaml.
+version: 0.2.0
+appVersion: 0.2.0
+home: https://github.com/ostendorf-cloud/gitcd
+sources:
+  - https://github.com/ostendorf-cloud/gitcd
+maintainers:
+  - name: Simon Ostendorf
+    email: github@simon-ostendorf.de
+keywords:
+  - website
+  - vue

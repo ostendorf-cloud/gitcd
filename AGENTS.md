@@ -33,6 +33,7 @@ not repeated here.
   under the root and, on request, those in the configured `worktreeDir`.
 - `internal/shell/`: the per shell init snippet `shell-init` prints, including the `cd` tab
   completion registered for zsh and fish.
+- `charts/gitcd-site/`: the Helm chart of the site image. Details in `charts/AGENTS.md`.
 - `scripts/`: CI glue specific to this repository's own workflows, such as attaching and
   publishing release assets after `release.yaml` drafts a release, pushing the Homebrew
   formula to the tap once the release is public, and checking the generated winget manifest.
