@@ -35,9 +35,11 @@ powershell = "7.7.0"
 # helm-unittest is not in the mise registry, so it comes through the generic github backend.
 # helm plugin install <url> is forbidden by the baseline. The postinstall copies the unpacked
 # release into the helm plugin directory for a plain "helm unittest" outside Task; the Task
-# targets use .task/helm-plugins instead, see helm:plugins.
+# targets use .task/helm-plugins instead, see helm:plugins. The postinstall is a POSIX shell
+# line and no chart check runs on Windows, so the tool is skipped there.
 [tools."github:helm-unittest/helm-unittest"]
 version = "1.3.0"
+os = ["linux", "macos"]
 depends = ["helm"]
 postinstall = "rm -rf \"$(helm env HELM_PLUGINS)/helm-unittest\" && mkdir -p \"$(helm env HELM_PLUGINS)\" && cp -r \"$MISE_TOOL_INSTALL_PATH\" \"$(helm env HELM_PLUGINS)/helm-unittest\""
 
