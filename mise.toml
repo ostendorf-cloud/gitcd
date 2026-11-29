@@ -23,6 +23,7 @@ goreleaser = "2.20.3"
 # writes the bundle format by default.
 cosign = "3.1"
 shellcheck = "0"
+hadolint = "2"
 # Used only to execute the "gitcd shell-init pwsh" snippet in its own
 # test; not needed to build gitcd itself.
 powershell = "7.7.0"

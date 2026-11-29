@@ -93,6 +93,11 @@ tasks:
     cmds:
       - shellcheck scripts/*.sh
 
+  lint:docker:
+    desc: Dockerfile lint
+    cmds:
+      - hadolint site/Dockerfile
+
   lint:secrets:
     desc: Secret scan over the git history
     cmds:
@@ -266,6 +271,19 @@ tasks:
       - task: site:web:prerender
       - go build -o ../bin/gitcd-site ./cmd/frontend
 
+  # The build context is the repository root: the image renders README.md and docs/ itself.
+  # Both image targets need a container engine, so they stay outside "check", see AGENTS.md.
+  site:image:build:
+    desc: Build the site image for the local platform as gitcd-site:local
+    cmds:
+      - docker build --file site/Dockerfile --tag gitcd-site:local .
+
+  site:image:smoke:
+    desc: Build the site image, start it and assert it serves the site
+    deps: [site:image:build]
+    cmds:
+      - scripts/smoke-test-image.sh gitcd-site:local
+
   check:
     desc: Every check, one after another
     cmds:
@@ -279,6 +297,7 @@ tasks:
       - task: lint:actions
       - task: lint:goreleaser
       - task: lint:shell
+      - task: lint:docker
       - task: lint:secrets
       - task: test:go
       - task: test:pwsh
