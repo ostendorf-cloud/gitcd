@@ -9,8 +9,9 @@ import SiteShell from './SiteShell.vue'
 
 // The privacy statement of this site, written from what the server really
 // does. Every claim about the server is pinned by a test in
-// site/cmd/frontend/site_test.go or by legal/legalTexts.test.ts. The owner
-// reviews the text before the page goes live.
+// site/cmd/frontend/legal_test.go, and the clauses of the text by
+// legal/legalTexts.test.ts. The owner reviews the text before the page goes
+// live.
 const locale = useLocale()
 </script>
 

@@ -237,12 +237,12 @@ func TestLanguageCookieOnlyPicksTheRedirect(t *testing.T) {
 	}
 }
 
-// TestPagesNameNoOriginInThePolicy proves the content security policy of the
-// legal pages lets the browser load from this origin only, so the statement
+// TestPagesNameNoOriginInThePolicy proves the content security policy of every
+// kind of page lets the browser load from this origin only, so the statement
 // that no third party is contacted holds.
 func TestPagesNameNoOriginInThePolicy(t *testing.T) {
 	h := server(t, nil, options{}).Handler()
-	for _, path := range []string{"/de/imprint", "/en/privacy"} {
+	for _, path := range []string{"/de/", "/en/", "/de/imprint", "/en/privacy", "/de/docs/install", "/de/nope"} {
 		csp := visit(t, h, path, nil).Header().Get("Content-Security-Policy")
 		if csp == "" {
 			t.Fatalf("GET %s has no content security policy", path)
@@ -490,7 +490,7 @@ func TestRevalidatedPageIsCounted(t *testing.T) {
 	first := visit(t, h, "/de/imprint", nil)
 	etag := first.Header().Get("ETag")
 	if etag == "" {
-		t.Skip("the page carries no ETag, so it is never answered 304")
+		t.Fatal("the page carries no ETag, so the 304 clause of the statement is not pinned")
 	}
 	rec := visit(t, h, "/de/imprint", http.Header{"If-None-Match": {etag}})
 	if rec.Code != http.StatusNotModified {
