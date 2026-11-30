@@ -1,0 +1,283 @@
+import { render } from '@testing-library/vue'
+import { describe, expect, it } from 'vitest'
+
+import ImprintTextDe from './ImprintTextDe.vue'
+import ImprintTextEn from './ImprintTextEn.vue'
+import PrivacyTextDe from './PrivacyTextDe.vue'
+import PrivacyTextEn from './PrivacyTextEn.vue'
+import { OPERATOR, STORAGE } from './operator'
+
+// The texts follow the more.ostendorf.link texts, which follow the ostendorf.tech texts, adapted
+// to what this site does. These tests pin the structure and the facts the adaptation rests on,
+// so a later edit cannot drop a section or bring back one this site has no basis for. The
+// server claims are pinned against the real handler in site/cmd/frontend/legal_test.go.
+
+type Locale = 'de' | 'en'
+
+const components = {
+  imprint: { de: ImprintTextDe, en: ImprintTextEn },
+  privacy: { de: PrivacyTextDe, en: PrivacyTextEn },
+} as const
+
+function renderText(page: 'imprint' | 'privacy', locale: Locale): HTMLElement {
+  return render(components[page][locale]).container as HTMLElement
+}
+
+function textOf(page: 'imprint' | 'privacy', locale: Locale): string {
+  return (renderText(page, locale).textContent ?? '').replace(/\s+/g, ' ')
+}
+
+const locales: readonly Locale[] = ['de', 'en']
+
+describe('the imprint', () => {
+  it.each([
+    ['de', ['Kontakt', 'Umsatzsteuer-ID', 'Redaktionell verantwortlich nach § 18 Abs. 2 MStV']],
+    ['en', ['Contact', 'VAT ID', 'Editorially responsible under Section 18(2)']],
+  ] as const)('has the sections of the imprint in %s', (locale, headings) => {
+    const text = textOf('imprint', locale)
+    for (const heading of headings) {
+      expect(text).toContain(heading)
+    }
+  })
+
+  it.each(locales)('names the operator facts in %s', (locale) => {
+    const text = textOf('imprint', locale)
+    for (const fact of [
+      OPERATOR.name,
+      OPERATOR.street,
+      `${OPERATOR.postalCode} ${OPERATOR.city}`,
+      OPERATOR.phone,
+      OPERATOR.email,
+      OPERATOR.vatId,
+    ]) {
+      expect(text).toContain(fact)
+    }
+  })
+
+  it.each(locales)('has no dispute resolution section in %s', (locale) => {
+    const text = textOf('imprint', locale).toLowerCase()
+    for (const banned of [
+      'streitbeilegung',
+      'verbraucherschlichtung',
+      'dispute resolution',
+      'arbitration board',
+      'ec.europa.eu',
+    ]) {
+      expect(text).not.toContain(banned)
+    }
+  })
+
+  it('says which language is the binding one', () => {
+    expect(textOf('imprint', 'en')).toContain('The German version is the legally binding one.')
+    expect(textOf('imprint', 'de')).toContain('Rechtlich verbindlich ist die deutsche Fassung.')
+  })
+})
+
+describe('the privacy statement', () => {
+  it.each([
+    [
+      'de',
+      [
+        '1. Datenschutz auf einen Blick',
+        '2. Hosting',
+        '3. Allgemeine Hinweise und Pflichtinformationen',
+        '4. Datenerfassung auf dieser Website',
+        '5. Links zu anderen Websites',
+        'Hinweis zur verantwortlichen Stelle',
+        'Speicherdauer',
+        'SSL- bzw. TLS-Verschlüsselung',
+        'Cookies',
+        'Lokaler Speicher (Farbdarstellung)',
+        'Server-Log-Dateien',
+        'Ratenbegrenzung',
+        'Besucherstatistik mit Umami',
+        'Anfrage per E-Mail oder Telefon',
+        'Links zu anderen Anbietern',
+      ],
+    ],
+    [
+      'en',
+      [
+        '1. Data protection at a glance',
+        '2. Hosting',
+        '3. General information and mandatory information',
+        '4. Data collection on this website',
+        '5. Links to other websites',
+        'Note on the controller',
+        'Storage period',
+        'SSL or TLS encryption',
+        'Cookies',
+        'Local storage (colour scheme)',
+        'Server log files',
+        'Rate limiting',
+        'Visitor statistics with Umami',
+        'Inquiry by email or phone',
+        'Links to other providers',
+      ],
+    ],
+  ] as const)('has the sections of the template policy in %s', (locale, headings) => {
+    const text = textOf('privacy', locale)
+    expect(headings.filter((heading) => !text.includes(heading))).toEqual([])
+  })
+
+  it('has the same structure in German and English', () => {
+    const shape = (locale: Locale): Record<string, number> => {
+      const root = renderText('privacy', locale)
+      const out: Record<string, number> = {}
+      // The links differ: the English text links to the German version.
+      for (const tag of ['h2', 'h3', 'h4', 'p', 'ul', 'li']) {
+        out[tag] = root.querySelectorAll(tag).length
+      }
+      return out
+    }
+    expect(shape('en')).toEqual(shape('de'))
+  })
+
+  it.each(locales)('names the controller and the storage names in %s', (locale) => {
+    const text = textOf('privacy', locale)
+    for (const fact of [
+      OPERATOR.name,
+      OPERATOR.email,
+      OPERATOR.street,
+      STORAGE.languageCookie,
+      STORAGE.themeKey,
+    ]) {
+      expect(text).toContain(fact)
+    }
+  })
+
+  // Each pin is a whole clause, so a changed figure or a flipped negation fails it. A bare
+  // figure such as "30 Tagen" would still match the second place it appears in.
+  it.each([
+    [
+      'de',
+      [
+        // retention and legal basis, the owner's promise about the hosting
+        'und spätestens nach 30 Tagen automatisch gelöscht. Die einzige Ausnahme von diesen 30 Tagen:',
+        'Die Statistikdaten werden nach 14 Monaten automatisch gelöscht. In den Sicherungskopien der Datenbank bleiben sie danach noch bis zu 15 Tage erhalten.',
+        'Die Erfassung dieser Daten erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO.',
+        'Die Website wird auf eigener Hardware in Deutschland betrieben.',
+        // the cookie the server only reads
+        'Diese Website setzt keine Cookies.',
+        'liest unser Server es nur, um Sie beim Aufruf der Startadresse oder der Adressen des Impressums und der Datenschutzerklärung ohne Sprachangabe (/imprint und /privacy) in die Sprache dieses Cookies zu leiten.',
+        'Diese Website setzt dieses Cookie nicht, und der Server verwendet es zu nichts anderem.',
+        'Die Wahl wird nicht an unseren Server gesendet.',
+        // the application log
+        'IP-Adresse in voller Länge.',
+        'Nicht erfasst werden im Zugriffsprotokoll der Anwendung der Browsertyp Ihres Geräts (User-Agent) und eine etwaige Referrer-URL.',
+        'eine zufällige, von unserem Server vergebene Anfrage-Kennung',
+        // the rate limit
+        'Bei IPv6 zählt er je Netz, nach den ersten 64 Bit der Adresse.',
+        'Dieser Zähler existiert ausschließlich im Arbeitsspeicher unseres Servers.',
+        'Nicht gezählt werden Anfragen mit einer ungültig aufgebauten Adresse (zum Beispiel mit verschlüsseltem Schrägstrich, mit Prozentzeichen, mit umgekehrtem Schrägstrich, mit verschlüsselten Punkten oder mit einem Namen, der mit einem Punkt beginnt, etwa .hidden).',
+        'Unser Server beantwortet sie sofort mit „nicht gefunden“; sie erscheinen nur im Zugriffsprotokoll.',
+        // the server side counting
+        'Umami läuft nicht in Ihrem Browser: Es wird kein Skript geladen, kein Cookie gesetzt',
+        'aufgerufene Seite als Routenmuster der Website, nicht als angefragter Pfad und ohne angehängte Parameter (ohne Seitentitel)',
+        'gekürzt auf das Netz /24 (IPv4) bzw. /48 (IPv6); die vollständige IP-Adresse erhält Umami nicht',
+        'auch wenn Ihr Browser eine zwischengespeicherte Seite nur neu prüfen lässt und unser Server mit „nicht geändert“ antwortet.',
+        'Weiterleitungen, Fehlerseiten und Dateien wie Skripte, Bilder und die Sitemap werden nicht gezählt.',
+        'Nicht erfasst werden außerdem Aufrufe, bei denen Ihr Browser das Signal „Do Not Track“ (DNT) oder „Global Privacy Control“ (GPC) sendet,',
+        'Aufrufe, die Ihr Browser nur vorab lädt,',
+        'Aufrufe, die Ihr Browser als etwas anderes als einen Seitenaufruf kennzeichnet (zum Beispiel Abrufe durch ein Skript oder in einem eingebetteten Rahmen),',
+        'Aufrufe durch Bots und Anfragen aus privaten Adressbereichen.',
+      ],
+    ],
+    [
+      'en',
+      [
+        'deleted automatically after 30 days at the latest. The only exception to these 30 days:',
+        'The statistics data is deleted automatically after 14 months. It then remains in the database backups for up to 15 more days.',
+        'This data is collected on the basis of Art. 6(1)(f) GDPR.',
+        'The website runs on our own hardware in Germany.',
+        'This website sets no cookies.',
+        'reads it only to send you to the page in that language when you call the start address or the addresses of the imprint and the privacy statement without a language (/imprint and /privacy).',
+        'This website does not set this cookie, and the server uses it for nothing else.',
+        'The choice is not sent to our server.',
+        'IP address in full.',
+        "The application's access log does not record the browser type of your device (user agent) or any referrer URL.",
+        'a random request ID assigned by our server',
+        'For IPv6, it counts per network, by the first 64 bits of the address.',
+        'This counter exists only in the working memory of our server.',
+        'Requests with an invalidly formed address are not counted (for example with an encoded slash, with a percent sign, with a backslash, with encoded dots or with a name that starts with a dot, such as .hidden).',
+        'Our server answers them immediately with "not found"; they appear only in the access log.',
+        'Umami does not run in your browser: no script is loaded, no cookie is set',
+        'the page called, as the route pattern of the website, not as the requested path and without attached parameters (without a page title)',
+        'shortened to the /24 network (IPv4) or /48 network (IPv6); Umami does not receive the complete IP address',
+        'also when your browser only has a cached page revalidated and our server answers "not modified".',
+        'Redirects, error pages and files such as scripts, images and the sitemap are not counted.',
+        'Also not recorded are calls where your browser sends the "Do Not Track" (DNT) or "Global Privacy Control" (GPC) signal,',
+        'calls that your browser only preloads,',
+        'calls that your browser marks as something other than a page view (for example fetches by a script or in an embedded frame),',
+        'calls by bots and requests from private address ranges.',
+      ],
+    ],
+  ] as const)('pins the claims about what the site collects and keeps in %s', (locale, clauses) => {
+    const text = textOf('privacy', locale)
+    expect(clauses.filter((clause) => !text.includes(clause))).toEqual([])
+  })
+
+  it.each([
+    ['de', ['leerem Pfadteil', 'gilt ein Jahr', 'Der Sprachwechsel setzt']],
+    ['en', ['empty path segment', 'lasts one year', 'The language switch sets']],
+  ] as const)('does not repeat the claims the server contradicts in %s', (locale, phrases) => {
+    // The server answers a path with an empty segment 404 before it counts, and this site sets
+    // no language cookie.
+    const text = textOf('privacy', locale)
+    expect(phrases.filter((phrase) => text.includes(phrase))).toEqual([])
+  })
+
+  it.each(locales)('names the one service the page links to in %s', (locale) => {
+    expect(textOf('privacy', locale)).toContain('GitHub')
+  })
+
+  it.each([
+    [
+      'de',
+      [
+        'WhatsApp',
+        'Instagram',
+        'Facebook',
+        'Meta',
+        'LinkedIn',
+        'Kontaktdatei',
+        'Kontaktformular',
+        'Proof of Work',
+        'Telefax',
+        'Allgemeine Geschäftsbedingungen',
+      ],
+    ],
+    [
+      'en',
+      [
+        'WhatsApp',
+        'Instagram',
+        'Facebook',
+        'Meta',
+        'LinkedIn',
+        'contact file',
+        'contact form',
+        'proof of work',
+        'fax',
+        'Terms and Conditions',
+      ],
+    ],
+  ] as const)('drops what this site has no basis for in %s', (locale, dropped) => {
+    const text = textOf('privacy', locale)
+    expect(dropped.filter((phrase) => text.includes(phrase))).toEqual([])
+  })
+
+  it.each(locales)('has no dispute resolution section in %s', (locale) => {
+    const text = textOf('privacy', locale).toLowerCase()
+    expect(text).not.toContain('streitbeilegung')
+    expect(text).not.toContain('dispute resolution')
+  })
+
+  it.each(locales)('carries no owner decision marker in %s', (locale) => {
+    for (const page of ['imprint', 'privacy'] as const) {
+      const root = renderText(page, locale)
+      expect(root.querySelector('[data-owner-decision]')).toBeNull()
+      expect(root.textContent).not.toContain('OWNER DECISION')
+    }
+  })
+})
