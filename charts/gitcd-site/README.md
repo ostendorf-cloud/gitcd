@@ -15,6 +15,10 @@ deny `NetworkPolicy` and, on request, an `Ingress` or an `HTTPRoute`.
 
 ## Installing
 
+The chart depends on the `ostendorf-netpol` library chart from
+`oci://ghcr.io/ostendorf-cloud/charts`. Installing the published chart needs nothing more. A
+checkout needs `helm dependency build charts/gitcd-site` first, which reads that registry.
+
 The chart names no host and no address range of its own. An install that routes traffic must
 state both:
 
@@ -23,7 +27,7 @@ helm install gitcd-site oci://ghcr.io/ostendorf-cloud/charts/gitcd-site --versio
   --set ingress.enabled=true \
   --set 'ingress.hosts[0].host=<host>' \
   --set config.trustedProxyCidrs=<cidr of the ingress controller pods> \
-  --set 'networkPolicy.ingressController.namespaceSelector.kubernetes\.io/metadata\.name=<namespace>'
+  --set 'networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.kubernetes\.io/metadata\.name=<namespace>'
 ```
 
 Without those four values the install fails with a message that names the missing one. A
@@ -83,22 +87,34 @@ sees only the proxy. The chart refuses to render a route without it.
 
 ## NetworkPolicy
 
-`networkPolicy.enabled` defaults to `true`, a deviation from the sibling charts, whose policy
-defaults to off. The site holds no secret and reaches almost nothing, so a deny by default
+The policy is rendered by the `ostendorf-netpol` library chart, a dependency of this chart,
+and follows the shared values contract of the organisation's charts. `networkPolicy.enabled`
+defaults to `true`. The site holds no secret and reaches almost nothing, so a deny by default
 costs nothing, and a default that leaves a public pod open is the wrong way round.
 
 - The policy always governs ingress and egress.
-- Ingress to the public port needs `networkPolicy.ingressController`, the namespace and
-  optionally the pods of the controller or `Gateway`. The chart fails to render a route
-  without it, since the policy would drop every request.
-- Ingress to the admin port needs `networkPolicy.metrics`. Without it only the node's own
+- `networkPolicy.dns.to` is a raw peer list, CoreDNS in `kube-system` by default. It renders the
+  DNS rule, port 53 over UDP and TCP, and an empty list fails the render.
+- `networkPolicy.umami.to` is a raw peer list: a `podSelector`, a `namespaceSelector`, both, or
+  an `ipBlock`. It renders only while `config.umami.url` is set, on the port that URL names:
+  443 for https, 80 for http, or the port in the URL. An empty list opens that port only, to
+  any destination.
+- `networkPolicy.extraEgress` and `networkPolicy.extraIngress` are raw rule lists, appended as
+  they are.
+- Ingress to the public port needs `networkPolicy.ingressController.from`, a peer list naming
+  the namespace and optionally the pods of the controller or `Gateway`. The chart fails to
+  render a route without it, since the policy would drop every request.
+- Ingress to the admin port needs `networkPolicy.metrics.from`. Without it only the node's own
   kubelet probes reach that port.
-- Egress is empty, so it denies all egress, until `config.umami.url` is set. Then the pod may
-  resolve names (`networkPolicy.dns`, kube-dns by default) and reach Umami at
-  `networkPolicy.umami`, a `cidr` for an instance outside the cluster or a selector for one
-  inside it. The chart fails to render without one of them.
-- A values override of a default map replaces it key by key. Null both `dns` selectors for a
-  rule on port 53 to any destination.
+- The two ingress sources differ from a target's `to`: an empty `from` renders no rule for its
+  port, so the port stays closed.
+- A list in a values override replaces the default list. Set `networkPolicy.dns.to` to the
+  peers you want, and the CoreDNS default is gone.
+- Moving from a release before the library: `networkPolicy.ingressController`,
+  `networkPolicy.metrics`, `networkPolicy.dns` and `networkPolicy.umami` took label maps and a
+  `cidr` and a `port`, and now take peer lists. The old keys fail the schema. The DNS rule is
+  always rendered now, where it rendered only with `config.umami.url` before, and an empty
+  `networkPolicy.umami.to` no longer fails the render.
 
 Set `networkPolicy.enabled=false` only when the cluster enforces its own default deny.
 
@@ -121,9 +137,11 @@ See `values.yaml` for the full, commented list. The ones most deployments touch:
 | `config.siteUrl` | `SITE_URL`, the public origin | `""` (application default) |
 | `config.umami.url`, `config.umami.websiteId` | Server side page view counting, both or neither | `""` |
 | `networkPolicy.enabled` | Create the `NetworkPolicy`, see above | `true` |
-| `networkPolicy.ingressController` | Who may reach the public port | `{}` |
-| `networkPolicy.metrics` | Who may reach the admin port | `{}` |
-| `networkPolicy.umami` | Egress destination for Umami, required with `config.umami.url` | `{}` and port `443` |
+| `networkPolicy.dns.to` | Peer list DNS runs on, must not be empty | CoreDNS in `kube-system` |
+| `networkPolicy.umami.to` | Peer list for the Umami egress rule, empty opens its port only | `[]` |
+| `networkPolicy.ingressController.from` | Peer list that may reach the public port, required with a route | `[]` |
+| `networkPolicy.metrics.from` | Peer list that may reach the admin port | `[]` |
+| `networkPolicy.extraIngress`, `networkPolicy.extraEgress` | Raw rules, appended as they are | `[]` |
 
 ## Uninstalling
 
@@ -143,4 +161,5 @@ Removes everything this chart created. Nothing stays behind.
   `helm unittest charts/gitcd-site`. Every render-time guard has a `failedTemplate` case.
 
 `task lint:helm`, `task validate:kubeconform` and `task test:helm` run them, each in its own CI
-job. A live install into a cluster is not part of this static verification.
+job, and build the chart dependencies first. A live install into a cluster is not part of this
+static verification.

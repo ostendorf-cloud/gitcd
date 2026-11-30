@@ -46,8 +46,8 @@
 - The imprint and privacy texts are the site's own, written in `site/web/src/legal/`, and the
   owner reviews them before the site goes live.
 - One image, `ghcr.io/ostendorf-cloud/gitcd-site`, built from `site/Dockerfile`. A Helm chart
-  in `charts/gitcd-site/` deploys it with a NetworkPolicy and the Umami egress rule, copied from
-  the sibling sites.
+  in `charts/gitcd-site/` deploys it with a NetworkPolicy and the Umami egress rule, rendered by
+  the shared `ostendorf-netpol` library chart.
 - A separate workflow builds and publishes the image for linux/amd64 and linux/arm64. The
   `checks.yaml` workflow gains one job per new task target.
 

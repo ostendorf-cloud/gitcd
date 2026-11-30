@@ -1,4 +1,6 @@
 suite: NetworkPolicy
+# The policy comes from the ostendorf-netpol library chart. These cases cover what this chart
+# decides: its targets, its ports and its ingress sources.
 templates:
   - templates/networkpolicy.yaml
 tests:
@@ -16,18 +18,36 @@ tests:
           value:
             app.kubernetes.io/name: gitcd-site
             app.kubernetes.io/instance: RELEASE-NAME
+      - notExists:
+          path: metadata.namespace
 
-  - it: is a default deny with the defaults, no ingress rule and no egress rule
+  - it: is a default deny with the defaults, DNS the only rule and no ingress rule
     asserts:
       - equal:
           path: spec.policyTypes
           value:
-            - Ingress
             - Egress
+            - Ingress
+      - lengthEqual:
+          path: spec.egress
+          count: 1
+      - equal:
+          path: spec.egress[0]
+          value:
+            to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: kube-system
+                podSelector:
+                  matchLabels:
+                    k8s-app: kube-dns
+            ports:
+              - protocol: UDP
+                port: 53
+              - protocol: TCP
+                port: 53
       - notExists:
           path: spec.ingress
-      - notExists:
-          path: spec.egress
 
   - it: renders nothing once disabled
     set:
@@ -41,10 +61,13 @@ tests:
     set:
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: ingress-nginx
-          podSelector:
-            app.kubernetes.io/name: ingress-nginx
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: ingress-nginx
     asserts:
       - lengthEqual:
           path: spec.ingress
@@ -69,8 +92,10 @@ tests:
         port: 9090
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: ingress-nginx
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
     asserts:
       - equal:
           path: spec.ingress[0].ports[0].port
@@ -80,8 +105,10 @@ tests:
     set:
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: ingress-nginx
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
     asserts:
       - lengthEqual:
           path: spec.ingress
@@ -91,8 +118,10 @@ tests:
     set:
       networkPolicy:
         metrics:
-          namespaceSelector:
-            kubernetes.io/metadata.name: monitoring
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: monitoring
     asserts:
       - lengthEqual:
           path: spec.ingress
@@ -108,17 +137,43 @@ tests:
               - protocol: TCP
                 port: 8081
 
-  - it: renders no egress without Umami, so it denies all egress
+  - it: renders the http rule before the admin rule when both sources are named
     set:
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: ingress-nginx
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+        metrics:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: monitoring
     asserts:
-      - notExists:
-          path: spec.egress
+      - lengthEqual:
+          path: spec.ingress
+          count: 2
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 8080
+      - equal:
+          path: spec.ingress[1].ports[0].port
+          value: 8081
 
-  - it: allows DNS and a Umami outside the cluster by address while Umami is set
+  - it: renders no Umami rule without Umami, so DNS stays the only egress
+    set:
+      networkPolicy:
+        umami:
+          to:
+            - ipBlock:
+                cidr: 203.0.113.10/32
+    asserts:
+      - lengthEqual:
+          path: spec.egress
+          count: 1
+
+  - it: allows a Umami outside the cluster by address, after DNS
     set:
       config:
         umami:
@@ -126,37 +181,27 @@ tests:
           websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
       networkPolicy:
         umami:
-          cidr: 203.0.113.10/32
+          to:
+            - ipBlock:
+                cidr: 203.0.113.10/32
     asserts:
       - lengthEqual:
           path: spec.egress
           count: 2
       - equal:
-          path: spec.egress[0]
-          value:
-            ports:
-              - protocol: UDP
-                port: 53
-              - protocol: TCP
-                port: 53
-            to:
-              - namespaceSelector:
-                  matchLabels:
-                    kubernetes.io/metadata.name: kube-system
-                podSelector:
-                  matchLabels:
-                    k8s-app: kube-dns
+          path: spec.egress[0].ports[0].port
+          value: 53
       - equal:
           path: spec.egress[1]
           value:
-            ports:
-              - protocol: TCP
-                port: 443
             to:
               - ipBlock:
                   cidr: 203.0.113.10/32
+            ports:
+              - protocol: TCP
+                port: 443
 
-  - it: allows a Umami inside the cluster by selector, on its own port
+  - it: allows a Umami inside the cluster by selector, on the port of its URL
     set:
       config:
         umami:
@@ -164,22 +209,45 @@ tests:
           websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
       networkPolicy:
         umami:
-          namespaceSelector:
-            kubernetes.io/metadata.name: umami
-          port: 3000
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: umami
     asserts:
       - equal:
           path: spec.egress[1]
           value:
-            ports:
-              - protocol: TCP
-                port: 3000
             to:
               - namespaceSelector:
                   matchLabels:
                     kubernetes.io/metadata.name: umami
+            ports:
+              - protocol: TCP
+                port: 3000
 
-  - it: replaces the default DNS destination instead of merging into it
+  - it: derives port 80 from a plain http URL without a port
+    set:
+      config:
+        umami:
+          url: http://umami.umami.svc
+          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+    asserts:
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 80
+
+  - it: derives port 443 from an https URL without a port
+    set:
+      config:
+        umami:
+          url: https://umami.example.org/
+          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+    asserts:
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 443
+
+  - it: opens the Umami port only, to any destination, while its to is empty
     set:
       config:
         umami:
@@ -187,11 +255,25 @@ tests:
           websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
       networkPolicy:
         umami:
-          cidr: 203.0.113.10/32
+          to: []
+    asserts:
+      - equal:
+          path: spec.egress[1]
+          value:
+            ports:
+              - protocol: TCP
+                port: 443
+      - notExists:
+          path: spec.egress[1].to
+
+  - it: replaces the default DNS destination instead of merging into it
+    set:
+      networkPolicy:
         dns:
-          namespaceSelector:
-            kubernetes.io/metadata.name: dns
-          podSelector: null
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: dns
     asserts:
       - equal:
           path: spec.egress[0].to
@@ -200,18 +282,89 @@ tests:
                 matchLabels:
                   kubernetes.io/metadata.name: dns
 
-  - it: allows DNS on port 53 to any destination when both selectors are nulled
+  - it: fails the render when the DNS destination is empty
+    set:
+      networkPolicy:
+        dns:
+          to: []
+    asserts:
+      - failedTemplate:
+          errorPattern: networkPolicy.dns.to must name where DNS runs
+
+  - it: appends extraEgress as it is, after the rules of the chart
     set:
       config:
         umami:
           url: https://umami.example.org
           websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
       networkPolicy:
-        umami:
-          cidr: 203.0.113.10/32
-        dns:
-          namespaceSelector: null
-          podSelector: null
+        extraEgress:
+          - to:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: collector
+            ports:
+              - protocol: TCP
+                port: 4317
     asserts:
-      - notExists:
-          path: spec.egress[0].to
+      - lengthEqual:
+          path: spec.egress
+          count: 3
+      - equal:
+          path: spec.egress[2]
+          value:
+            to:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: collector
+            ports:
+              - protocol: TCP
+                port: 4317
+
+  - it: appends extraIngress as it is, after the sources of the chart
+    set:
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+        extraIngress:
+          - from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+            ports:
+              - protocol: TCP
+                port: 9090
+    asserts:
+      - lengthEqual:
+          path: spec.ingress
+          count: 2
+      - equal:
+          path: spec.ingress[1]
+          value:
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+            ports:
+              - protocol: TCP
+                port: 9090
+
+  - it: keeps Ingress a policy type with only extraIngress set
+    set:
+      networkPolicy:
+        extraIngress:
+          - ports:
+              - protocol: TCP
+                port: 9090
+    asserts:
+      - equal:
+          path: spec.policyTypes
+          value:
+            - Egress
+            - Ingress
+      - lengthEqual:
+          path: spec.ingress
+          count: 1

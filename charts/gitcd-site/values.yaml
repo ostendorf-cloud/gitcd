@@ -89,50 +89,63 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
-# The NetworkPolicy; see templates/networkpolicy.yaml. On by default and a
-# default deny: with nothing set below it admits no ingress and allows no egress.
-# That is safe, not useful: enabling an Ingress or HTTPRoute needs
-# ingressController below (the render fails without it), or no request reaches
-# the pod. This object does nothing at all on a cluster whose CNI does not
-# enforce NetworkPolicy, with no error or warning either way.
+# The NetworkPolicy, rendered by the ostendorf-netpol library chart; see
+# templates/networkpolicy.yaml. On by default. It denies all egress except the
+# rules below and all ingress except the ingress sources below: with the
+# defaults the pod resolves DNS and nothing else. That is safe, not useful:
+# enabling an Ingress or HTTPRoute needs ingressController below (the render
+# fails without it), or no request reaches the pod. This object does nothing at
+# all on a cluster whose CNI does not enforce NetworkPolicy, with no error or
+# warning either way.
 #
-# Egress is DNS and Umami, and only while config.umami.url is set: page views
-# are counted on the server, so the pod reports every counted page to Umami.
+# Each "to" is a raw NetworkPolicy peer list: a podSelector, a namespaceSelector,
+# both, or an ipBlock. An empty "to" opens the port only, to any destination.
 networkPolicy:
   enabled: true
-  # Who may reach the http port. namespaceSelector is a map of labels, rendered
-  # as matchLabels. The podSelector narrows it to the controller's pods and may
-  # stay empty, which admits every pod of that namespace. For example
-  # namespaceSelector {kubernetes.io/metadata.name: ingress-nginx}. Empty
-  # renders no rule for the http port.
-  ingressController:
-    namespaceSelector: {}
-    podSelector: {}
-  # Optional: who may reach the admin port (health, readiness, metrics), for
-  # example a Prometheus. Both empty renders no rule: only the node's own
-  # kubelet probes reach the admin port then.
-  metrics:
-    namespaceSelector: {}
-    podSelector: {}
-  # DNS egress destination, kube-dns by default. Rendered only while
-  # config.umami.url is set. Helm merges maps key by key, so a different
-  # destination sets the keys it changes and nulls the others. Null both
-  # selectors for a rule on port 53 to any destination.
+
+  # Where DNS lookups go, port 53 over UDP and TCP. The default is CoreDNS as
+  # most distributions label it. Override it when the cluster resolves
+  # differently, for example a node local DNS cache. Must not be empty.
   dns:
-    namespaceSelector:
-      kubernetes.io/metadata.name: kube-system
-    podSelector:
-      k8s-app: kube-dns
-  # Egress to Umami, required (a cidr, a namespaceSelector or a podSelector)
-  # when enabled and config.umami.url is set, ignored otherwise. cidr is for a
-  # Umami outside the cluster, the selectors for one inside it (both given
-  # renders both destinations). port is the port umami.url names: 443 for
-  # https, 80 for plain http, or the Service's own.
+    to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+
+  # Egress to Umami, rendered only while config.umami.url is set, on the port
+  # that URL names: 443 for https, 80 for plain http, or the port in the URL.
+  # Page views are counted on the server, so the pod reports every counted page.
+  # Empty opens that port to any destination. For example Umami outside the
+  # cluster:
+  #   to:
+  #     - ipBlock:
+  #         cidr: 203.0.113.10/32
   umami:
-    cidr: ""
-    namespaceSelector: {}
-    podSelector: {}
-    port: 443
+    to: []
+
+  # Ingress sources, unlike "to" a list of peers that may reach a port, and an
+  # empty list renders no rule for that port instead of opening it.
+  #
+  # Who may reach the http port. For example the ingress controller:
+  #   from:
+  #     - namespaceSelector:
+  #         matchLabels:
+  #           kubernetes.io/metadata.name: ingress-nginx
+  ingressController:
+    from: []
+  # Optional: who may reach the admin port (health, readiness, metrics), for
+  # example a Prometheus. Empty renders no rule: only the node's own kubelet
+  # probes reach the admin port then.
+  metrics:
+    from: []
+
+  # Further rules in NetworkPolicy rule syntax, appended as they are. Any
+  # extraIngress makes Ingress a policy type, which this chart already does.
+  extraIngress: []
+  extraEgress: []
 
 # Ingress and httpRoute below are two ways to reach this chart's Service
 # externally, chosen by their own enabled flag. Mutually exclusive (see the

@@ -10,4 +10,7 @@ site/web/.prerender-ssr/
 site/web/src/generated/
 .claude/worktrees/
 .task/
+# Built by helm dependency build from the OCI reference in Chart.yaml. No lock file is tracked.
+charts/*/charts/
+charts/*/Chart.lock
 .claude/.cc-writes/

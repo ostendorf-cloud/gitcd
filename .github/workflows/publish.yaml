@@ -191,6 +191,10 @@ jobs:
           install_args: helm
           cache: false
 
+      # The chart depends on the ostendorf-netpol library chart, which lives in the same registry.
+      - name: Build the chart dependencies
+        run: helm dependency build charts/gitcd-site
+
       - name: Package the chart
         run: helm package charts/gitcd-site
 

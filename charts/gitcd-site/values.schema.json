@@ -5,16 +5,38 @@
   "required": ["image", "service"],
   "definitions": {
     "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-    "selector": {
-      "type": ["object", "null"],
-      "description": "A map of labels, rendered as matchLabels. Null removes a default selector.",
-      "additionalProperties": { "type": "string" }
-    },
-    "peer": {
+    "target": {
       "type": "object",
-      "properties": {
-        "namespaceSelector": { "$ref": "#/definitions/selector" },
-        "podSelector": { "$ref": "#/definitions/selector" }
+      "description": "One target the chart opens a port to. An empty to opens the port to any destination.",
+      "properties": { "to": { "$ref": "#/definitions/peers" } },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "description": "One ingress source of this chart. An empty from renders no rule for its port.",
+      "properties": { "from": { "$ref": "#/definitions/peers" } },
+      "additionalProperties": false
+    },
+    "peers": {
+      "type": "array",
+      "description": "NetworkPolicy peers. An empty peer would match every pod, so each needs a selector or an ipBlock.",
+      "items": {
+        "type": "object",
+        "minProperties": 1,
+        "properties": {
+          "podSelector": { "type": "object" },
+          "namespaceSelector": { "type": "object" },
+          "ipBlock": {
+            "type": "object",
+            "required": ["cidr"],
+            "properties": {
+              "cidr": { "type": "string", "minLength": 1 },
+              "except": { "type": "array", "items": { "type": "string" } }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
       }
     }
   },
@@ -64,23 +86,30 @@
       "type": "object",
       "properties": {
         "enabled": { "type": "boolean" },
-        "ingressController": {
-          "$ref": "#/definitions/peer",
-          "description": "Who may reach the http port. Required while enabled and a route is enabled; enforced by a template fail guard, not minProperties, since the empty default is valid without a route."
-        },
-        "metrics": { "$ref": "#/definitions/peer" },
-        "dns": { "$ref": "#/definitions/peer" },
-        "umami": {
+        "dns": {
           "type": "object",
-          "description": "Egress to Umami. A cidr, a namespaceSelector or a podSelector is required when enabled and config.umami.url is set; enforced by a template fail guard.",
-          "properties": {
-            "cidr": { "type": "string" },
-            "namespaceSelector": { "$ref": "#/definitions/selector" },
-            "podSelector": { "$ref": "#/definitions/selector" },
-            "port": { "$ref": "#/definitions/port" }
-          }
+          "description": "Where DNS runs, port 53 over UDP and TCP. An empty list fails the render.",
+          "properties": { "to": { "$ref": "#/definitions/peers" } },
+          "additionalProperties": false
+        },
+        "umami": { "$ref": "#/definitions/target" },
+        "ingressController": {
+          "$ref": "#/definitions/source",
+          "description": "Who may reach the http port. Required while enabled and a route is enabled; enforced by a template fail guard, not minItems, since the empty default is valid without a route."
+        },
+        "metrics": { "$ref": "#/definitions/source" },
+        "extraIngress": {
+          "type": "array",
+          "description": "Further ingress rules in NetworkPolicy ingress rule syntax, appended as they are.",
+          "items": { "type": "object" }
+        },
+        "extraEgress": {
+          "type": "array",
+          "description": "Further egress rules in NetworkPolicy egress rule syntax, appended as they are.",
+          "items": { "type": "object" }
         }
-      }
+      },
+      "additionalProperties": false
     },
     "ingress": {
       "type": "object",

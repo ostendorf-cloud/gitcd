@@ -62,41 +62,18 @@ ServiceAccount name.
 {{- end -}}
 
 {{/*
-One NetworkPolicy peer from a dict with the optional keys namespaceSelector,
-podSelector (each a map of labels, rendered as matchLabels) and cidr. An empty
-dict renders "{}", which callers must not use: they test for a non empty
-selector first. namespaceSelector and podSelector in one peer mean "pods with
-these labels in namespaces with these labels" (both must match). A cidr
-renders an ipBlock peer instead.
+The port of config.umami.url, which the Umami egress rule opens: the port the
+URL names, else 80 for http and 443 for anything else. Called with the root
+context.
 */}}
-{{- define "gitcd-site.networkPolicy.peer" -}}
-{{- $peer := dict -}}
-{{- with .cidr -}}
-{{- $_ := set $peer "ipBlock" (dict "cidr" .) -}}
+{{- define "gitcd-site.umamiPort" -}}
+{{- $url := urlParse .Values.config.umami.url -}}
+{{- $port := regexFind ":[0-9]+$" (get $url "host") | trimPrefix ":" -}}
+{{- if $port -}}
+{{- $port -}}
+{{- else if eq (get $url "scheme") "http" -}}
+80
+{{- else -}}
+443
 {{- end -}}
-{{- with .namespaceSelector -}}
-{{- $_ := set $peer "namespaceSelector" (dict "matchLabels" .) -}}
-{{- end -}}
-{{- with .podSelector -}}
-{{- $_ := set $peer "podSelector" (dict "matchLabels" .) -}}
-{{- end -}}
-{{- toYaml $peer -}}
-{{- end -}}
-
-{{/*
-The DNS egress rule: UDP and TCP 53, scoped to the destination in
-networkPolicy.dns (default kube-dns in kube-system). Null both selectors for a
-port only rule. Called with the networkPolicy values.
-*/}}
-{{- define "gitcd-site.networkPolicy.dnsRule" -}}
-- ports:
-    - protocol: UDP
-      port: 53
-    - protocol: TCP
-      port: 53
-  {{- $dns := .dns | default dict }}
-  {{- if or $dns.namespaceSelector $dns.podSelector }}
-  to:
-    - {{- include "gitcd-site.networkPolicy.peer" (dict "namespaceSelector" $dns.namespaceSelector "podSelector" $dns.podSelector) | nindent 6 }}
-  {{- end }}
 {{- end -}}
