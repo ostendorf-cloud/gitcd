@@ -89,17 +89,29 @@ describe('the prerendered files', () => {
     expect(pages.get('de/docs/examples/index.html')).toContain('<pre')
   })
 
-  it('marks every operator fact the owner still has to supply on the legal pages', () => {
-    for (const path of PAGE_PATHS.filter((p) => /imprint|privacy/.test(p))) {
-      const html = pages.get(path) ?? ''
-      expect(count(html, 'data-owner-decision'), path).toBeGreaterThanOrEqual(3)
-      expect(html, path).toContain('OWNER DECISION')
+  it('carries no owner decision note on any page', () => {
+    for (const [path, html] of pages) {
+      expect(html, path).not.toContain('data-owner-decision')
+      expect(html, path).not.toContain('OWNER DECISION')
     }
   })
 
-  it('shows no owner decision note outside the legal pages', () => {
-    for (const path of PAGE_PATHS.filter((p) => !/imprint|privacy/.test(p))) {
-      expect(pages.get(path), path).not.toContain('OWNER DECISION')
+  it('gives the legal pages the same header, theme switch and footer as every page', () => {
+    for (const path of PAGE_PATHS.filter((p) => /imprint|privacy/.test(p))) {
+      const html = pages.get(path) ?? ''
+      expect(html, path).toContain('<header')
+      expect(html, path).toContain('<footer')
+      expect(count(html, '<main'), path).toBe(1)
+      expect(html, path).toContain('data-mode="')
+    }
+  })
+
+  it('names the operator on both legal pages in both languages', () => {
+    for (const path of PAGE_PATHS.filter((p) => /imprint|privacy/.test(p))) {
+      const html = pages.get(path) ?? ''
+      expect(html, path).toContain('Simon Ostendorf')
+      expect(html, path).toContain('Frankenstr. 8')
+      expect(html, path).toContain('52070')
     }
   })
 
