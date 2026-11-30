@@ -70,9 +70,6 @@ tests:
         umami:
           url: https://umami.example.org
           websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-      networkPolicy:
-        umami:
-          cidr: 203.0.113.10/32
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
@@ -110,9 +107,6 @@ tests:
         umami:
           url: https://umami.example.org
           websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-      networkPolicy:
-        umami:
-          cidr: 203.0.113.10/32
     asserts:
       - equal:
           path: spec.template.spec.containers[0].env

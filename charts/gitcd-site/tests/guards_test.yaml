@@ -26,8 +26,10 @@ tests:
           namespace: gateway-system
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: ingress-nginx
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
     asserts:
       - failedTemplate:
           errorMessage: >-
@@ -42,8 +44,10 @@ tests:
         enabled: true
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: ingress-nginx
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
     asserts:
       - failedTemplate:
           errorMessage: >-
@@ -61,8 +65,10 @@ tests:
           namespace: gateway-system
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: ingress-nginx
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
     asserts:
       - failedTemplate:
           errorPattern: httpRoute.hostnames needs at least one hostname when httpRoute.enabled is true
@@ -75,8 +81,10 @@ tests:
           - host: gitcd.example.org
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: ingress-nginx
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
     asserts:
       - failedTemplate:
           errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
@@ -92,8 +100,10 @@ tests:
           namespace: gateway-system
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: gateway-system
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: gateway-system
     asserts:
       - failedTemplate:
           errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
@@ -126,7 +136,7 @@ tests:
           - host: gitcd.example.org
     asserts:
       - failedTemplate:
-          errorPattern: networkPolicy.ingressController needs a namespaceSelector or a podSelector
+          errorPattern: networkPolicy.ingressController.from needs at least one peer
 
   - it: renders a route without an ingress controller once the NetworkPolicy is off
     set:
@@ -142,26 +152,12 @@ tests:
       - isKind:
           of: Deployment
 
-  - it: fails when the NetworkPolicy is on, Umami is on and no Umami destination is named
+  - it: renders Umami with no destination named, since an empty list opens the port only
     set:
       config:
         umami:
           url: https://umami.example.org
           websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-    asserts:
-      - failedTemplate:
-          errorPattern: networkPolicy.umami needs a cidr, a namespaceSelector or a podSelector
-
-  - it: renders Umami once the NetworkPolicy names a destination by selector
-    set:
-      config:
-        umami:
-          url: https://umami.example.org
-          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-      networkPolicy:
-        umami:
-          namespaceSelector:
-            kubernetes.io/metadata.name: umami
     asserts:
       - isKind:
           of: Deployment

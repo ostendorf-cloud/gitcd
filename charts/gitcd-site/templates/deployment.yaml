@@ -38,12 +38,8 @@ spec:
   {{- end }}
   {{- $np := .Values.networkPolicy }}
   {{- $ic := $np.ingressController | default dict }}
-  {{- if and $np.enabled (or .Values.ingress.enabled .Values.httpRoute.enabled) (not (or $ic.namespaceSelector $ic.podSelector)) }}
-  {{ fail "networkPolicy.ingressController needs a namespaceSelector or a podSelector when networkPolicy.enabled and a route are set: the default deny policy would drop every request the ingress controller or Gateway sends. Name the controller's namespace, or turn networkPolicy.enabled off." }}
-  {{- end }}
-  {{- $umami := $np.umami | default dict }}
-  {{- if and $np.enabled .Values.config.umami.url (not (or $umami.cidr $umami.namespaceSelector $umami.podSelector)) }}
-  {{ fail "networkPolicy.umami needs a cidr, a namespaceSelector or a podSelector when networkPolicy.enabled and config.umami.url are set: the page views would be dropped without an egress rule for Umami." }}
+  {{- if and $np.enabled (or .Values.ingress.enabled .Values.httpRoute.enabled) (not $ic.from) }}
+  {{ fail "networkPolicy.ingressController.from needs at least one peer when networkPolicy.enabled and a route are set: the default deny policy would drop every request the ingress controller or Gateway sends. Name the controller's namespace, or turn networkPolicy.enabled off." }}
   {{- end }}
   # No replica guard: the site keeps no per process state that a second pod
   # could double, it serves the same pages from every pod.

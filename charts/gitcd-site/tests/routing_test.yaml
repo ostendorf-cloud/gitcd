@@ -20,8 +20,10 @@ tests:
           - host: gitcd.example.org
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: ingress-nginx
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
     asserts:
       - isKind:
           of: Ingress
@@ -59,8 +61,10 @@ tests:
               - gitcd.example.org
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: ingress-nginx
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
     asserts:
       - equal:
           path: metadata.annotations["example.org/key"]
@@ -84,8 +88,10 @@ tests:
           sectionName: https
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: gateway-system
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: gateway-system
     asserts:
       - isAPIVersion:
           of: gateway.networking.k8s.io/v1
@@ -126,8 +132,10 @@ tests:
           namespace: gateway-system
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: gateway-system
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: gateway-system
     asserts:
       - failedTemplate:
           errorMessage: httpRoute.parentRefs.name is required when httpRoute.enabled is true
@@ -146,8 +154,10 @@ tests:
           namespace: ""
       networkPolicy:
         ingressController:
-          namespaceSelector:
-            kubernetes.io/metadata.name: gateway-system
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: gateway-system
     asserts:
       - failedTemplate:
           errorPattern: httpRoute.parentRefs.namespace is required when httpRoute.enabled is true
