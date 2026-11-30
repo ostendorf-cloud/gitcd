@@ -16,10 +16,10 @@ import (
 	"path"
 	"strings"
 
-	"github.com/yuin/goldmark/v2"
 	"github.com/yuin/goldmark/v2/ast"
 	"github.com/yuin/goldmark/v2/extension"
 	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer/html"
 	"github.com/yuin/goldmark/v2/text"
 )
 
@@ -91,10 +91,11 @@ type parsed struct {
 // cannot be read, a relative link to a file that does not exist and a link
 // to an anchor that no heading of the target carries.
 func Render(root fs.FS, sources []Source, locale string) ([]Page, error) {
-	md := goldmark.New(
-		goldmark.WithExtensions(extension.Table),
-		goldmark.WithParserOptions(parser.WithAutoHeadingID()),
+	p := parser.New(
+		parser.WithExtensions(extension.NewTableParser()),
+		parser.WithAutoHeadingID(),
 	)
+	r := html.New(html.WithExtensions(extension.NewTableHTMLRenderer()))
 
 	var errs []error
 	files := make(map[string]*parsed, len(sources))
@@ -104,8 +105,8 @@ func Render(root fs.FS, sources []Source, locale string) ([]Page, error) {
 			errs = append(errs, fmt.Errorf("docs: %w", err))
 			continue
 		}
-		doc := md.Parser().Parse(text.NewReader(src))
-		files[s.Path] = &parsed{source: s, src: src, doc: doc, ids: headingIDs(doc), title: firstTitle(doc, src)}
+		doc := p.Parse(src)
+		files[s.Path] = &parsed{source: s, src: src, doc: doc, ids: headingIDs(doc, src), title: firstTitle(doc, src)}
 	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
@@ -113,14 +114,14 @@ func Render(root fs.FS, sources []Source, locale string) ([]Page, error) {
 
 	var pages []Page
 	for _, s := range sources {
-		p := files[s.Path]
-		errs = append(errs, rewriteLinks(p, files, root, locale)...)
-		page := Page{Slug: s.Slug, Title: p.title, Headings: levelTwo(p.doc, p.src)}
+		f := files[s.Path]
+		errs = append(errs, rewriteLinks(f, files, root, locale)...)
+		page := Page{Slug: s.Slug, Title: f.title, Headings: levelTwo(f.doc, f.src)}
 		if s.DropTitle {
-			dropTitle(p.doc)
+			dropTitle(f.doc)
 		}
 		var buf bytes.Buffer
-		if err := md.Renderer().Render(&buf, p.src, p.doc); err != nil {
+		if err := r.Render(&buf, f.src, f.doc); err != nil {
 			errs = append(errs, fmt.Errorf("docs: render %s: %w", s.Path, err))
 			continue
 		}
@@ -134,14 +135,12 @@ func Render(root fs.FS, sources []Source, locale string) ([]Page, error) {
 }
 
 // headingIDs collects the id of every heading, the anchors a link may name.
-func headingIDs(doc ast.Node) map[string]bool {
+func headingIDs(doc ast.Node, src []byte) map[string]bool {
 	ids := map[string]bool{}
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if h, ok := n.(*ast.Heading); ok && entering {
-			if id, ok := h.AttributeString("id"); ok {
-				if b, ok := id.([]byte); ok {
-					ids[string(b)] = true
-				}
+			if id, ok := h.Attribute("id"); ok {
+				ids[id.Value(src)] = true
 			}
 		}
 		return ast.WalkContinue, nil
@@ -161,7 +160,7 @@ func firstTitle(doc ast.Node, src []byte) string {
 func dropTitle(doc ast.Node) {
 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
 		if h, ok := n.(*ast.Heading); ok && h.Level == 1 {
-			doc.RemoveChild(doc, h)
+			doc.RemoveChild(h)
 			return
 		}
 	}
@@ -174,9 +173,8 @@ func levelTwo(doc ast.Node, src []byte) []Heading {
 		if !ok || h.Level != 2 {
 			continue
 		}
-		id, _ := h.AttributeString("id")
-		b, _ := id.([]byte)
-		out = append(out, Heading{ID: string(b), Text: plainText(h, src)})
+		id, _ := h.Attribute("id")
+		out = append(out, Heading{ID: id.Value(src), Text: plainText(h, src)})
 	}
 	return out
 }
@@ -185,8 +183,14 @@ func levelTwo(doc ast.Node, src []byte) []Heading {
 func plainText(n ast.Node, src []byte) string {
 	var sb strings.Builder
 	_ = ast.Walk(n, func(c ast.Node, entering bool) (ast.WalkStatus, error) {
-		if t, ok := c.(*ast.Text); ok && entering {
-			sb.Write(t.Segment.Value(src))
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		switch v := c.(type) {
+		case *ast.Text:
+			sb.WriteString(v.Value.Value(src))
+		case *ast.CodeSpan:
+			sb.WriteString(v.Value.Value(src))
 		}
 		return ast.WalkContinue, nil
 	})
@@ -202,12 +206,12 @@ func rewriteLinks(p *parsed, files map[string]*parsed, root fs.FS, locale string
 		if !ok || !entering {
 			return ast.WalkContinue, nil
 		}
-		dest, err := rewriteDestination(string(link.Destination), p, files, root, locale)
+		dest, err := rewriteDestination(link.Destination.Value(p.src), p, files, root, locale)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("docs: %s: %w", p.source.Path, err))
 			return ast.WalkContinue, nil
 		}
-		link.Destination = []byte(dest)
+		link.Destination = text.NewSingleLineValueFromString(dest, text.IdentityDecoder)
 		return ast.WalkContinue, nil
 	})
 	return errs
