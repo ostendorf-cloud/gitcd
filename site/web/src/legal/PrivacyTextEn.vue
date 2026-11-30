@@ -189,14 +189,10 @@ import { OPERATOR, STORAGE } from './operator'
       <div class="flex flex-col gap-3">
         <h3 class="text-lg font-semibold text-text">Recipients of personal data</h3>
         <p>
-          In the course of our business activities we work with various external parties. In some
-          cases this also requires transferring personal data to these external parties. We pass on
-          personal data to external parties only if this is required to perform a contract, if we
-          are legally obliged to do so (for example passing data to tax authorities), if we have a
-          legitimate interest in the transfer under Art. 6(1)(f) GDPR, or if another legal basis
-          permits the transfer. When we use processors, we pass on personal data of our customers
-          only on the basis of a valid data processing agreement. In the case of joint processing, a
-          joint processing agreement is concluded.
+          We do not pass personal data on to external parties unless we are legally obliged to do so
+          (for example towards authorities). Our server counts page views with our own Umami (see
+          "Visitor statistics with Umami"); no data is passed to third parties there either. We pass
+          on no data beyond that.
         </p>
       </div>
 
@@ -205,9 +201,9 @@ import { OPERATOR, STORAGE } from './operator'
           Withdrawal of your consent to data processing
         </h3>
         <p>
-          Many data processing operations are only possible with your explicit consent. You can
-          withdraw consent you have already given at any time. The lawfulness of the data processing
-          carried out before the withdrawal remains unaffected.
+          This website does not process data on the basis of consent. If you have given us consent,
+          for example in an email, you can withdraw it at any time. The lawfulness of the data
+          processing carried out before the withdrawal remains unaffected.
         </p>
       </div>
 
@@ -360,7 +356,7 @@ import { OPERATOR, STORAGE } from './operator'
       <div class="flex flex-col gap-3">
         <h3 class="text-lg font-semibold text-text">Server log files</h3>
         <p>
-          On every call of this website, our application (our web server) automatically writes a log
+          On calls of this website, our application (our web server) automatically writes a log
           line, the application's access log. It records:
         </p>
         <ul class="flex list-disc flex-col gap-2 pl-6">

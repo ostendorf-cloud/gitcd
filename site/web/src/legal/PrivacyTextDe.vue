@@ -200,16 +200,10 @@ import { OPERATOR, STORAGE } from './operator'
       <div class="flex flex-col gap-3">
         <h3 class="text-lg font-semibold text-text">Empfänger von personenbezogenen Daten</h3>
         <p>
-          Im Rahmen unserer Geschäftstätigkeit arbeiten wir mit verschiedenen externen Stellen
-          zusammen. Dabei ist teilweise auch eine Übermittlung von personenbezogenen Daten an diese
-          externen Stellen erforderlich. Wir geben personenbezogene Daten nur dann an externe
-          Stellen weiter, wenn dies im Rahmen einer Vertragserfüllung erforderlich ist, wenn wir
-          gesetzlich hierzu verpflichtet sind (z. B. Weitergabe von Daten an Steuerbehörden), wenn
-          wir ein berechtigtes Interesse nach Art. 6 Abs. 1 lit. f DSGVO an der Weitergabe haben
-          oder wenn eine sonstige Rechtsgrundlage die Datenweitergabe erlaubt. Beim Einsatz von
-          Auftragsverarbeitern geben wir personenbezogene Daten unserer Kunden nur auf Grundlage
-          eines gültigen Vertrags über Auftragsverarbeitung weiter. Im Falle einer gemeinsamen
-          Verarbeitung wird ein Vertrag über gemeinsame Verarbeitung geschlossen.
+          Wir geben personenbezogene Daten nicht an externe Stellen weiter, es sei denn, wir sind
+          gesetzlich dazu verpflichtet (z. B. gegenüber Behörden). Die Seitenaufrufe zählt unser
+          Server mit unserem eigenen Umami (siehe „Besucherstatistik mit Umami“); auch dort findet
+          keine Weitergabe an Dritte statt. Darüber hinaus geben wir keine Daten weiter.
         </p>
       </div>
 
@@ -218,9 +212,10 @@ import { OPERATOR, STORAGE } from './operator'
           Widerruf Ihrer Einwilligung zur Datenverarbeitung
         </h3>
         <p>
-          Viele Datenverarbeitungsvorgänge sind nur mit Ihrer ausdrücklichen Einwilligung möglich.
-          Sie können eine bereits erteilte Einwilligung jederzeit widerrufen. Die Rechtmäßigkeit der
-          bis zum Widerruf erfolgten Datenverarbeitung bleibt vom Widerruf unberührt.
+          Diese Website verarbeitet Daten nicht auf Grundlage einer Einwilligung. Haben Sie uns eine
+          Einwilligung erteilt, zum Beispiel in einer E-Mail, können Sie sie jederzeit widerrufen.
+          Die Rechtmäßigkeit der bis zum Widerruf erfolgten Datenverarbeitung bleibt vom Widerruf
+          unberührt.
         </p>
       </div>
 
@@ -384,8 +379,8 @@ import { OPERATOR, STORAGE } from './operator'
       <div class="flex flex-col gap-3">
         <h3 class="text-lg font-semibold text-text">Server-Log-Dateien</h3>
         <p>
-          Bei jedem Aufruf dieser Website schreibt unsere Anwendung (unser Webserver) automatisch
-          eine Protokollzeile, das Zugriffsprotokoll der Anwendung. Darin festgehalten werden:
+          Bei Aufrufen dieser Website schreibt unsere Anwendung (unser Webserver) automatisch eine
+          Protokollzeile, das Zugriffsprotokoll der Anwendung. Darin festgehalten werden:
         </p>
         <ul class="flex list-disc flex-col gap-2 pl-6">
           <li>Zeitpunkt der Anfrage</li>

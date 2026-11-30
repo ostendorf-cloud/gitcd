@@ -181,6 +181,27 @@ describe('the privacy statement', () => {
         'Aufrufe, die Ihr Browser nur vorab lädt,',
         'Aufrufe, die Ihr Browser als etwas anderes als einen Seitenaufruf kennzeichnet (zum Beispiel Abrufe durch ein Skript oder in einem eingebetteten Rahmen),',
         'Aufrufe durch Bots und Anfragen aus privaten Adressbereichen.',
+        // no third party, nothing stored for the language, nothing else on the device
+        'Ihr Browser lädt keine Dienste von Drittanbietern und alle Inhalte ausschließlich von unserem eigenen Server.',
+        'Auch der Wechsel der Sprache über den Link in der Kopfzeile speichert nichts: Die Sprache ergibt sich aus der Adresse der Seite.',
+        'Es dient keiner Wiedererkennung und keiner Statistik.',
+        'Darüber hinaus speichern wir keine weiteren Informationen in Ihrem Endgerät, greifen nicht auf dort gespeicherte Informationen zu und setzen auch kein Device-Fingerprinting im Browser ein.',
+        // the application log: on calls, not on every call
+        'Bei Aufrufen dieser Website schreibt unsere Anwendung (unser Webserver) automatisch eine Protokollzeile, das Zugriffsprotokoll der Anwendung.',
+        'Bearbeitungsdauer der Anfrage',
+        // the rate limit counter and what it applies to
+        'Er wird nicht auf Festplatte geschrieben und nicht an Dritte übermittelt.',
+        'verwirft unser Server den zugehörigen Zähler automatisch; eine darüberhinausgehende Aufbewahrung findet nicht statt.',
+        'Diese Ratenbegrenzung gilt für Anfragen an diese Website: für Seitenaufrufe, für die zugehörigen Design- und Bilddateien, für die Dateien, die Suchmaschinen auslesen, und für Anfragen an Adressen, die es auf dieser Website nicht gibt.',
+        // what Umami receives and when it counts
+        'Herkunft der Referrer URL (Protokoll, Domain und gegebenenfalls Port, ohne Pfad und Parameter), sofern Sie von einer anderen Website kommen und Ihr Browser sie übermittelt',
+        'bevorzugte Sprache Ihres Browsers',
+        'der Hostname dieser Website und die Kennung der Website bei Umami',
+        'Gezählt wird, nachdem eine HTML-Seite erfolgreich ausgeliefert wurde,',
+        // recipients and revocation, as far as this site goes
+        'Wir geben personenbezogene Daten nicht an externe Stellen weiter, es sei denn, wir sind gesetzlich dazu verpflichtet (z. B. gegenüber Behörden).',
+        'Die Seitenaufrufe zählt unser Server mit unserem eigenen Umami (siehe „Besucherstatistik mit Umami“); auch dort findet keine Weitergabe an Dritte statt. Darüber hinaus geben wir keine Daten weiter.',
+        'Diese Website verarbeitet Daten nicht auf Grundlage einer Einwilligung.',
       ],
     ],
     [
@@ -210,6 +231,22 @@ describe('the privacy statement', () => {
         'calls that your browser only preloads,',
         'calls that your browser marks as something other than a page view (for example fetches by a script or in an embedded frame),',
         'calls by bots and requests from private address ranges.',
+        'Your browser loads no third-party services and all content comes from our own server only.',
+        'Switching the language with the link in the header stores nothing either: the language follows from the address of the page.',
+        'It serves no recognition and no statistics.',
+        'Beyond this, we store no further information in your end device, access no information stored there and use no device fingerprinting in the browser.',
+        "On calls of this website, our application (our web server) automatically writes a log line, the application's access log.",
+        'processing time of the request',
+        'It is not written to disk and not passed to third parties.',
+        'our server discards the counter automatically; no retention beyond that takes place.',
+        'This rate limiting applies to requests to this website: to page views, to the associated style and image files, to the files that search engines read, and to requests to addresses that do not exist on this website.',
+        'origin of the referrer URL (protocol, domain and where applicable port, without path and parameters), if you come from another website and your browser sends it',
+        'preferred language of your browser',
+        'the host name of this website and the ID of the website in Umami',
+        'A view is counted after an HTML page was delivered successfully,',
+        'We do not pass personal data on to external parties unless we are legally obliged to do so (for example towards authorities).',
+        'Our server counts page views with our own Umami (see "Visitor statistics with Umami"); no data is passed to third parties there either. We pass on no data beyond that.',
+        'This website does not process data on the basis of consent.',
       ],
     ],
   ] as const)('pins the claims about what the site collects and keeps in %s', (locale, clauses) => {
@@ -218,8 +255,11 @@ describe('the privacy statement', () => {
   })
 
   it.each([
-    ['de', ['leerem Pfadteil', 'gilt ein Jahr', 'Der Sprachwechsel setzt']],
-    ['en', ['empty path segment', 'lasts one year', 'The language switch sets']],
+    [
+      'de',
+      ['leerem Pfadteil', 'gilt ein Jahr', 'Der Sprachwechsel setzt', 'Bei jedem Aufruf dieser'],
+    ],
+    ['en', ['empty path segment', 'lasts one year', 'The language switch sets', 'On every call']],
   ] as const)('does not repeat the claims the server contradicts in %s', (locale, phrases) => {
     // The server answers a path with an empty segment 404 before it counts, and this site sets
     // no language cookie.
@@ -245,6 +285,13 @@ describe('the privacy statement', () => {
         'Proof of Work',
         'Telefax',
         'Allgemeine Geschäftsbedingungen',
+        // template wording about business, customers and processing agreements
+        'Geschäftstätigkeit',
+        'unserer Kunden',
+        'gemeinsamen Verarbeitung',
+        'Vertrag über Auftragsverarbeitung',
+        'Viele Datenverarbeitungsvorgänge',
+        'nur mit Ihrer ausdrücklichen Einwilligung',
       ],
     ],
     [
@@ -260,6 +307,12 @@ describe('the privacy statement', () => {
         'proof of work',
         'fax',
         'Terms and Conditions',
+        'business activities',
+        'of our customers',
+        'joint processing',
+        'data processing agreement',
+        'Many data processing operations',
+        'only possible with your explicit consent',
       ],
     ],
   ] as const)('drops what this site has no basis for in %s', (locale, dropped) => {
