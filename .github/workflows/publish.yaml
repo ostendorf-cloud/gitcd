@@ -191,15 +191,15 @@ jobs:
           install_args: helm
           cache: false
 
+      # The chart depends on the ostendorf-netpol library chart, which lives in the same registry.
+      - name: Build the chart dependencies
+        run: helm dependency build charts/gitcd-site
+
       - name: Log in to GHCR
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
         run: echo "${GITHUB_TOKEN}" | helm registry login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
-
-      # The chart depends on the ostendorf-netpol library chart, which lives in the same registry.
-      - name: Build the chart dependencies
-        run: helm dependency build charts/gitcd-site
 
       - name: Package the chart
         run: helm package charts/gitcd-site

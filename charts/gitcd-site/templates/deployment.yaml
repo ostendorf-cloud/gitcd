@@ -38,7 +38,8 @@ spec:
   {{- end }}
   {{- $np := .Values.networkPolicy }}
   {{- $ic := $np.ingressController | default dict }}
-  {{- if and $np.enabled (or .Values.ingress.enabled .Values.httpRoute.enabled) (not $ic.from) }}
+  {{- /* A missing enabled key counts as on, like templates/networkpolicy.yaml and the library. */ -}}
+  {{- if and (or (not (hasKey $np "enabled")) $np.enabled) (or .Values.ingress.enabled .Values.httpRoute.enabled) (not $ic.from) }}
   {{ fail "networkPolicy.ingressController.from needs at least one peer when networkPolicy.enabled and a route are set: the default deny policy would drop every request the ingress controller or Gateway sends. Name the controller's namespace, or turn networkPolicy.enabled off." }}
   {{- end }}
   # No replica guard: the site keeps no per process state that a second pod

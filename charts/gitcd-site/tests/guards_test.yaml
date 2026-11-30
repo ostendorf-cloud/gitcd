@@ -138,6 +138,20 @@ tests:
       - failedTemplate:
           errorPattern: networkPolicy.ingressController.from needs at least one peer
 
+  - it: fails when networkPolicy.enabled is null, since a missing key counts as on
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        enabled: null
+    asserts:
+      - failedTemplate:
+          errorPattern: networkPolicy.ingressController.from needs at least one peer
+
   - it: renders a route without an ingress controller once the NetworkPolicy is off
     set:
       config:
