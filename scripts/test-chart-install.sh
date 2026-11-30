@@ -55,11 +55,15 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# The chart depends on the ostendorf-netpol library chart in an OCI registry.
+helm dependency build "$chart"
+
 kind create cluster --name "$cluster" --wait 120s
 kind load docker-image "$image" --name "$cluster"
 
-# The default values, no route and no Umami: the documented plain install. The
-# image comes from the local load, so only its repository and tag are set.
+# The default values, no route and no Umami: the documented plain install, with
+# the NetworkPolicy on. The image comes from the local load, so only its
+# repository and tag are set.
 helm install "$release" "$chart" \
   --namespace "$namespace" \
   --create-namespace \
