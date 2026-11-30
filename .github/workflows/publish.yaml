@@ -195,12 +195,6 @@ jobs:
       - name: Build the chart dependencies
         run: helm dependency build charts/gitcd-site
 
-      - name: Log in to GHCR
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_ACTOR: ${{ github.actor }}
-        run: echo "${GITHUB_TOKEN}" | helm registry login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
-
       - name: Package the chart
         run: helm package charts/gitcd-site
 
@@ -213,6 +207,12 @@ jobs:
             echo "packaged chart version does not match the release version ${version}: found $(ls gitcd-site-*.tgz)" >&2
             exit 1
           fi
+
+      - name: Log in to GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: echo "${GITHUB_TOKEN}" | helm registry login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
 
       - name: Push the chart
         env:
