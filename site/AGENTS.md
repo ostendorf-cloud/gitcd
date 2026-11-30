@@ -31,8 +31,10 @@ The site at gitcd.ostendorf.cloud: a nested Go module with a Vue package in `sit
 - `legal/legalTexts.test.ts` and `legal/languageStorage.test.ts` pin the clauses and the
   storage claim. `cmd/frontend/legal_test.go` pins the server claims on `Handler()`: log
   fields, no cookie, what the rate limit counts, what Umami receives and what it skips.
-- Not provable from code, and stated on the owner's word: retention (30 days of logs, 14
-  months of Umami data plus 15 days of backups), own hardware in Germany, the ingress log
-  fields, TLS at the ingress, Umami enabled in production, the operator contact data.
+- Not provable from code, and stated on the owner's word, confirmed 2026-11-30: retention
+  (30 days of logs, 14 months of Umami data plus 15 days of backups), Umami enabled in
+  production, the operator contact data including the email. Nothing in the repository
+  enforces them. Own hardware in Germany, the ingress log fields and TLS at the ingress are
+  also the owner's word.
 - `task site:web:prerender` runs `govue-check-legal` over the build.
 - The owner reviews the texts before a release. They are not legal advice.

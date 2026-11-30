@@ -1,8 +1,10 @@
+import { LANGUAGE_STORAGE_KEY, THEME_STORAGE_KEY } from '@ostendorf-cloud/govue'
+
 /**
  * The operator of this site: the facts the imprint and the privacy page both name. One place,
  * so the two pages cannot disagree. The address, the phone number and the VAT ID are the
- * owner's published business data, the same as on the sibling sites. The email address is an
- * assumption the owner confirms.
+ * owner's published business data, the same as on the sibling sites. The owner confirmed the
+ * email address on 2026-11-30.
  */
 export const OPERATOR = {
   name: 'Simon Ostendorf',
@@ -16,12 +18,13 @@ export const OPERATOR = {
   vatId: 'DE362164357',
 } as const
 
-/** The key under which the browser keeps the colour scheme, named in the privacy text. */
+/** The names govue uses, so a rename in govue changes the privacy text with it. */
 export const STORAGE = {
-  themeKey: 'govue-theme',
+  /** The key under which the browser keeps the colour scheme, named in the privacy text. */
+  themeKey: THEME_STORAGE_KEY,
   /**
    * The cookie the server reads, when a browser sends it, to pick the language of a redirect.
    * This site never sets it.
    */
-  languageCookie: 'govue-language',
+  languageCookie: LANGUAGE_STORAGE_KEY,
 } as const
