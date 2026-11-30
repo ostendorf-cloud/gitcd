@@ -19,11 +19,22 @@ CLI has no chart: it ships as release archives.
 
 ## NetworkPolicy
 
-- `enabled` defaults to true, unlike the sibling charts. With the defaults it admits no
-  ingress and allows no egress.
-- A route with the policy on needs `networkPolicy.ingressController`, or the render fails.
-- Egress renders only while `config.umami.url` is set, then DNS plus Umami, and the render
-  fails without a Umami destination.
+- `templates/networkpolicy.yaml` renders through the `ostendorf-netpol` library chart, a
+  dependency of `Chart.yaml` from `oci://ghcr.io/ostendorf-cloud/charts`. It keeps the target
+  list and the port derivation and holds no copied template. A helper missing from the library
+  is raised in `ostendorf-cloud/charts`, not added here.
+- The values follow the contract of the library: `enabled` defaults to true, `dns.to` and
+  `umami.to` are raw peer lists where an empty list opens the port only, `extraIngress` and
+  `extraEgress` are appended as they are. With the defaults it admits no ingress and allows
+  DNS egress only.
+- The chart always passes an ingress list, so `Ingress` is always a policy type. The two
+  ingress sources, `ingressController.from` and `metrics.from`, are peer lists too, but an empty
+  list renders no rule for its port.
+- A route with the policy on needs `networkPolicy.ingressController.from`, or the render fails.
+- The Umami rule renders only while `config.umami.url` is set, on the port that URL names
+  (`gitcd-site.umamiPort`). An empty `umami.to` does not fail the render.
+- The dependency is built with `helm dependency build charts/gitcd-site`, which `task` does for
+  every chart target. No `Chart.lock` is tracked and `charts/gitcd-site/charts/` is ignored.
 
 ## Checks
 
@@ -33,10 +44,11 @@ CLI has no chart: it ships as release archives.
   schemas and the CRDs catalog for `HTTPRoute`, so it fails offline. It is in `check` all the
   same: run the other targets by name without a network.
 - `task test:chart-install` is the install test, CI only (`chart-install` job), not in `check`.
-  `scripts/test-chart-install.sh` creates a kind cluster, loads the image of `site:image:build`,
-  runs `helm install --wait` with the default values and probes the pod through
-  `kubectl port-forward` with the checks of `scripts/smoke-test-image.sh`. It deletes the cluster
-  on every exit. `kind` and `kubectl` are pinned in `mise.toml`. The chart has no `helm test`.
+  `scripts/test-chart-install.sh` builds the chart dependencies, creates a kind cluster, loads
+  the image of `site:image:build`, runs `helm install --wait` with the default values and probes
+  the pod through `kubectl port-forward` with the checks of `scripts/smoke-test-image.sh`. It
+  deletes the cluster on every exit. `kind` and `kubectl` are pinned in `mise.toml`. The chart
+  has no `helm test`.
 - `helm-unittest` is pinned in `mise.toml` through the generic `github:` backend, since it
   is not in the mise registry and `helm plugin install <url>` is forbidden by the baseline.
   `task test:helm` links it into `.task/helm-plugins` and sets `HELM_PLUGINS`.
