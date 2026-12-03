@@ -256,7 +256,9 @@ jobs:
             }
           } finally {
             winget uninstall --manifest $env:MANIFEST_DIR --disable-interactivity
-            if ($LASTEXITCODE -ne 0) { Write-Error "winget uninstall failed with exit code $LASTEXITCODE" }
+            # Not Write-Error: under the step's 'stop' preference it would replace
+            # the error of the try block, which names the failing gitcd call.
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error title=winget uninstall::failed with exit code $LASTEXITCODE" }
           }
           exit 0
 

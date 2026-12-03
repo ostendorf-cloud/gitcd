@@ -230,7 +230,9 @@ run_case() {
     fail "${case_name}: exit status = 0, want non-zero"
     return 1
   fi
-  if [ -n "${want_text}" ] && ! cat "${CASE_DIR}/stdout" "${CASE_DIR}/stderr" | grep -qF -- "${want_text}"; then
+  # Both files go to grep directly: with a pipe, cat gets SIGPIPE when grep -q
+  # exits early, and pipefail then fails the check although the text matched.
+  if [ -n "${want_text}" ] && ! grep -qF -- "${want_text}" "${CASE_DIR}/stdout" "${CASE_DIR}/stderr"; then
     fail "${case_name}: output = $(cat "${CASE_DIR}/stdout" "${CASE_DIR}/stderr"), want it to contain: ${want_text}"
     return 1
   fi
