@@ -143,7 +143,9 @@ pipeline holds one secret for it.
 - Rotation: a classic token has the expiry the owner chose. Create a new one and replace the
   secret before it runs out. A red `winget-submit` job after a release is the usual sign.
 - Secrets and environments are infrastructure as code. The infrastructure repository takes over
-  the environment, its branch rule and the secret slot. The token value stays the owner's.
+  the environment, its branch rule and the secret slot
+  (<https://github.com/ostendorf-cloud/infrastructure/issues/14>). The token value stays the
+  owner's. The manual steps below apply until that change is applied.
 - Decision and alternatives: `docs/adr/0007-winget-submission-from-the-release-pipeline.md`.
   It supersedes `docs/adr/0005-winget-manifest-semi-automatic.md`.
 

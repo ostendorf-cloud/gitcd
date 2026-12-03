@@ -50,8 +50,11 @@ secret that only one job of the protected environment `winget-submission` can re
   repository holds them, the owner creates them by hand, and that state is not reviewed.
 - The pull request carries the owner's name, and the template boxes for validated and tested
   are ticked by the job. A change of the template text leaves a box open without failing.
-- The Windows steps were not run when this was written. The exit code handling of
-  `winget validate` and the alias path of `winget install` rest on the documentation.
+- The workflow itself never ran when this was written. The exit code handling of
+  `winget validate` and the `Links` path of `winget install` come from the probe on the hosted
+  Windows images (winget 1.11.510) recorded in a comment of issue 88, run with a v0.1.0 manifest.
+- The submit job trusts the `PATH` the pinned mise action sets, as the release job does. That
+  action never receives the token, only the last step of the job does.
 - The job relies on the structure of the `microsoft/winget-pkgs` repository: the package path,
   the default branch `master` and the template. A change there fails or skips a step.
 
