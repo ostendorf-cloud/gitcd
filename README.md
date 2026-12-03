@@ -38,8 +38,8 @@ for Linux and macOS and `.zip` for Windows. The full list is in
   winget install OstendorfCloud.gitcd
   ```
 
-  winget needs the package accepted in the winget package repository. The steps are in
-  [docs/install.md](docs/install.md#winget).
+  winget needs the package accepted in the winget package repository. The release pipeline
+  submits each stable release there. Details are in [docs/install.md](docs/install.md#winget).
 - From source, with [mise](https://mise.jdx.dev) installed. mise installs `task` and Go:
 
   ```sh

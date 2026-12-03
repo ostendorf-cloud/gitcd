@@ -126,9 +126,12 @@ task run -- clone github.com/acme/widget   # run the CLI from source
   --strict` and `brew style` on that snapshot formula through `scripts/audit-formula.sh`, in a
   scratch tap, on Linux and macOS runners. It needs Homebrew, so it is CI only and not part of
   `check`, like the tap repository's own `lint:formula`.
-- The `winget` entry of `.goreleaser.yaml` only renders the manifest (`skip_upload: true`), and
-  the owner submits it to `microsoft/winget-pkgs` by hand, so no token for that repository
-  exists in the pipeline (`docs/adr/0005-winget-manifest-semi-automatic.md`). The release
+- The `winget` entry of `.goreleaser.yaml` only renders the manifest (`skip_upload: true`).
+  GoReleaser never contacts `microsoft/winget-pkgs`. The `winget-test` job tests the published
+  manifest on Windows, and the `winget-submit` job submits it for a stable tag through
+  `scripts/submit-winget.sh`, in the protected environment `winget-submission` that holds the
+  only token for that repository (`docs/adr/0007-winget-submission-from-the-release-pipeline.md`,
+  status proposed, which supersedes 0005). The release
   verifies the generated files against skeletons stored in `scripts/check-winget-manifest.sh`,
   with the tag and the checksums file of its own run, before it attaches anything.
   `task test:winget` runs that check on a snapshot build, so a change to the entry fails
