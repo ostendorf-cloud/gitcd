@@ -1,0 +1,87 @@
+suite: config.trustedProxyCidrs refuses a range with the prefix length 0
+# The refusal comes from values.schema.json, not from a template guard, so every case
+# renders templates/deployment.yaml and asserts the schema path in the error.
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: fails schema validation for an IPv4 range with the prefix length 0
+    set:
+      config:
+        trustedProxyCidrs: "0.0.0.0/0"
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/trustedProxyCidrs'"
+
+  - it: fails schema validation for an IPv6 range with the prefix length 0
+    set:
+      config:
+        trustedProxyCidrs: "::/0"
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/trustedProxyCidrs'"
+
+  - it: fails schema validation for a prefix length written with leading zeros
+    set:
+      config:
+        trustedProxyCidrs: "::/00"
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/trustedProxyCidrs'"
+
+  - it: fails schema validation when one entry of a list has the prefix length 0
+    set:
+      config:
+        trustedProxyCidrs: "10.42.1.10/32, 0.0.0.0/0"
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/trustedProxyCidrs'"
+
+  - it: fails schema validation when the entry with the prefix length 0 comes first
+    set:
+      config:
+        trustedProxyCidrs: "0.0.0.0/0,10.42.1.10/32"
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/trustedProxyCidrs'"
+
+  - it: fails schema validation behind an enabled route as well
+    set:
+      config:
+        trustedProxyCidrs: "0.0.0.0/0"
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/trustedProxyCidrs'"
+
+  - it: accepts ranges with a longer prefix, such as /8, /10, /80 and /128
+    set:
+      config:
+        trustedProxyCidrs: "10.0.0.0/8, 100.64.0.0/10, fd00::/80, ::1/128"
+    asserts:
+      - hasDocuments:
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+            value: "10.0.0.0/8, 100.64.0.0/10, fd00::/80, ::1/128"
+
+  - it: accepts the address of a single controller pod
+    set:
+      config:
+        trustedProxyCidrs: "10.42.1.10/32"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+            value: "10.42.1.10/32"
