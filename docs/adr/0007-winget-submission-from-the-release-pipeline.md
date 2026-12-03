@@ -1,6 +1,6 @@
 # 7. Submit the winget manifest from the release pipeline
 
-Status: proposed
+Status: accepted
 
 ## Context
 
