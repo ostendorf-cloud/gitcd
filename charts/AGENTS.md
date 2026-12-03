@@ -33,8 +33,10 @@ CLI has no chart: it ships as release archives.
 - A route with the policy on needs `networkPolicy.ingressController.from`, or the render fails.
 - `config.trustedProxyCidrs` is required while a route is on, and lists the controller or
   Gateway pods, not the whole pod range. `values.schema.json` refuses a prefix length 0
-  (`not.pattern` `/0+($|[,\s])`). The cases are in `tests/trusted_proxies_schema_test.yaml`
-  and use `10.42.1.10/32` as the example, never a whole cluster range.
+  (`not.pattern` `/0+([^0-9]|$)`). Any non digit ends the prefix, since the site trims
+  whitespace of every kind around an entry. The cases are in
+  `tests/trusted_proxies_schema_test.yaml` and use `10.42.1.10/32` as the single pod example.
+  No case accepts a prefix length 0.
 - The Umami rule renders only while `config.umami.url` is set, on the port that URL names
   (`gitcd-site.umamiPort`). An empty `umami.to` does not fail the render.
 - The dependency is built with `helm dependency build charts/gitcd-site`, which `task` does for

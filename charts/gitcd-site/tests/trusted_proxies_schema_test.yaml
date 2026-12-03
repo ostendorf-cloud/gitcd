@@ -44,6 +44,24 @@ tests:
       - failedTemplate:
           errorPattern: "/config/trustedProxyCidrs'"
 
+  # The site trims whitespace of every kind around an entry, so the refusal must not depend on
+  # the character that follows the prefix length being ASCII whitespace or a comma.
+  - it: fails schema validation for an IPv4 range with the prefix length 0 followed by a no break space
+    set:
+      config:
+        trustedProxyCidrs: "0.0.0.0/0 "
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/trustedProxyCidrs'"
+
+  - it: fails schema validation for an IPv6 range with the prefix length 0 followed by a vertical tab
+    set:
+      config:
+        trustedProxyCidrs: "::/0\v"
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/trustedProxyCidrs'"
+
   - it: fails schema validation behind an enabled route as well
     set:
       config:
