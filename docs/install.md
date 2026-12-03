@@ -25,14 +25,15 @@ winget install OstendorfCloud.gitcd
 gitcd version
 ```
 
-- Not available yet. The first release has to exist and the owner has to submit the manifest
-  first, see "Submitting to winget" below. Until then use a release archive.
+- Not available yet. The first release has to exist and its manifest pull request has to be
+  merged first, see "Submitting to winget" below. Until then use a release archive.
 - The package is the `zip` archive of the release for `x64` or `arm64`. winget installs the
   portable `gitcd.exe` and adds the alias `gitcd` to the `PATH`. The manifest also lists the
   moniker `gitcd`.
 - The manifest declares `Git.Git` as a dependency, since the commands that touch repositories
   shell out to git.
-- `winget upgrade OstendorfCloud.gitcd` follows each version the owner submits.
+- `winget upgrade OstendorfCloud.gitcd` follows each version whose pull request to
+  `microsoft/winget-pkgs` is merged.
 
 ### Shell integration on PowerShell
 
@@ -57,8 +58,8 @@ for `amd64` and `arm64`, with a checksums file and its signature bundle. It also
 `gitcd.rb`, the formula the build generated. The pipeline pushes that file to the tap, `brew`
 does not read it from there. Three more files are the winget manifest set the build generated
 (`OstendorfCloud.gitcd.yaml`, `OstendorfCloud.gitcd.installer.yaml` and
-`OstendorfCloud.gitcd.locale.en-US.yaml`). Nothing reads them from the release automatically,
-the owner submits them. That makes twelve assets.
+`OstendorfCloud.gitcd.locale.en-US.yaml`). The `winget-submit` job of the release workflow
+reads them back from the release and submits them. That makes twelve assets.
 
 ## Verify a download
 
@@ -126,29 +127,87 @@ For maintainers and the infrastructure repository. Keyless signing has no key an
 
 ## Publisher identity for winget
 
-For maintainers and the infrastructure repository. winget has no account and no secret in this
-pipeline.
+For maintainers and the infrastructure repository. winget has no account of its own. The
+pipeline holds one secret for it.
 
 - Package identifier: `OstendorfCloud.gitcd`. Moniker: `gitcd`.
 - Publisher name: `Ostendorf Cloud`. The identifier and the folder
   `manifests/o/OstendorfCloud/gitcd/` in `microsoft/winget-pkgs` are claimed by the first merged
   pull request.
-- Submitter: the owner's personal GitHub account, by hand. No organisation account, app or
-  token for `microsoft/winget-pkgs` exists, and none is needed.
-- Secrets and permissions: none added. The release workflow never contacts that repository.
-- Nothing for the infrastructure repository to create or rotate. It records the identifier and
-  the publisher name above.
-- Decision and alternatives: `docs/adr/0005-winget-manifest-semi-automatic.md`.
+- Submitter: the owner's personal GitHub account. No organisation account or app exists.
+- Secret: `WINGET_PKGS_TOKEN`, a classic personal access token of the owner with the scope
+  `public_repo`, stored as a secret of the environment `winget-submission`. Only the
+  `winget-submit` job reads it, and only its last step.
+- Environment: `winget-submission` of `ostendorf-cloud/gitcd`, deployments allowed from `main`
+  only. Required reviewers are not set, the job runs unattended.
+- Rotation: a classic token has the expiry the owner chose. Create a new one and replace the
+  secret before it runs out. A red `winget-submit` job after a release is the usual sign.
+- Secrets and environments are infrastructure as code. The infrastructure repository takes over
+  the environment, its branch rule and the secret slot
+  (<https://github.com/ostendorf-cloud/infrastructure/issues/14>). The token value stays the
+  owner's. The manual steps below apply until that change is applied.
+- Decision and alternatives: `docs/adr/0007-winget-submission-from-the-release-pipeline.md`.
+  It supersedes `docs/adr/0005-winget-manifest-semi-automatic.md`.
+
+### Create the secret
+
+For the owner, once, before the first stable release. Create the token at
+<https://github.com/settings/tokens> as a classic token with the scope `public_repo` and an
+expiry. Copy it only into the next command, never into a file, an issue or a chat.
+
+1. Create the environment `winget-submission` in the repository settings under Environments.
+   Set "Deployment branches and tags" to "Selected branches and tags" and add the rule `main`.
+2. Store the token as the environment secret. `gh` asks for the value, and the value never
+   appears on the command line or in the shell history:
+
+   ```sh
+   gh secret set WINGET_PKGS_TOKEN --env winget-submission --repo ostendorf-cloud/gitcd
+   ```
+
+   In a script, pipe the value in on standard input from the place that holds it.
+3. Check that the secret exists with `gh secret list --env winget-submission --repo
+   ostendorf-cloud/gitcd`. It shows names and dates, never values.
+
+How `gh secret set` prompts and reads standard input was not checked against `gh secret set
+--help` for this change.
 
 ## Submitting to winget
 
-For the owner, on Windows. The release attaches the manifest set, the owner files the pull
-request. The manifest names published release assets, so wait for the release to be public.
+The release workflow submits each stable release. The manifest names published release assets,
+so the jobs start once the `release` job published the release.
 
-Submit only stable releases. A release of a pre-release tag (`rc`, `beta`, `alpha`) carries a
-manifest too, since the release script treats every tag alike. Never submit that one. This
-mirrors the `homebrew` job, which skips pre-releases. The policy of `microsoft/winget-pkgs` for
-pre-release versions was not looked up.
+- `winget-test` runs for every tag on a Windows runner and holds no credential for
+  `microsoft/winget-pkgs`. It runs `scripts/verify-winget-release.sh`: the release is published,
+  the checksums file verifies against the signature bundle and the identity of `release.yaml` on
+  `main`, and `scripts/check-winget-manifest.sh` accepts the three files. Then it runs
+  `winget validate`, `winget install` from the local files, `gitcd version`, `gitcd --version`
+  and `gitcd`, and `winget uninstall`.
+- `winget-submit` needs a green `winget-test`. It runs for a plain `vMAJOR.MINOR.PATCH` tag only,
+  in the environment `winget-submission`. It verifies the release again and refuses a manifest
+  whose digest differs from the tested one. `scripts/submit-winget.sh` then puts the three files
+  on a branch of the owner's fork and opens the pull request with the repository's template.
+- The job does not tick the box for the Contributor License Agreement or the linked issue. The
+  owner signs the agreement once, on the first pull request.
+- A version that is in `microsoft/winget-pkgs`, or has an open or merged pull request, ends the
+  job green without a second one. A pull request closed without a merge ends it red: look at why
+  and submit by hand if it should go in.
+- A red job leaves the release as it is. "Re-run failed jobs" runs `winget-test`, if that
+  failed, and `winget-submit` again. A run on a branch other than `main` cannot read the secret.
+
+### Rehearsal for a pre-release
+
+A pre-release tag (`rc`, `beta`, `alpha`) runs `winget-test` and stops there. The release, the
+checksums, the manifest check and the Windows install are exercised, nothing is submitted, and
+the job `winget-submit` is skipped. The policy of `microsoft/winget-pkgs` for pre-release
+versions was not looked up.
+
+## Submitting to winget by hand
+
+Fallback for the owner, on Windows, when the job fails or the secret is not there yet. The release
+attaches the manifest set, the owner files the pull request. Wait for the release to be public.
+
+Submit only stable releases. A release of a pre-release tag carries a manifest too, since the
+release script treats every tag alike. Never submit that one.
 
 First version:
 
@@ -181,7 +240,7 @@ First version:
 7. After the merge, check on a Windows machine that `winget install OstendorfCloud.gitcd` works
    and that `gitcd version` runs.
 
-Later versions, until the submission is automated by a separate decision:
+Later versions:
 
 - Do the same with the files of the new release, check included. Winget's tooling wants all
   three files, and these carry the checksums of the published archives.
@@ -213,6 +272,11 @@ For maintainers. `release.yaml` runs these in order:
    token scoped to the tap alone.
 4. The push is skipped when the tap already holds the same file, and refused when the tap holds a
    newer version.
+5. The `winget-test` job tests the published manifest on Windows, for every tag. See "Submitting
+   to winget".
+6. The `winget-submit` job opens the `microsoft/winget-pkgs` pull request for a stable tag, in the
+   protected environment `winget-submission`. Both jobs run on the push run only, so a manual run
+   does not start them.
 
 ### When the signature check fails
 

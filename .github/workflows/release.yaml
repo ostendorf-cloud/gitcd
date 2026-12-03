@@ -167,3 +167,217 @@ jobs:
             echo "which then finds nothing to release and skips this job. Use the manual run (workflow_dispatch) with the tag."
           } >&2
           exit 1
+
+  # Tests the winget manifest of the release that was just published, on a
+  # Windows runner: the signed checksums, the manifest check, winget validate,
+  # a real install, the gitcd exit codes and the uninstall. It runs for every
+  # tag. For a pre-release it is the whole rehearsal: no job after it submits
+  # anything and none of its steps holds a credential for microsoft/winget-pkgs.
+  # See docs/adr/0007-winget-submission-from-the-release-pipeline.md.
+  #
+  # Only after a green release job, and only on the push run: the label runs
+  # never publish a release, and a manual run is the homebrew job's alone. One
+  # tag per run, scripts/verify-winget-release.sh refuses more. A red job leaves
+  # the release as it is. "Re-run failed jobs" repeats this job and, when it
+  # went green, the submission after it.
+  winget-test:
+    needs: release
+    if: needs.release.outputs.tags != '' && github.event_name == 'push'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      # What was tested. The submit job refuses any other manifest.
+      digest: ${{ steps.verify.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      # cosign verifies the checksums. Nothing else from mise.toml is needed.
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4  # v5.4.0
+        id: tools
+        with:
+          install_args: cosign
+
+      - name: Verify the release assets and the manifest
+        id: verify
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tags }}
+          WORK_DIR: ${{ runner.temp }}/winget
+        run: ./scripts/verify-winget-release.sh "${TAG}" "${WORK_DIR}"
+
+      # The runner session is elevated, which the setting needs. Exit code
+      # 0x8A150028 is "validation succeeded with warnings": the schema header
+      # URL of the generated files does not match the pattern the client
+      # expects, while microsoft/winget-pkgs accepts the same files. The
+      # warnings stay in the log, any other non zero code fails the step.
+      - name: Validate the manifest with winget
+        id: validate
+        shell: pwsh
+        env:
+          MANIFEST_DIR: ${{ steps.verify.outputs.manifest-dir }}
+        run: |
+          winget --version
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE -ne 0) { throw "winget settings failed with exit code $LASTEXITCODE" }
+          winget validate --manifest $env:MANIFEST_DIR --disable-interactivity
+          $code = [int64]$LASTEXITCODE -band 0xFFFFFFFFL
+          if ($code -eq 2316632104) {
+            Write-Host "::warning title=winget validate::finished with warnings (0x8A150028), accepted, see the output above"
+          } elseif ($code -ne 0) {
+            throw ('winget validate failed with exit code 0x{0:X8}' -f $code)
+          }
+          exit 0
+
+      # Installs from the local manifest, runs the binary the way the alias
+      # does, and removes it again whatever happened. The binary is called by
+      # its full path, since this session's PATH predates the install.
+      - name: Install the manifest and run gitcd
+        id: install
+        shell: pwsh
+        env:
+          MANIFEST_DIR: ${{ steps.verify.outputs.manifest-dir }}
+        run: |
+          winget install --manifest $env:MANIFEST_DIR --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget install failed with exit code $LASTEXITCODE" }
+          try {
+            $exe = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\gitcd.exe'
+            if (-not (Test-Path -LiteralPath $exe)) { throw "winget installed no gitcd.exe at $exe" }
+            foreach ($cmdArgs in @(@('version'), @('--version'), @())) {
+              Write-Host "gitcd $($cmdArgs -join ' ')"
+              & $exe @cmdArgs
+              if ($LASTEXITCODE -ne 0) { throw "gitcd $($cmdArgs -join ' ') exited with $LASTEXITCODE" }
+            }
+          } finally {
+            winget uninstall --manifest $env:MANIFEST_DIR --disable-interactivity
+            # Not Write-Error: under the step's 'stop' preference it would replace
+            # the error of the try block, which names the failing gitcd call.
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error title=winget uninstall::failed with exit code $LASTEXITCODE" }
+          }
+          exit 0
+
+      # A red job names the step that failed, in the annotations and in the
+      # summary, so nobody has to read the log to learn where it stopped.
+      - name: Summarise the run
+        if: always()
+        shell: bash
+        env:
+          TAG: ${{ needs.release.outputs.tags }}
+          PRERELEASE: ${{ steps.verify.outputs.prerelease }}
+          TOOLS: ${{ steps.tools.outcome }}
+          VERIFY: ${{ steps.verify.outcome }}
+          VALIDATE: ${{ steps.validate.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
+        run: |
+          row() {
+            echo "| $1 | $2 |" >>"${GITHUB_STEP_SUMMARY}"
+            if [ "$2" = failure ]; then
+              echo "::error title=winget manifest test::the step failed: $1"
+            fi
+          }
+          {
+            echo "### winget manifest of ${TAG}"
+            echo
+            echo "| Step | Result |"
+            echo "| --- | --- |"
+          } >>"${GITHUB_STEP_SUMMARY}"
+          row "Install cosign" "${TOOLS}"
+          row "Verify the release assets and the manifest" "${VERIFY}"
+          row "Validate the manifest with winget" "${VALIDATE}"
+          row "Install the manifest and run gitcd" "${INSTALL}"
+          if [ "${PRERELEASE}" = true ]; then
+            echo >>"${GITHUB_STEP_SUMMARY}"
+            echo "Rehearsal for a pre-release: nothing is submitted." >>"${GITHUB_STEP_SUMMARY}"
+          fi
+
+  # Opens the pull request at microsoft/winget-pkgs for a stable release, once
+  # winget-test went green. This is the only job that holds a credential for
+  # that repository: the classic personal access token of the submitting
+  # account, the secret WINGET_PKGS_TOKEN of the environment below. The
+  # environment is restricted to the main branch, so no other ref and no pull
+  # request run can read it, and it is handed to the one step that submits.
+  # That step runs this repository's own script with gh and git, no third party
+  # action ever sees it. The job runs on Linux, not on the Windows runner whose
+  # session is elevated.
+  #
+  # A tag with a hyphen is a pre-release and skipped here, the script refuses
+  # anything but a plain vMAJOR.MINOR.PATCH tag and the release's own flag
+  # again. The job is idempotent: a version that is in winget-pkgs already, or
+  # has an open, merged or closed pull request, opens no second one. A failure
+  # leaves the release as it is. The manual steps in docs/install.md stay as the
+  # fallback.
+  winget-submit:
+    needs: [release, winget-test]
+    if: >-
+      needs.release.outputs.tags != '' && github.event_name == 'push' &&
+      !contains(needs.release.outputs.tags, '-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: winget-submission
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4  # v5.4.0
+        id: tools
+        with:
+          install_args: cosign
+
+      # The same chain as the test job, run again here, and the manifest must
+      # be the one that job tested, byte for byte.
+      - name: Verify the release assets and the manifest
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tags }}
+          WORK_DIR: ${{ runner.temp }}/winget
+          REQUIRE_STABLE: "true"
+          WANT_DIGEST: ${{ needs.winget-test.outputs.digest }}
+        run: ./scripts/verify-winget-release.sh "${TAG}" "${WORK_DIR}"
+
+      - name: Open the pull request at microsoft/winget-pkgs
+        id: submit
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_PKGS_TOKEN }}
+          TAG: ${{ needs.release.outputs.tags }}
+          WORK_DIR: ${{ runner.temp }}/winget
+        run: ./scripts/submit-winget.sh "${TAG}" "${WORK_DIR}"
+
+      - name: Summarise the run
+        if: always()
+        env:
+          TAG: ${{ needs.release.outputs.tags }}
+          TOOLS: ${{ steps.tools.outcome }}
+          VERIFY: ${{ steps.verify.outcome }}
+          SUBMIT: ${{ steps.submit.outcome }}
+        run: |
+          row() {
+            echo "| $1 | $2 |" >>"${GITHUB_STEP_SUMMARY}"
+            if [ "$2" = failure ]; then
+              echo "::error title=winget submission::the step failed: $1"
+            fi
+          }
+          {
+            echo "### winget submission of ${TAG}"
+            echo
+            echo "| Step | Result |"
+            echo "| --- | --- |"
+          } >>"${GITHUB_STEP_SUMMARY}"
+          row "Install cosign" "${TOOLS}"
+          row "Verify the release assets and the manifest" "${VERIFY}"
+          row "Open the pull request at microsoft/winget-pkgs" "${SUBMIT}"
+          if [ "${SUBMIT}" = failure ]; then
+            echo >>"${GITHUB_STEP_SUMMARY}"
+            echo "The release is untouched. Re-run the failed jobs, or submit by hand, see docs/install.md." >>"${GITHUB_STEP_SUMMARY}"
+          fi

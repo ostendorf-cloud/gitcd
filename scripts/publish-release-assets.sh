@@ -26,8 +26,9 @@
 #
 # The winget manifest set (version, installer and default locale file) comes
 # out of the same run and is uploaded too. Submitting it to
-# microsoft/winget-pkgs is manual (docs/adr/0005-winget-manifest-semi-automatic.md),
-# no job here touches that repository. The script refuses an incomplete set
+# microsoft/winget-pkgs is the winget-submit job's work after this script
+# published the release (docs/adr/0007-winget-submission-from-the-release-pipeline.md),
+# nothing here touches that repository. The script refuses an incomplete set
 # before it attaches or publishes anything.
 #
 # TAGS is release.yaml's own "tags" action output: one tag per line, empty
