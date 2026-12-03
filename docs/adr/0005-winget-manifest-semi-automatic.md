@@ -1,6 +1,6 @@
 # 5. Generate the winget manifest in the release, submit it by hand
 
-Status: accepted
+Status: superseded by 0007
 
 ## Context
 
