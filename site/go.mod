@@ -3,7 +3,7 @@ module github.com/ostendorf-cloud/gitcd/site
 go 1.27
 
 require (
-	github.com/ostendorf-cloud/govue v0.13.0
+	github.com/ostendorf-cloud/govue v0.15.0
 	github.com/yuin/goldmark/v2 v2.1.16
 )
 
