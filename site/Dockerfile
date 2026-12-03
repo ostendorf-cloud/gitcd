@@ -62,7 +62,7 @@ WORKDIR /src/site/web
 # installs. Renovate updates PNPM_VERSION through the regex manager in
 # renovate.json, in the same pull request as the mise.toml pin (group "pnpm").
 # renovate: datasource=npm depName=pnpm
-ARG PNPM_VERSION=12.25.1
+ARG PNPM_VERSION=12.26.0
 RUN npm install -g corepack@0.36.0 && corepack enable && corepack prepare "pnpm@${PNPM_VERSION}" --activate
 
 COPY site/web/package.json site/web/pnpm-lock.yaml site/web/pnpm-workspace.yaml ./

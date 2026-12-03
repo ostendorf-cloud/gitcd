@@ -5,7 +5,7 @@ task = "3"
 # the patch, not the major: the lockfile in site/web must have been written by the version
 # that reads it, and the sibling sites run this same pair.
 node = "26"
-pnpm = "12.25.1"
+pnpm = "12.26.0"
 # Pinned to the patch, not "2": a golangci-lint release is built against one Go patch and
 # cannot read the stdlib export data of a newer one, so the two versions move together.
 golangci-lint = "2.15.0"
