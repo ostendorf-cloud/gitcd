@@ -209,6 +209,8 @@ tasks:
       - scripts/audit-formula_test.sh
       - scripts/publish-homebrew-formula_test.sh
       - scripts/check-winget-manifest_test.sh
+      - scripts/verify-winget-release_test.sh
+      - scripts/submit-winget_test.sh
 
   test:winget:
     desc: Render the winget manifest from a snapshot build and check it
