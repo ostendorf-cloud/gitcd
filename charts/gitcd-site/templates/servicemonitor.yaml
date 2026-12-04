@@ -1,0 +1,32 @@
+{{- /*
+An optional ServiceMonitor for the Prometheus Operator, copied from the reference of the
+ostendorf-netpol library chart (test-charts/ostendorf-netpol/templates/servicemonitor.yaml) with
+this chart's helper names. A library chart renders no CRD, so the object lives here. It renders
+nothing while metrics.serviceMonitor.enabled is false, and the chart needs the ServiceMonitor CRD
+only while it is true.
+
+The ServiceMonitor selects the Service of this chart by its selector labels and scrapes the
+Service port named admin, path /metrics. The scraper must also pass the NetworkPolicy, which
+templates/networkpolicy.yaml admits through the scraperRule helper.
+*/ -}}
+{{- if .Values.metrics.serviceMonitor.enabled }}
+{{- $sm := .Values.metrics.serviceMonitor }}
+{{- /* The extra labels win over a label of the chart with the same key, so no key renders twice. */}}
+{{- $labels := mergeOverwrite (include "gitcd-site.labels" . | fromYaml) ($sm.labels | default dict) }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "gitcd-site.fullname" . }}
+  labels:
+    {{- toYaml $labels | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "gitcd-site.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: admin
+      path: /metrics
+      {{- with $sm.interval }}
+      interval: {{ . | quote }}
+      {{- end }}
+{{- end }}
