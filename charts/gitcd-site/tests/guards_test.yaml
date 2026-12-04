@@ -108,6 +108,171 @@ tests:
       - failedTemplate:
           errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
 
+  - it: fails when the Ingress is enabled and config.trustedProxyCidrs is an empty string
+    set:
+      config:
+        trustedProxyCidrs: ""
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  # A value with no entry counts as empty: the site trims every entry and drops an empty one,
+  # so it trusts no proxy.
+  - it: fails when the Ingress is enabled and config.trustedProxyCidrs is only spaces
+    set:
+      config:
+        trustedProxyCidrs: "   "
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: fails when the Ingress is enabled and config.trustedProxyCidrs is a single comma
+    set:
+      config:
+        trustedProxyCidrs: ","
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: fails when the Ingress is enabled and config.trustedProxyCidrs is a comma between spaces
+    set:
+      config:
+        trustedProxyCidrs: " , "
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: fails when the HTTPRoute is enabled and config.trustedProxyCidrs is two commas
+    set:
+      config:
+        trustedProxyCidrs: ",,"
+      httpRoute:
+        enabled: true
+        hostnames:
+          - gitcd.example.org
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: gateway-system
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: fails when the HTTPRoute is enabled and config.trustedProxyCidrs is a tab and a newline
+    set:
+      config:
+        trustedProxyCidrs: "\t\n"
+      httpRoute:
+        enabled: true
+        hostnames:
+          - gitcd.example.org
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: gateway-system
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  # The trusted proxy guard does not depend on the NetworkPolicy: only the source guard does.
+  - it: fails on a value with no entry behind a route while networkPolicy.enabled is false
+    set:
+      config:
+        trustedProxyCidrs: " , "
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: names the effect of an empty config.trustedProxyCidrs behind a route
+    set:
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: every visitor then shares one bucket in each limiter
+
+  - it: renders behind the Ingress when an entry sits between commas and spaces
+    set:
+      config:
+        trustedProxyCidrs: " , 10.0.0.0/8 ,"
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - isKind:
+          of: Deployment
+
   - it: fails when the Umami URL is set without a website id
     set:
       config:

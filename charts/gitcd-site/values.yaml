@@ -190,9 +190,10 @@ httpRoute:
 config:
   # TRUSTED_PROXIES: comma separated CIDRs of the proxies in front of the
   # service, whose X-Forwarded-For header is believed. Required while an Ingress
-  # or HTTPRoute is enabled: without it every request comes from the proxy's own
-  # address, so the page rate limit shares one bucket across all visitors and
-  # page view counting sees only the proxy. No default: the range is the
+  # or HTTPRoute is enabled, and a value of only commas and whitespace counts as
+  # empty: with it empty every request comes from the proxy's own address, so
+  # every visitor shares one bucket in each limiter, the page rate limit here,
+  # and page view counting sees only the proxy. No default: the range is the
   # cluster's. Empty trusts no header. List the pods of the ingress controller or
   # Gateway, not the whole pod range. values.schema.json refuses a range with the
   # prefix length 0, such as 0.0.0.0/0 or ::/0.

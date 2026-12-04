@@ -27,8 +27,12 @@ spec:
   {{- if and .Values.httpRoute.enabled (not .Values.httpRoute.hostnames) }}
   {{ fail "httpRoute.hostnames needs at least one hostname when httpRoute.enabled is true: the chart names no host of its own, and a route without one attaches to every host of the Gateway listener." }}
   {{- end }}
-  {{- if and (or .Values.ingress.enabled .Values.httpRoute.enabled) (not .Values.config.trustedProxyCidrs) }}
-  {{ fail "config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true: with no trusted proxy every request is attributed to its TCP peer, which behind the Ingress or Gateway is the proxy's own address. The page rate limit then shares one bucket across all visitors, and page view counting sees only the proxy. Set it to the address range of the ingress controller or Gateway pods, comma separated; see README.md." }}
+  {{- /*
+  A value of only commas and whitespace holds no entry: the site trims every entry and drops
+  an empty one. The helper is the one test of that, shared with the TRUSTED_PROXIES variable.
+  */ -}}
+  {{- if and (or .Values.ingress.enabled .Values.httpRoute.enabled) (not (include "gitcd-site.trustedProxies" .)) }}
+  {{ fail "config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true, and a value of only commas and whitespace holds no entry. With no trusted proxy every request is attributed to its TCP peer, which behind the Ingress or Gateway is the proxy's own address, so every visitor then shares one bucket in each limiter, here the page rate limit, and page view counting sees only the proxy. Set it to the address range of the ingress controller or Gateway pods, comma separated; see README.md." }}
   {{- end }}
   {{- if and .Values.config.umami.url (not .Values.config.umami.websiteId) }}
   {{ fail "config.umami.websiteId must be set when config.umami.url is set: the site refuses to start with only one of UMAMI_URL and UMAMI_WEBSITE_ID." }}
@@ -89,12 +93,13 @@ spec:
             - name: admin
               containerPort: {{ .Values.service.adminPort }}
               protocol: TCP
+          {{- $trustedProxies := include "gitcd-site.trustedProxies" . }}
           {{- with .Values.config }}
-          {{- if or .trustedProxyCidrs .siteUrl .umami.url }}
+          {{- if or $trustedProxies .siteUrl .umami.url }}
           env:
-            {{- if .trustedProxyCidrs }}
+            {{- if $trustedProxies }}
             - name: TRUSTED_PROXIES
-              value: {{ .trustedProxyCidrs | quote }}
+              value: {{ $trustedProxies | quote }}
             {{- end }}
             {{- if .siteUrl }}
             - name: SITE_URL

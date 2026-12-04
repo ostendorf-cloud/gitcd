@@ -62,6 +62,20 @@ ServiceAccount name.
 {{- end -}}
 
 {{/*
+The trusted proxy list as the route guard and TRUSTED_PROXIES read it: the value
+of config.trustedProxyCidrs trimmed, or empty when it holds no entry. A value of
+only commas and whitespace holds no entry, since the site trims every entry and
+drops an empty one. One helper keeps the guard and the variable in agreement: a
+value the guard refuses is never rendered. Called with the root context.
+*/}}
+{{- define "gitcd-site.trustedProxies" -}}
+{{- $v := .Values.config.trustedProxyCidrs | default "" | trim -}}
+{{- if $v | replace "," "" | trim -}}
+{{- $v -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 The port of config.umami.url, which the Umami egress rule opens: the port the
 URL names, else 80 for http and 443 for anything else. Called with the root
 context.

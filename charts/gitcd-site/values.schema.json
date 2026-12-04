@@ -154,7 +154,7 @@
       "properties": {
         "trustedProxyCidrs": {
           "type": "string",
-          "description": "Comma separated CIDRs or addresses of the proxies whose X-Forwarded-For header is believed (TRUSTED_PROXIES). List the controller or Gateway pods, not the whole pod range. A range with the prefix length 0 (0.0.0.0/0 or ::/0) is refused. Required while ingress or httpRoute is enabled; enforced by a template fail guard.",
+          "description": "Comma separated CIDRs or addresses of the proxies whose X-Forwarded-For header is believed (TRUSTED_PROXIES). List the controller or Gateway pods, not the whole pod range. A range with the prefix length 0 (0.0.0.0/0 or ::/0) is refused. Required while ingress or httpRoute is enabled, and a value of only commas and whitespace counts as empty; enforced by a template fail guard.",
           "not": { "pattern": "/0+([^0-9]|$)" }
         },
         "siteUrl": { "type": "string" },
