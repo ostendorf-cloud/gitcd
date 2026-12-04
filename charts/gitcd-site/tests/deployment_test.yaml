@@ -53,6 +53,43 @@ tests:
             name: TRUSTED_PROXIES
             value: 10.0.0.0/8,fd00::/8
 
+  - it: renders TRUSTED_PROXIES trimmed of the whitespace around the value
+    set:
+      config:
+        trustedProxyCidrs: "  10.0.0.0/8, fd00::/8 \t"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+            value: 10.0.0.0/8, fd00::/8
+
+  # A value with no entry holds no proxy, so no route is on to refuse it and nothing renders.
+  - it: renders no environment variable for a value of only whitespace
+    set:
+      config:
+        trustedProxyCidrs: "  "
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].env
+
+  - it: renders no TRUSTED_PROXIES for a value of only commas and whitespace
+    set:
+      config:
+        trustedProxyCidrs: " , ,"
+        siteUrl: https://gitcd.example.org
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+          any: true
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_URL
+            value: https://gitcd.example.org
+
   - it: renders SITE_URL from config.siteUrl
     set:
       config:
