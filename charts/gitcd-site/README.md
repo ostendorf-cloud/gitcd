@@ -88,9 +88,10 @@ Service range of the cluster: a client IP header from any other pod would then b
 because it names every address. Where the controller pods get new addresses on a restart, use
 the narrowest range that covers them.
 
-Left empty, every request comes from the proxy's own address. The page rate limit then shares
-one bucket across all visitors and page view counting sees only the proxy. The chart refuses
-to render a route without it.
+Left empty, every request comes from the proxy's own address. A value with no entry, only
+commas and whitespace, counts as empty. Every visitor then shares one bucket in each limiter,
+the page rate limit here, and page view counting sees only the proxy. The chart refuses to
+render a route without it.
 
 While a route is on, `networkPolicy.enabled` must stay true and
 `networkPolicy.ingressController.from` must name the controller or Gateway, so the public port
@@ -144,7 +145,7 @@ See `values.yaml` for the full, commented list. The ones most deployments touch:
 | `ingress.enabled`, `ingress.hosts` | Ingress and its hosts, no default host | `false`, `[]` |
 | `httpRoute.enabled`, `httpRoute.hostnames` | HTTPRoute and its hostnames, no default host | `false`, `[]` |
 | `httpRoute.parentRefs` | `Gateway` to attach to, name and namespace required | `""` |
-| `config.trustedProxyCidrs` | `TRUSTED_PROXIES`: addresses or CIDRs of the controller or Gateway pods, not the whole pod range. Required with a route. A range with the prefix length 0 is refused | `""` |
+| `config.trustedProxyCidrs` | `TRUSTED_PROXIES`: addresses or CIDRs of the controller or Gateway pods, not the whole pod range. Required with a route, and a value of only commas and whitespace counts as empty. A range with the prefix length 0 is refused | `""` |
 | `config.siteUrl` | `SITE_URL`, the public origin | `""` (application default) |
 | `config.umami.url`, `config.umami.websiteId` | Server side page view counting, both or neither | `""` |
 | `networkPolicy.enabled` | Create the `NetworkPolicy`, see above | `true` |
