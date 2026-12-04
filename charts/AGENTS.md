@@ -25,11 +25,15 @@ CLI has no chart: it ships as release archives.
   is raised in `ostendorf-cloud/charts`, not added here.
 - The values follow the contract of the library: `enabled` defaults to true, `dns.to` and
   `umami.to` are raw peer lists where an empty list opens the port only, `extraIngress` and
-  `extraEgress` are appended as they are. With the defaults it admits no ingress and allows
-  DNS egress only.
+  `extraEgress` are appended as they are. With the defaults it allows DNS egress only and
+  admits the admin port to the namespace `monitoring`.
 - The chart always passes an ingress list, so `Ingress` is always a policy type. The two
-  ingress sources, `ingressController.from` and `metrics.from`, are peer lists too, but an empty
-  list renders no rule for its port.
+  ingress sources are peer lists too. An empty `ingressController.from` renders no rule. The
+  admin rule always renders through `ostendorf-netpol.scraperRule` from `networkPolicy.scraper.from`,
+  and an empty list fails the render.
+- `templates/servicemonitor.yaml` is the reference ServiceMonitor of the library, copied with this
+  chart's helper names, since a library chart renders no CRD. It is off by default
+  (`metrics.serviceMonitor.enabled`) and scrapes the Service port `admin`, path `/metrics`.
 - A route with the policy on needs `networkPolicy.ingressController.from`, or the render fails.
 - `config.trustedProxyCidrs` is required while a route is on, and lists the controller or
   Gateway pods, not the whole pod range. A value of only commas and whitespace counts as empty.

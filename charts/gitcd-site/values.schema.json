@@ -97,7 +97,10 @@
           "$ref": "#/definitions/source",
           "description": "Who may reach the http port. Required while enabled and a route is enabled; enforced by a template fail guard, not minItems, since the empty default is valid without a route."
         },
-        "metrics": { "$ref": "#/definitions/source" },
+        "scraper": {
+          "$ref": "#/definitions/source",
+          "description": "Who may scrape the admin port. An empty list fails the render."
+        },
         "extraIngress": {
           "type": "array",
           "description": "Further ingress rules in NetworkPolicy ingress rule syntax, appended as they are.",
@@ -107,6 +110,31 @@
           "type": "array",
           "description": "Further egress rules in NetworkPolicy egress rule syntax, appended as they are.",
           "items": { "type": "object" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "metrics": {
+      "type": "object",
+      "description": "Scraping of the admin port.",
+      "properties": {
+        "serviceMonitor": {
+          "type": "object",
+          "description": "A ServiceMonitor for the port admin and the path /metrics. Off by default.",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "interval": {
+              "type": "string",
+              "description": "The scrape interval as a Prometheus duration, for example 30s. Empty leaves the field out.",
+              "pattern": "^(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?$"
+            },
+            "labels": {
+              "type": "object",
+              "description": "Extra labels of the ServiceMonitor.",
+              "additionalProperties": { "type": "string" }
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

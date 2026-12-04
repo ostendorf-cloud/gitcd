@@ -126,26 +126,50 @@ networkPolicy:
   umami:
     to: []
 
-  # Ingress sources, unlike "to" a list of peers that may reach a port, and an
-  # empty list renders no rule for that port instead of opening it.
+  # Ingress sources, unlike "to" a list of peers that may reach a port.
   #
-  # Who may reach the http port. For example the ingress controller:
+  # Who may reach the http port. An empty list renders no rule for that port
+  # instead of opening it. For example the ingress controller:
   #   from:
   #     - namespaceSelector:
   #         matchLabels:
   #           kubernetes.io/metadata.name: ingress-nginx
   ingressController:
     from: []
-  # Optional: who may reach the admin port (health, readiness, metrics), for
-  # example a Prometheus. Empty renders no rule: only the node's own kubelet
-  # probes reach the admin port then.
-  metrics:
-    from: []
+
+  # Who may scrape the admin port (health, readiness, metrics), through the
+  # scraperRule helper of the library. The default is every pod of the
+  # namespace monitoring. That namespace and the admin port 8081 are unverified
+  # defaults: check them against the collector of the cluster and override
+  # "from" where they differ. Must not be empty: an empty list fails the render,
+  # because the admin port would open to every source.
+  scraper:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
 
   # Further rules in NetworkPolicy rule syntax, appended as they are. Any
   # extraIngress makes Ingress a policy type, which this chart already does.
   extraIngress: []
   extraEgress: []
+
+# Scraping of the admin port, the shared metrics contract of the ostendorf-netpol
+# library chart. The ServiceMonitor scrapes the Service port named admin, path
+# /metrics. Whoever scrapes must also pass the NetworkPolicy, see
+# networkPolicy.scraper above.
+metrics:
+  # A ServiceMonitor for the Prometheus Operator. Off by default, because the
+  # ServiceMonitor CRD must exist while it is on.
+  serviceMonitor:
+    enabled: false
+    # How often Prometheus scrapes, for example 30s. Empty leaves the field out,
+    # so the scrape interval of the Prometheus applies.
+    interval: ""
+    # Extra labels on the ServiceMonitor, for example the label its Prometheus
+    # selects monitors by. They come on top of the labels of the chart, and a
+    # key that both set takes the value given here.
+    labels: {}
 
 # Ingress and httpRoute below are two ways to reach this chart's Service
 # externally, chosen by their own enabled flag. Mutually exclusive (see the

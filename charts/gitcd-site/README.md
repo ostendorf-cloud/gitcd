@@ -3,7 +3,7 @@
 Installs the [gitcd](https://github.com/ostendorf-cloud/gitcd) site on a Kubernetes cluster:
 the landing page, the documentation and the legal pages, prerendered and served by one
 stateless workload. The chart ships a `Deployment`, a `Service`, a `ServiceAccount`, a default
-deny `NetworkPolicy` and, on request, an `Ingress` or an `HTTPRoute`.
+deny `NetworkPolicy` and, on request, an `Ingress` or an `HTTPRoute` or a `ServiceMonitor`.
 
 ## Prerequisites
 
@@ -56,8 +56,21 @@ and `PrivacyView.vue`) and reach the cluster with the next image.
 `/healthz`, `/readyz` and `/metrics` are served on a second, administrative listener
 (`service.adminPort`, default `8081`), never on the public `service.port`. The probes point at
 the `admin` container port. The `Ingress` and the `HTTPRoute` only ever route to the public
-port. A scraper outside this chart reaches the admin port directly, in the cluster, and needs
-`networkPolicy.metrics` to be admitted.
+port. A scraper outside this chart reaches the admin port directly, in the cluster, and must
+match `networkPolicy.scraper.from` to be admitted.
+
+### ServiceMonitor
+
+`metrics.serviceMonitor.enabled` renders a `ServiceMonitor` for the Prometheus Operator. It is
+off by default, and the `ServiceMonitor` CRD must exist while it is on. The endpoint is fixed:
+the `Service` port named `admin`, path `/metrics`.
+
+- `metrics.serviceMonitor.interval` is a Prometheus duration such as `30s`. Empty leaves the
+  field out, so the scrape interval of the Prometheus applies.
+- `metrics.serviceMonitor.labels` are extra labels on the `ServiceMonitor`, for example the
+  label the Prometheus selects monitors by. A key that the chart's labels also set takes the
+  value given here.
+- The Prometheus must also pass the `NetworkPolicy`: see `networkPolicy.scraper.from` below.
 
 ## External routing
 
@@ -116,10 +129,14 @@ costs nothing, and a default that leaves a public pod open is the wrong way roun
 - Ingress to the public port needs `networkPolicy.ingressController.from`, a peer list naming
   the namespace and optionally the pods of the controller or `Gateway`. The chart fails to
   render a route without it, since the policy would drop every request.
-- Ingress to the admin port needs `networkPolicy.metrics.from`. Without it only the node's own
-  kubelet probes reach that port.
-- The two ingress sources differ from a target's `to`: an empty `from` renders no rule for its
-  port, so the port stays closed.
+- Ingress to the admin port is admitted to `networkPolicy.scraper.from`, rendered by the
+  `scraperRule` helper of the library. The default is every pod of the namespace `monitoring`.
+  That namespace and the admin port are unverified defaults: check them against the collector
+  of the cluster and override the list where they differ. An empty list fails the render,
+  because the rule would admit the admin port from every source. The node's own kubelet probes
+  reach the port whatever the list says.
+- The two ingress sources differ from a target's `to`: an empty `ingressController.from`
+  renders no rule, so the public port stays closed. `scraper.from` never renders empty.
 - A list in a values override replaces the default list. Set `networkPolicy.dns.to` to the
   peers you want, and the CoreDNS default is gone.
 - Moving from a release before the library: `networkPolicy.ingressController`,
@@ -127,6 +144,13 @@ costs nothing, and a default that leaves a public pod open is the wrong way roun
   `cidr` and a `port`, and now take peer lists. The old keys fail the schema. The DNS rule is
   always rendered now, where it rendered only with `config.umami.url` before, and an empty
   `networkPolicy.umami.to` no longer fails the render.
+- Moving from a release with `networkPolicy.metrics.from`: the key is now
+  `networkPolicy.scraper.from`, and `networkPolicy.metrics` fails the schema. The old default
+  was an empty list that rendered no admin rule. The new default admits the namespace
+  `monitoring` to the admin port, and an empty `networkPolicy.scraper.from` fails the render.
+  Move the peers of the old key to the new one. The chart has no switch to drop the rule.
+- The top level `metrics` key is new and holds the `ServiceMonitor` values only. It is not
+  related to the old `networkPolicy.metrics`.
 
 Set `networkPolicy.enabled=false` only when the cluster enforces its own default deny.
 
@@ -152,7 +176,10 @@ See `values.yaml` for the full, commented list. The ones most deployments touch:
 | `networkPolicy.dns.to` | Peer list DNS runs on, must not be empty | CoreDNS in `kube-system` |
 | `networkPolicy.umami.to` | Peer list for the Umami egress rule, empty opens its port only | `[]` |
 | `networkPolicy.ingressController.from` | Peer list that may reach the public port, required with a route | `[]` |
-| `networkPolicy.metrics.from` | Peer list that may reach the admin port | `[]` |
+| `networkPolicy.scraper.from` | Peer list that may reach the admin port, must not be empty | every pod of the namespace `monitoring` |
+| `metrics.serviceMonitor.enabled` | Render a `ServiceMonitor` for the port `admin`, path `/metrics`. Needs the Prometheus Operator CRD | `false` |
+| `metrics.serviceMonitor.interval` | Scrape interval as a Prometheus duration, empty uses the Prometheus default | `""` |
+| `metrics.serviceMonitor.labels` | Extra labels on the `ServiceMonitor` | `{}` |
 | `networkPolicy.extraIngress`, `networkPolicy.extraEgress` | Raw rules, appended as they are | `[]` |
 
 ## Uninstalling
