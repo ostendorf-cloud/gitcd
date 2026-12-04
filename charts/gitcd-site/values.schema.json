@@ -13,7 +13,7 @@
     },
     "source": {
       "type": "object",
-      "description": "One ingress source of this chart. An empty from renders no rule for its port.",
+      "description": "One ingress source of this chart. An empty from renders no rule for its port, except the scraper, where it fails the render.",
       "properties": { "from": { "$ref": "#/definitions/peers" } },
       "additionalProperties": false
     },

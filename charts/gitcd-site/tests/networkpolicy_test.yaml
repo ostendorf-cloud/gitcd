@@ -179,7 +179,8 @@ tests:
                 matchLabels:
                   kubernetes.io/metadata.name: monitoring
     asserts:
-      - failedTemplate: {}
+      - failedTemplate:
+          errorPattern: networkPolicy.*metrics
 
   - it: renders the http rule before the admin rule when both sources are named
     set:
