@@ -19,20 +19,27 @@ The chart depends on the `ostendorf-netpol` library chart from
 `oci://ghcr.io/ostendorf-cloud/charts`. Installing the published chart needs nothing more. A
 checkout needs `helm dependency build charts/gitcd-site` first, which reads that registry.
 
-The chart names no host and no address range of its own. An install that routes traffic must
-state both:
+The chart names no host, no address range and no operator of its own. Every install states the
+operator of the imprint, and an install that routes traffic states a host and a range too:
 
 ```sh
 helm install gitcd-site oci://ghcr.io/ostendorf-cloud/charts/gitcd-site --version <version> \
+  --set-string config.operator.name=<name> \
+  --set-string config.operator.street=<street and number> \
+  --set-string config.operator.postalCode=<postal code> \
+  --set-string config.operator.city=<city> \
+  --set-string config.operator.email=<email> \
   --set ingress.enabled=true \
   --set 'ingress.hosts[0].host=<host>' \
   --set config.trustedProxyCidrs=<cidr of the ingress controller pods> \
   --set 'networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.kubernetes\.io/metadata\.name=<namespace>'
 ```
 
-Without those four values the install fails with a message that names the missing one. A
-plain `helm install gitcd-site charts/gitcd-site` renders a Deployment, a Service, a
-ServiceAccount and a NetworkPolicy, reachable only from inside the cluster.
+Without the five operator values the install fails with a message that names the missing one.
+Without the host, the range or the controller namespace a route fails the same way. An install
+with the operator and no route renders a Deployment, a Service, a ServiceAccount and a
+NetworkPolicy, reachable only from inside the cluster. Use `--set-string` for the postal code:
+`--set` turns `12345` into a number, which the schema refuses.
 
 The chart is published as an OCI artifact at `oci://ghcr.io/ostendorf-cloud/charts/gitcd-site`,
 versioned in lock-step with every gitcd release. The image is
@@ -42,14 +49,22 @@ versioned in lock-step with every gitcd release. The image is
 
 | Operator fact | Where it comes from |
 | --- | --- |
+| Operator named in the imprint and the privacy statement | `config.operator.*`, five fields required, the rest optional |
 | Trusted proxy range | `config.trustedProxyCidrs`, required with a route |
 | Umami URL and website id | `config.umami.url` and `config.umami.websiteId`, both or neither |
 | Public host | `ingress.hosts` or `httpRoute.hostnames`, required with a route |
 | Public origin | `config.siteUrl`, optional |
 
-The imprint and privacy texts are page content in the image, not chart values. The operator
-facts they name are edited in the site's source (`site/web/src/components/ImprintView.vue`
-and `PrivacyView.vue`) and reach the cluster with the next image.
+The imprint and privacy texts are page content in the image. The operator they name is not: the
+chart renders `config.operator.*` as the `OPERATOR_*` variables, and the server writes them into
+the imprint and privacy pages at start, through the `operator` package of govue. The five
+required fields have no default, so the render fails while one is empty, and the site refuses to
+start without them. The values are public page content, not secrets, and sit in the manifest.
+The pages show the operator once the browser has run the page script. Without JavaScript the
+imprint holds no operator, see `site/AGENTS.md`.
+
+The optional fields are `country`, `phone`, `representative`, `register`, `vatId`,
+`contentResponsible` and `dataProtection`. An empty one renders no variable and no line.
 
 ## Health, readiness and metrics
 
@@ -169,6 +184,8 @@ See `values.yaml` for the full, commented list. The ones most deployments touch:
 | `ingress.enabled`, `ingress.hosts` | Ingress and its hosts, no default host | `false`, `[]` |
 | `httpRoute.enabled`, `httpRoute.hostnames` | HTTPRoute and its hostnames, no default host | `false`, `[]` |
 | `httpRoute.parentRefs` | `Gateway` to attach to, name and namespace required | `""` |
+| `config.operator.name`, `street`, `postalCode`, `city`, `email` | `OPERATOR_*`, the operator of the imprint and the privacy statement. Required, the render fails while one is empty | `""` |
+| `config.operator.country`, `phone`, `representative`, `register`, `vatId`, `contentResponsible`, `dataProtection` | The optional `OPERATOR_*` fields, left out of the pages while empty | `""` |
 | `config.trustedProxyCidrs` | `TRUSTED_PROXIES`: addresses or CIDRs of the controller or Gateway pods, not the whole pod range. Required with a route, and a value of only commas and whitespace counts as empty. A range with the prefix length 0 is refused | `""` |
 | `config.siteUrl` | `SITE_URL`, the public origin | `""` (application default) |
 | `config.umami.url`, `config.umami.websiteId` | Server side page view counting, both or neither | `""` |

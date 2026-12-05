@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { OPERATOR, STORAGE } from './operator'
+import type { Operator } from '../lib/operator'
+import OperatorAddress from './OperatorAddress.vue'
+import OperatorContact from './OperatorContact.vue'
+import { STORAGE } from './operator'
+
+// The operator is null until the page knows it: the build holds none, the page reads it from its
+// own head once it is mounted.
+defineProps<{ operator: Operator | null }>()
 </script>
 
 <template>
@@ -138,20 +145,18 @@ import { OPERATOR, STORAGE } from './operator'
           Hinweis zur verantwortlichen Stelle
         </h3>
         <p>Die verantwortliche Stelle für die Datenverarbeitung auf dieser Website ist:</p>
-        <p>
-          {{ OPERATOR.name }}<br />
-          {{ OPERATOR.street }}<br />
-          {{ OPERATOR.postalCode }} {{ OPERATOR.city }}
-        </p>
-        <p>
-          Telefon:
-          <a class="text-accent-text hover:underline" :href="OPERATOR.phoneHref">{{
-            OPERATOR.phone
-          }}</a><br />
-          E-Mail:
-          <a class="text-accent-text hover:underline" :href="`mailto:${OPERATOR.email}`">{{
-            OPERATOR.email
-          }}</a>
+        <template v-if="operator">
+          <OperatorAddress :operator="operator" />
+          <OperatorContact
+            :operator="operator"
+            phone-label="Telefon"
+            email-label="E-Mail"
+            data-protection-label="Datenschutzanfragen"
+          />
+        </template>
+        <p v-else class="text-text-muted">
+          Die Angaben zum Betreiber werden beim Laden der Seite eingefügt. Dafür ist JavaScript
+          nötig.
         </p>
         <p>
           Verantwortliche Stelle ist die natürliche oder juristische Person, die allein oder

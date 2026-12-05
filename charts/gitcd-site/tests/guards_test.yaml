@@ -3,6 +3,8 @@ suite: render time guards
 # cannot see a fail, so each one has a case here that asserts its message.
 templates:
   - templates/deployment.yaml
+values:
+  - values/operator.yaml
 tests:
   - it: renders with the defaults, which name no route and no Umami
     asserts:

@@ -1,0 +1,196 @@
+suite: operator
+# The operator of the imprint and the privacy statement. This suite loads no values file, so it
+# sees the chart with no operator at all. Every value here is invented, on a reserved example domain.
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: passes the required operator values as environment variables
+    set:
+      config:
+        operator:
+          name: Example Operator
+          street: Example Street 1
+          postalCode: "12345"
+          city: Example City
+          email: contact@example.com
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_NAME
+            value: Example Operator
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_STREET
+            value: Example Street 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_POSTAL_CODE
+            value: "12345"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_CITY
+            value: Example City
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_EMAIL
+            value: contact@example.com
+
+  - it: leaves out every optional operator variable while they are empty
+    set:
+      config:
+        operator:
+          name: Example Operator
+          street: Example Street 1
+          postalCode: "12345"
+          city: Example City
+          email: contact@example.com
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.containers[0].env
+          count: 5
+
+  - it: passes the optional operator values when set
+    set:
+      config:
+        operator:
+          name: Example Operator
+          street: Example Street 1
+          postalCode: "12345"
+          city: Example City
+          email: contact@example.com
+          country: Germany
+          phone: "+49 30 0000000"
+          representative: Example Person
+          register: Example court, HRB 0
+          vatId: DE000000000
+          contentResponsible: Example Editor
+          dataProtection: privacy@example.com
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.containers[0].env
+          count: 12
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_COUNTRY
+            value: Germany
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_PHONE
+            value: "+49 30 0000000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_REPRESENTATIVE
+            value: Example Person
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_REGISTER
+            value: Example court, HRB 0
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_VAT_ID
+            value: DE000000000
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_CONTENT_RESPONSIBLE
+            value: Example Editor
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_DATA_PROTECTION
+            value: privacy@example.com
+
+  - it: renders the operator first, before the other variables
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+        operator:
+          name: Example Operator
+          street: Example Street 1
+          postalCode: "12345"
+          city: Example City
+          email: contact@example.com
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[0].name
+          value: OPERATOR_NAME
+      - equal:
+          path: spec.template.spec.containers[0].env[5].name
+          value: TRUSTED_PROXIES
+
+  - it: fails the render with no operator at all
+    asserts:
+      - failedTemplate:
+          errorMessage: "config.operator.name is required: it is the name in the imprint and the privacy statement"
+
+  - it: fails the render when the street is missing
+    set:
+      config:
+        operator:
+          name: Example Operator
+          postalCode: "12345"
+          city: Example City
+          email: contact@example.com
+    asserts:
+      - failedTemplate:
+          errorMessage: "config.operator.street is required for the imprint"
+
+  - it: fails the render when the postal code is missing
+    set:
+      config:
+        operator:
+          name: Example Operator
+          street: Example Street 1
+          city: Example City
+          email: contact@example.com
+    asserts:
+      - failedTemplate:
+          errorMessage: "config.operator.postalCode is required for the imprint"
+
+  - it: fails the render when the city is missing
+    set:
+      config:
+        operator:
+          name: Example Operator
+          street: Example Street 1
+          postalCode: "12345"
+          email: contact@example.com
+    asserts:
+      - failedTemplate:
+          errorMessage: "config.operator.city is required for the imprint"
+
+  - it: fails the render when the email is missing
+    set:
+      config:
+        operator:
+          name: Example Operator
+          street: Example Street 1
+          postalCode: "12345"
+          city: Example City
+    asserts:
+      - failedTemplate:
+          errorMessage: "config.operator.email is required for the imprint"
+
+  - it: fails schema validation for a key the operator does not have
+    set:
+      config:
+        operator:
+          name: Example Operator
+          street: Example Street 1
+          postalCode: "12345"
+          city: Example City
+          email: contact@example.com
+          fax: "+49 30 0000001"
+    asserts:
+      - failedTemplate:
+          errorPattern: "fax"

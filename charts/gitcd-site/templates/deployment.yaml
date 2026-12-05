@@ -95,8 +95,30 @@ spec:
               protocol: TCP
           {{- $trustedProxies := include "gitcd-site.trustedProxies" . }}
           {{- with .Values.config }}
-          {{- if or $trustedProxies .siteUrl .umami.url }}
           env:
+            {{- /*
+              The operator of the imprint and the privacy statement. The five required
+              values have no default and fail the render, so a release never ships a
+              site with empty legal pages. The values are public page content, not
+              secrets, and sit in the manifest.
+            */}}
+            {{- $op := .operator }}
+            - name: OPERATOR_NAME
+              value: {{ required "config.operator.name is required: it is the name in the imprint and the privacy statement" $op.name | quote }}
+            - name: OPERATOR_STREET
+              value: {{ required "config.operator.street is required for the imprint" $op.street | quote }}
+            - name: OPERATOR_POSTAL_CODE
+              value: {{ required "config.operator.postalCode is required for the imprint" $op.postalCode | quote }}
+            - name: OPERATOR_CITY
+              value: {{ required "config.operator.city is required for the imprint" $op.city | quote }}
+            - name: OPERATOR_EMAIL
+              value: {{ required "config.operator.email is required for the imprint" $op.email | quote }}
+            {{- range $env, $key := dict "OPERATOR_COUNTRY" "country" "OPERATOR_PHONE" "phone" "OPERATOR_REPRESENTATIVE" "representative" "OPERATOR_REGISTER" "register" "OPERATOR_VAT_ID" "vatId" "OPERATOR_CONTENT_RESPONSIBLE" "contentResponsible" "OPERATOR_DATA_PROTECTION" "dataProtection" }}
+            {{- with index $op $key }}
+            - name: {{ $env }}
+              value: {{ . | quote }}
+            {{- end }}
+            {{- end }}
             {{- if $trustedProxies }}
             - name: TRUSTED_PROXIES
               value: {{ $trustedProxies | quote }}
@@ -111,7 +133,6 @@ spec:
             - name: UMAMI_WEBSITE_ID
               value: {{ .umami.websiteId | quote }}
             {{- end }}
-          {{- end }}
           {{- end }}
           {{- if .Values.startupProbe.enabled }}
           startupProbe:

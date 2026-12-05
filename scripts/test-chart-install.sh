@@ -61,14 +61,22 @@ helm dependency build "$chart"
 kind create cluster --name "$cluster" --wait 120s
 kind load docker-image "$image" --name "$cluster"
 
-# The default values, no route and no Umami: the documented plain install, with
-# the NetworkPolicy on. The image comes from the local load, so only its
-# repository and tag are set.
+# The default values plus the operator, no route and no Umami: the documented
+# plain install, with the NetworkPolicy on. The operator has no default and the
+# render fails without it: invented values on a reserved example domain, as
+# strings so the postal code stays one. The image comes from the local load, so
+# only its repository and tag are set besides.
+operator_email="contact@example.com"
 helm install "$release" "$chart" \
   --namespace "$namespace" \
   --create-namespace \
   --set "image.repository=${repository}" \
   --set "image.tag=${tag}" \
+  --set-string "config.operator.name=Example Operator" \
+  --set-string "config.operator.street=Example Street 1" \
+  --set-string "config.operator.postalCode=12345" \
+  --set-string "config.operator.city=Example City" \
+  --set-string "config.operator.email=${operator_email}" \
   --wait \
   --timeout "$install_timeout"
 
@@ -134,6 +142,16 @@ assert_status "/readyz" "200" "$admin_url"
 assert_status "/metrics" "200" "$admin_url"
 assert_status "/metrics" "404"
 
+# assert_not_contains is the counterpart of assert_contains.
+assert_not_contains() {
+  local path="$1" needle="$2" url="${3:-$base_url}" body
+  body="$(curl --silent "${url}${path}")" || body=""
+  if [[ $body == *"$needle"* ]]; then
+    echo "GET ${url}${path}: holds \"${needle}\"" >&2
+    fail=1
+  fi
+}
+
 # <h1 is structural markup of a prerendered page, never in the empty SPA shell,
 # so it proves the pages survived into the image the chart runs.
 assert_status "/en/" "200"
@@ -143,6 +161,12 @@ assert_contains "/de/" "<h1"
 assert_status "/en/docs/install" "200"
 assert_status "/de/imprint" "200"
 assert_status "/en/privacy" "200"
+# The chart's OPERATOR_* variables reach the legal pages, and no other page.
+for page in /de/imprint /en/imprint /de/privacy /en/privacy; do
+  assert_contains "$page" "$operator_email"
+  assert_not_contains "$page" "__GITCD_OPERATOR__"
+done
+assert_not_contains "/en/" "$operator_email"
 assert_status "/robots.txt" "200"
 assert_status "/sitemap.xml" "200"
 assert_status "/en/nope" "404"

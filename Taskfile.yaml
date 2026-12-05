@@ -116,6 +116,10 @@ tasks:
     desc: Helm chart lint
     deps: [helm:deps]
     vars:
+      # The render fails without the five operator fields. Invented values, as strings so the
+      # postal code stays one.
+      OPERATOR_SET: >-
+        config.operator.name=Example,config.operator.street=Example-Street-1,config.operator.postalCode=12345,config.operator.city=Example-City,config.operator.email=contact@example.com
       INGRESS_SET: >-
         config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=ingress-nginx
       HTTPROUTE_SET: >-
@@ -123,10 +127,10 @@ tasks:
       UMAMI_SET: >-
         config.umami.url=https://umami.example.org,config.umami.websiteId=3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77,networkPolicy.umami.to[0].ipBlock.cidr=203.0.113.10/32
     cmds:
-      - helm lint charts/gitcd-site
-      - helm lint charts/gitcd-site --set {{.INGRESS_SET}}
-      - helm lint charts/gitcd-site --set {{.HTTPROUTE_SET}}
-      - helm lint charts/gitcd-site --set {{.INGRESS_SET}},{{.UMAMI_SET}}
+      - helm lint charts/gitcd-site --set-string {{.OPERATOR_SET}}
+      - helm lint charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.INGRESS_SET}}
+      - helm lint charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.HTTPROUTE_SET}}
+      - helm lint charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.INGRESS_SET}},{{.UMAMI_SET}}
 
   # kubeconform's default schema location carries no Gateway API schemas. A second
   # -schema-location, after the default one, adds the community CRDs-catalog
@@ -136,6 +140,8 @@ tasks:
     desc: Schema validation of the rendered Helm chart
     deps: [helm:deps]
     vars:
+      OPERATOR_SET: >-
+        config.operator.name=Example,config.operator.street=Example-Street-1,config.operator.postalCode=12345,config.operator.city=Example-City,config.operator.email=contact@example.com
       INGRESS_SET: >-
         config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=ingress-nginx
       HTTPROUTE_SET: >-
@@ -146,19 +152,19 @@ tasks:
       GATEWAY_API_SCHEMA_2: '/{{"{{"}}.ResourceKind{{"}}"}}_{{"{{"}}.ResourceAPIVersion{{"}}"}}.json'
     cmds:
       - >-
-        helm template charts/gitcd-site
+        helm template charts/gitcd-site --set-string {{.OPERATOR_SET}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
-        helm template charts/gitcd-site --set {{.INGRESS_SET}}
+        helm template charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.INGRESS_SET}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
-        helm template charts/gitcd-site --set {{.HTTPROUTE_SET}}
+        helm template charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.HTTPROUTE_SET}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
-        helm template charts/gitcd-site --set {{.INGRESS_SET}},{{.UMAMI_SET}}
+        helm template charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.INGRESS_SET}},{{.UMAMI_SET}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
 

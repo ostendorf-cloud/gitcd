@@ -3,6 +3,7 @@ import { GovueLegalPage } from '@ostendorf-cloud/govue'
 
 import { copy } from '../lib/copy'
 import { useLocale } from '../lib/language'
+import { useOperator } from '../lib/operator'
 import PrivacyTextDe from '../legal/PrivacyTextDe.vue'
 import PrivacyTextEn from '../legal/PrivacyTextEn.vue'
 import SiteShell from './SiteShell.vue'
@@ -11,8 +12,10 @@ import SiteShell from './SiteShell.vue'
 // does. Every claim about the server is pinned by a test in
 // site/cmd/frontend/legal_test.go, and the clauses of the text by
 // legal/legalTexts.test.ts. The owner reviews the text before the page goes
-// live.
+// live. The operator comes from the page head, where the server wrote it at start, and is read
+// after the mount.
 const locale = useLocale()
+const operator = useOperator()
 </script>
 
 <template>
@@ -23,8 +26,8 @@ const locale = useLocale()
       :skip-link="false"
       :language-switch="false"
     >
-      <PrivacyTextDe v-if="locale === 'de'" />
-      <PrivacyTextEn v-else />
+      <PrivacyTextDe v-if="locale === 'de'" :operator="operator" />
+      <PrivacyTextEn v-else :operator="operator" />
     </GovueLegalPage>
   </SiteShell>
 </template>

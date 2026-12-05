@@ -14,8 +14,11 @@ CLI has no chart: it ships as release archives.
 - Every render-time `fail` guard sits in `templates/deployment.yaml`, the one template that
   always renders, except the two `httpRoute.parentRefs` guards in `templates/httproute.yaml`.
 - The site holds no secret, so no template references a `Secret`.
-- The imprint and privacy facts are page content in the image, not values. Do not add values
-  for them.
+- The imprint and privacy texts are page content in the image. The operator they name is not:
+  `config.operator.*` renders the `OPERATOR_*` variables govue's `operator` package reads. The
+  five required fields use `required` in `templates/deployment.yaml`, so the render fails
+  without them, and every suite that renders it loads `tests/values/operator.yaml`. The values
+  are public page content, not secrets. The cases are in `tests/operator_test.yaml`.
 
 ## NetworkPolicy
 
