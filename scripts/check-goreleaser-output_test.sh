@@ -57,6 +57,7 @@ check "a second deprecation with colours is rejected" reject 2 "${colour_checkin
 check "an invalid file is rejected" reject 1 "${plain_checking}${nl}  ⨯ command failed"
 check "the notice without its summary line is rejected" reject 2 "${plain_checking}${nl}${plain_brews}"
 check "another wording of the notice is rejected" reject 2 "${plain_checking}${nl}  • DEPRECATED: brews should not be used, see the docs${nl}${plain_summary}"
+check "the notice with another deprecation summary is rejected" reject 2 "${plain_checking}${nl}${plain_brews}${nl}${plain_summary} and more"
 check "an unexpected exit status is rejected" reject 3 "${plain}"
 
 finished=yes
