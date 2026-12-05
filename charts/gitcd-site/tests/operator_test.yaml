@@ -181,6 +181,91 @@ tests:
       - failedTemplate:
           errorMessage: "config.operator.email is required for the imprint"
 
+  # The schema applies the rules of govue's operator.Load, so a bad value fails at render and not
+  # as a crash loop at rollout.
+  - it: fails schema validation for a control character in a value
+    set:
+      config:
+        operator:
+          name: Example Operator
+          street: "Example Street 1\nExample City"
+          postalCode: "12345"
+          city: Example City
+          email: contact@example.com
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/operator/street"
+
+  - it: fails schema validation for a space at the start of a value
+    set:
+      config:
+        operator:
+          name: " Example Operator"
+          street: Example Street 1
+          postalCode: "12345"
+          city: Example City
+          email: contact@example.com
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/operator/name"
+
+  - it: fails schema validation for a space at the end of an optional value
+    set:
+      config:
+        operator:
+          name: Example Operator
+          street: Example Street 1
+          postalCode: "12345"
+          city: Example City
+          email: contact@example.com
+          phone: "+49 30 0000000 "
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/operator/phone"
+
+  # The two values below are digit runs of 301 and 300 characters, in lines of 50.
+  - it: fails schema validation for a value of more than 300 characters
+    set:
+      config:
+        operator:
+          name: Example Operator
+          street: Example Street 1
+          postalCode: "12345"
+          city: Example City
+          email: contact@example.com
+          register: "\
+            01234567890123456789012345678901234567890123456789\
+            01234567890123456789012345678901234567890123456789\
+            01234567890123456789012345678901234567890123456789\
+            01234567890123456789012345678901234567890123456789\
+            01234567890123456789012345678901234567890123456789\
+            01234567890123456789012345678901234567890123456789\
+            0"
+    asserts:
+      - failedTemplate:
+          errorPattern: "/config/operator/register"
+
+  - it: accepts a value of exactly 300 characters
+    set:
+      config:
+        operator:
+          name: Example Operator
+          street: Example Street 1
+          postalCode: "12345"
+          city: Example City
+          email: contact@example.com
+          register: "\
+            01234567890123456789012345678901234567890123456789\
+            01234567890123456789012345678901234567890123456789\
+            01234567890123456789012345678901234567890123456789\
+            01234567890123456789012345678901234567890123456789\
+            01234567890123456789012345678901234567890123456789\
+            01234567890123456789012345678901234567890123456789"
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.containers[0].env
+          count: 6
+
   - it: fails schema validation for a key the operator does not have
     set:
       config:

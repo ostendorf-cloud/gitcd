@@ -42,12 +42,19 @@ trap cleanup EXIT
 operator_email="contact@example.com"
 
 # An image without an operator must not start, and must name the variable it
-# misses, never a value. The container exits at once, so this needs no wait.
+# misses, never a value. The container exits at once, so a short limit is
+# enough: a regression that lets it start fails here and does not hang until
+# the job limit. The limit stops the docker client only, so the named
+# container is removed by hand.
 set +e
-refused="$(docker run --rm --env "ALLOW_PLAIN_HTTP=true" "$image" 2>&1)"
+refused="$(timeout 30 docker run --name "$container" --env "ALLOW_PLAIN_HTTP=true" "$image" 2>&1)"
 refused_status=$?
 set -e
-if [[ $refused_status -eq 0 ]]; then
+docker rm --force "$container" >/dev/null 2>&1 || true
+if [[ $refused_status -eq 124 ]]; then
+  echo "the image did not exit within 30s without an operator" >&2
+  fail=1
+elif [[ $refused_status -eq 0 ]]; then
   echo "the image started without an operator" >&2
   fail=1
 elif [[ $refused != *"OPERATOR_NAME"* ]]; then
