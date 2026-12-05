@@ -35,8 +35,8 @@ summary='^  • \.goreleaser\.yaml +error=configuration is valid, but uses depre
 
 if [ "${status}" -eq 2 ] &&
   [ "$(echo "${out}" | grep -ci deprecat)" -eq 2 ] &&
-  echo "${out}" | grep -Fxq -- "${brews}" &&
-  echo "${out}" | grep -Eq -- "${summary}"; then
+  grep -Fxq -- "${brews}" <<<"${out}" &&
+  grep -Eq -- "${summary}" <<<"${out}"; then
   echo "accepted: the brews deprecation, see docs/adr/0003-homebrew-formula-not-cask.md"
   exit 0
 fi
