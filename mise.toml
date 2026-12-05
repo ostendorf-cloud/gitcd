@@ -22,7 +22,7 @@ goreleaser = "2.20.3"
 # Signs the release checksums, see docs/adr/0004-keyless-signing.md. The 3.x line
 # writes the bundle format by default.
 cosign = "3.1"
-shellcheck = "0"
+shellcheck = "0.12"
 hadolint = "2"
 # Pinned to the patch, like the sibling charts, so a lint or render difference is a
 # deliberate bump.
