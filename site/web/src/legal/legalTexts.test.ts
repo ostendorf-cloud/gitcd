@@ -17,7 +17,7 @@ const OPERATOR = {
   city: 'Example City',
   country: 'Germany',
   phone: '+49 30 0000000',
-  email: 'contact@example.com',
+  email: 'contact@example.org',
   vatId: 'DE000000000',
 } satisfies Operator
 

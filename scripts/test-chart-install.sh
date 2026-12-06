@@ -66,7 +66,7 @@ kind load docker-image "$image" --name "$cluster"
 # render fails without it: invented values on a reserved example domain, as
 # strings so the postal code stays one. The image comes from the local load, so
 # only its repository and tag are set besides.
-operator_email="contact@example.com"
+operator_email="contact@example.org"
 helm install "$release" "$chart" \
   --namespace "$namespace" \
   --create-namespace \

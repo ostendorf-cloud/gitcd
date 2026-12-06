@@ -6,4 +6,4 @@ config:
     street: Example Street 1
     postalCode: "12345"
     city: Example City
-    email: contact@example.com
+    email: contact@example.org

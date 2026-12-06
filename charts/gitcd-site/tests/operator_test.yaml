@@ -12,7 +12,7 @@ tests:
           street: Example Street 1
           postalCode: "12345"
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
@@ -38,7 +38,7 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: OPERATOR_EMAIL
-            value: contact@example.com
+            value: contact@example.org
 
   - it: leaves out every optional operator variable while they are empty
     set:
@@ -48,7 +48,7 @@ tests:
           street: Example Street 1
           postalCode: "12345"
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
     asserts:
       - lengthEqual:
           path: spec.template.spec.containers[0].env
@@ -62,7 +62,7 @@ tests:
           street: Example Street 1
           postalCode: "12345"
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
           country: Germany
           phone: "+49 30 0000000"
           representative: Example Person
@@ -119,7 +119,7 @@ tests:
           street: Example Street 1
           postalCode: "12345"
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
     asserts:
       - equal:
           path: spec.template.spec.containers[0].env[0].name
@@ -140,7 +140,7 @@ tests:
           name: Example Operator
           postalCode: "12345"
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
     asserts:
       - failedTemplate:
           errorMessage: "config.operator.street is required for the imprint"
@@ -152,7 +152,7 @@ tests:
           name: Example Operator
           street: Example Street 1
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
     asserts:
       - failedTemplate:
           errorMessage: "config.operator.postalCode is required for the imprint"
@@ -164,7 +164,7 @@ tests:
           name: Example Operator
           street: Example Street 1
           postalCode: "12345"
-          email: contact@example.com
+          email: contact@example.org
     asserts:
       - failedTemplate:
           errorMessage: "config.operator.city is required for the imprint"
@@ -191,7 +191,7 @@ tests:
           street: "Example Street 1\nExample City"
           postalCode: "12345"
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
     asserts:
       - failedTemplate:
           errorPattern: "/config/operator/street"
@@ -204,7 +204,7 @@ tests:
           street: Example Street 1
           postalCode: "12345"
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
     asserts:
       - failedTemplate:
           errorPattern: "/config/operator/name"
@@ -217,7 +217,7 @@ tests:
           street: Example Street 1
           postalCode: "12345"
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
           phone: "+49 30 0000000 "
     asserts:
       - failedTemplate:
@@ -232,7 +232,7 @@ tests:
           street: Example Street 1
           postalCode: "12345"
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
           register: "\
             01234567890123456789012345678901234567890123456789\
             01234567890123456789012345678901234567890123456789\
@@ -253,7 +253,7 @@ tests:
           street: Example Street 1
           postalCode: "12345"
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
           register: "\
             01234567890123456789012345678901234567890123456789\
             01234567890123456789012345678901234567890123456789\
@@ -274,7 +274,7 @@ tests:
           street: Example Street 1
           postalCode: "12345"
           city: Example City
-          email: contact@example.com
+          email: contact@example.org
           fax: "+49 30 0000001"
     asserts:
       - failedTemplate:

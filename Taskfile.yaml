@@ -119,7 +119,7 @@ tasks:
       # The render fails without the five operator fields. Invented values, as strings so the
       # postal code stays one.
       OPERATOR_SET: >-
-        config.operator.name=Example,config.operator.street=Example-Street-1,config.operator.postalCode=12345,config.operator.city=Example-City,config.operator.email=contact@example.com
+        config.operator.name=Example,config.operator.street=Example-Street-1,config.operator.postalCode=12345,config.operator.city=Example-City,config.operator.email=contact@example.org
       INGRESS_SET: >-
         config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=ingress-nginx
       HTTPROUTE_SET: >-
@@ -141,7 +141,7 @@ tasks:
     deps: [helm:deps]
     vars:
       OPERATOR_SET: >-
-        config.operator.name=Example,config.operator.street=Example-Street-1,config.operator.postalCode=12345,config.operator.city=Example-City,config.operator.email=contact@example.com
+        config.operator.name=Example,config.operator.street=Example-Street-1,config.operator.postalCode=12345,config.operator.city=Example-City,config.operator.email=contact@example.org
       INGRESS_SET: >-
         config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=ingress-nginx
       HTTPROUTE_SET: >-
