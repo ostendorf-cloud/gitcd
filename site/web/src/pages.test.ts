@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { files } from './entry-server'
+import { OPERATOR_PLACEHOLDER } from './lib/operator'
 
 // The template the build feeds the prerender, read from the package root the
 // way "pnpm run test" runs.
@@ -106,12 +107,20 @@ describe('the prerendered files', () => {
     }
   })
 
-  it('names the operator on both legal pages in both languages', () => {
+  it('carries the operator placeholder on both legal pages in both languages and nowhere else', () => {
+    const tag = `<meta name="operator" content="${OPERATOR_PLACEHOLDER}" />`
+    for (const [path, html] of pages) {
+      const legal = /^(de|en)\/(imprint|privacy)\//.test(path)
+      expect(count(html, tag), path).toBe(legal ? 1 : 0)
+      expect(count(html, OPERATOR_PLACEHOLDER), path).toBe(legal ? 1 : 0)
+    }
+  })
+
+  it('names no operator fact on a prerendered page, since the server supplies it', () => {
     for (const path of PAGE_PATHS.filter((p) => /imprint|privacy/.test(p))) {
       const html = pages.get(path) ?? ''
-      expect(html, path).toContain('Simon Ostendorf')
-      expect(html, path).toContain('Frankenstr. 8')
-      expect(html, path).toContain('52070')
+      expect(html, path).toContain('JavaScript')
+      expect(html, path).not.toContain('mailto:')
     }
   })
 

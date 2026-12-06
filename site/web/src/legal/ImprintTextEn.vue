@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { OPERATOR } from './operator'
+import type { Operator } from '../lib/operator'
+import OperatorAddress from './OperatorAddress.vue'
+import OperatorContact from './OperatorContact.vue'
+
+// The operator is null until the page knows it: the build holds none, the page reads it from its
+// own head once it is mounted.
+defineProps<{ operator: Operator | null }>()
 </script>
 
 <template>
@@ -11,42 +17,31 @@ import { OPERATOR } from './operator'
       >
     </p>
 
-    <section class="flex flex-col gap-3">
-      <p>
-        {{ OPERATOR.name }}<br />
-        {{ OPERATOR.street }}<br />
-        {{ OPERATOR.postalCode }} {{ OPERATOR.city }}, {{ OPERATOR.country }}
-      </p>
+    <section v-if="operator" class="flex flex-col gap-3">
+      <OperatorAddress :operator="operator" />
+      <p v-if="operator.representative">Represented by: {{ operator.representative }}</p>
+      <p v-if="operator.register">Register entry: {{ operator.register }}</p>
     </section>
 
-    <section class="flex flex-col gap-3">
+    <section v-if="operator" class="flex flex-col gap-3">
       <h2 class="text-xl font-semibold text-text">Contact</h2>
-      <p>
-        Phone:
-        <a class="text-accent-text hover:underline" :href="OPERATOR.phoneHref">{{
-          OPERATOR.phone
-        }}</a><br />
-        Email:
-        <a class="text-accent-text hover:underline" :href="`mailto:${OPERATOR.email}`">{{
-          OPERATOR.email
-        }}</a>
-      </p>
+      <OperatorContact :operator="operator" phone-label="Phone" email-label="Email" />
     </section>
 
-    <section class="flex flex-col gap-3">
+    <section v-if="operator?.vatId" class="flex flex-col gap-3">
       <h2 class="text-xl font-semibold text-text">VAT ID</h2>
-      <p>VAT identification number per Section 27a of the German VAT Act: {{ OPERATOR.vatId }}</p>
+      <p>VAT identification number per Section 27a of the German VAT Act: {{ operator.vatId }}</p>
     </section>
 
-    <section class="flex flex-col gap-3">
+    <section v-if="operator" class="flex flex-col gap-3">
       <h2 class="text-xl font-semibold text-text">
         Editorially responsible under Section 18(2) of the German Interstate Media Treaty (MStV)
       </h2>
-      <p>
-        {{ OPERATOR.name }}<br />
-        {{ OPERATOR.street }}<br />
-        {{ OPERATOR.postalCode }} {{ OPERATOR.city }}, {{ OPERATOR.country }}
-      </p>
+      <OperatorAddress :operator="operator" :name="operator.contentResponsible" />
     </section>
+
+    <p v-else class="text-text-muted">
+      The operator details are added when the page loads. This needs JavaScript.
+    </p>
   </div>
 </template>

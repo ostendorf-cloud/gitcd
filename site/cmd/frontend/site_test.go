@@ -46,9 +46,22 @@ func build(t *testing.T) fs.FS {
 	return b
 }
 
+// testOperator is the operator every test server runs with: invented facts on a
+// reserved example domain. The repository holds no real operator fact.
+var testOperator = map[string]string{
+	"OPERATOR_NAME":        "Example Operator",
+	"OPERATOR_STREET":      "Example Street 1",
+	"OPERATOR_POSTAL_CODE": "12345",
+	"OPERATOR_CITY":        "Example City",
+	"OPERATOR_EMAIL":       "contact@example.com",
+}
+
 func loadConfig(t *testing.T, env map[string]string) frontendconfig.Config {
 	t.Helper()
 	merged := map[string]string{"RATE_LIMIT_BURST": "100000", "RATE_LIMIT_PER": "1s"}
+	for k, v := range testOperator {
+		merged[k] = v
+	}
 	for k, v := range env {
 		merged[k] = v
 	}

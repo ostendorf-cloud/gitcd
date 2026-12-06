@@ -4,7 +4,13 @@
   "type": "object",
   "required": ["image", "service"],
   "definitions": {
-    "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "operatorValue": {
+      "type": "string",
+      "description": "One fact of the operator. Empty is unset. A value has at most 300 characters, no control character and no white space at either end, the rules govue's operator.Load applies.",
+      "maxLength": 300,
+      "pattern": "^([^\\p{Cc}\\p{Z}]([^\\p{Cc}]*[^\\p{Cc}\\p{Z}])?)?$"
+    },
+    "port":{ "type": "integer", "minimum": 1, "maximum": 65535 },
     "target": {
       "type": "object",
       "description": "One target the chart opens a port to. An empty to opens the port to any destination.",
@@ -184,6 +190,25 @@
           "type": "string",
           "description": "Comma separated CIDRs or addresses of the proxies whose X-Forwarded-For header is believed (TRUSTED_PROXIES). List the controller or Gateway pods, not the whole pod range. A range with the prefix length 0 (0.0.0.0/0 or ::/0) is refused. Required while ingress or httpRoute is enabled, and a value of only commas and whitespace counts as empty; enforced by a template fail guard.",
           "not": { "pattern": "/0+([^0-9]|$)" }
+        },
+        "operator": {
+          "type": "object",
+          "description": "The operator named in the imprint and the privacy statement (OPERATOR_*). name, street, postalCode, city and email are required; enforced by a template required call.",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "$ref": "#/definitions/operatorValue" },
+            "street": { "$ref": "#/definitions/operatorValue" },
+            "postalCode": { "$ref": "#/definitions/operatorValue" },
+            "city": { "$ref": "#/definitions/operatorValue" },
+            "email": { "$ref": "#/definitions/operatorValue" },
+            "country": { "$ref": "#/definitions/operatorValue" },
+            "phone": { "$ref": "#/definitions/operatorValue" },
+            "representative": { "$ref": "#/definitions/operatorValue" },
+            "register": { "$ref": "#/definitions/operatorValue" },
+            "vatId": { "$ref": "#/definitions/operatorValue" },
+            "contentResponsible": { "$ref": "#/definitions/operatorValue" },
+            "dataProtection": { "$ref": "#/definitions/operatorValue" }
+          }
         },
         "siteUrl": { "type": "string" },
         "umami": {

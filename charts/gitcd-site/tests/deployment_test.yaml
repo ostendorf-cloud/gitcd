@@ -1,6 +1,8 @@
 suite: Deployment
 templates:
   - templates/deployment.yaml
+values:
+  - values/operator.yaml
 tests:
   - it: renders one Deployment named after the release
     asserts:
@@ -37,10 +39,21 @@ tests:
             app.kubernetes.io/name: gitcd-site
             app.kubernetes.io/instance: RELEASE-NAME
 
-  - it: renders no environment variable by default
+  - it: renders only the five required operator variables by default
     asserts:
-      - notExists:
+      - equal:
           path: spec.template.spec.containers[0].env
+          value:
+            - name: OPERATOR_NAME
+              value: Example Operator
+            - name: OPERATOR_STREET
+              value: Example Street 1
+            - name: OPERATOR_POSTAL_CODE
+              value: "12345"
+            - name: OPERATOR_CITY
+              value: Example City
+            - name: OPERATOR_EMAIL
+              value: contact@example.com
 
   - it: renders TRUSTED_PROXIES from config.trustedProxyCidrs
     set:
@@ -65,13 +78,14 @@ tests:
             value: 10.0.0.0/8, fd00::/8
 
   # A value with no entry holds no proxy, so no route is on to refuse it and nothing renders.
-  - it: renders no environment variable for a value of only whitespace
+  - it: renders no TRUSTED_PROXIES for a value of only whitespace
     set:
       config:
         trustedProxyCidrs: "  "
     asserts:
-      - notExists:
+      - lengthEqual:
           path: spec.template.spec.containers[0].env
+          count: 5
 
   - it: renders no TRUSTED_PROXIES for a value of only commas and whitespace
     set:
@@ -148,6 +162,16 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].env
           value:
+            - name: OPERATOR_NAME
+              value: Example Operator
+            - name: OPERATOR_STREET
+              value: Example Street 1
+            - name: OPERATOR_POSTAL_CODE
+              value: "12345"
+            - name: OPERATOR_CITY
+              value: Example City
+            - name: OPERATOR_EMAIL
+              value: contact@example.com
             - name: TRUSTED_PROXIES
               value: 10.0.0.0/8
             - name: SITE_URL

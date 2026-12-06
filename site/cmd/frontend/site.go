@@ -37,15 +37,38 @@ const maxRateLimitKeys = 100_000
 // web/src/entry-server.ts writes the pages of the same two.
 var languages = []string{"de", "en"}
 
+// operatorPlaceholder is the content of the operator meta tag in the prerendered
+// imprint and privacy pages (web/src/entry-server.ts). Inject replaces it with
+// the operator of the deployment, as JSON, once at startup, and
+// web/src/lib/operator.ts reads it back.
+const operatorPlaceholder = "__GITCD_OPERATOR__"
+
+// operatorFiles are the prerendered pages that carry the operator: the imprint
+// and the privacy page of every language. No other page names the operator.
+func operatorFiles() []string {
+	files := make([]string, 0, 2*len(languages))
+	for _, lang := range languages {
+		files = append(files, lang+"/imprint/index.html", lang+"/privacy/index.html")
+	}
+	return files
+}
+
 // options are what a test replaces: the transport that reaches Umami.
 type options struct {
 	umamiHTTP *http.Client
 }
 
 // newServer builds govue's frontend server from the build and cfg. It counts
-// page views when Umami is configured. The site has no API, no cookie and no
-// form, so nothing else is wired.
+// page views when Umami is configured and writes the operator into the legal
+// pages. The site has no API, no cookie and no form, so nothing else is wired.
 func newServer(cfg frontendconfig.Config, build fs.FS, logger *slog.Logger, o options) (*frontend.Server, error) {
+	// Inject refuses a build that lacks a page or its placeholder, so an image
+	// that would serve an imprint without an operator never starts.
+	build, err := cfg.Operator.Inject(build, operatorPlaceholder, operatorFiles()...)
+	if err != nil {
+		return nil, fmt.Errorf("frontend: %w", err)
+	}
+
 	resolver := clientip.NewResolver(cfg.TrustedProxies)
 
 	security := middleware.DefaultSecurity()

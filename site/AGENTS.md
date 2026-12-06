@@ -23,7 +23,12 @@ The site at gitcd.ostendorf.cloud: a nested Go module with a Vue package in `sit
   through `site.ts`, `App.vue` and `entry-server.ts`. They sit in the site shell, so they carry
   the header, the theme switch and the footer.
 - The texts live in `site/web/src/legal/`, one German and one English component each. Both say
-  the same, German in the formal address. Operator facts are in `legal/operator.ts`.
+  the same, German in the formal address.
+- The operator facts are not in the image. The server reads `OPERATOR_*` through govue's
+  `operator.Load`, refuses to start without the five required ones, and `Inject` writes them
+  as JSON into the `operator` meta tag of the prerendered imprint and privacy pages.
+  `web/src/lib/operator.ts` reads the tag on the client. Without JavaScript the imprint shows
+  no operator facts: that is the owner's decision, recorded in issue 42.
 - The redirects (`/imprint`, `/privacy`, the German aliases) come from govue's
   `language.HandleLegal`. The site registers no terms page and no dispute resolution text.
 - The texts state only what the site does. A change to logging, the rate limit, counting, a

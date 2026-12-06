@@ -4,7 +4,8 @@
 // Package frontendconfig loads and validates the site image's configuration
 // from the environment, once, in cmd/frontend's main. Every problem is
 // collected and returned together. The site holds no secret: no variable here
-// has a _FILE twin, and none is a key or a password.
+// has a _FILE twin, and none is a key or a password. The OPERATOR_* values are
+// public page content, not secrets.
 package frontendconfig
 
 import (
@@ -20,6 +21,7 @@ import (
 	"github.com/ostendorf-cloud/govue/clientip"
 	"github.com/ostendorf-cloud/govue/envconf"
 	"github.com/ostendorf-cloud/govue/logging"
+	"github.com/ostendorf-cloud/govue/operator"
 )
 
 // Defaults applied to a field left unset in the environment.
@@ -61,6 +63,11 @@ type Config struct {
 	// (UMAMI_URL, UMAMI_WEBSITE_ID, UMAMI_TIMEOUT, UMAMI_QUEUE_SIZE). The
 	// zero value counts nothing.
 	Umami analytics.Config
+
+	// Operator is who the imprint and the privacy page name, read from the
+	// OPERATOR_* variables by govue's operator package. No fact of it lives
+	// in the repository. Printing it shows a fixed text, never a value.
+	Operator operator.Operator
 }
 
 // Load reads every setting through getenv and validates the result. A nil
@@ -103,6 +110,11 @@ func Load(getenv func(string) string) (Config, error) {
 	umami, err := analytics.LoadConfig(getenv)
 	fail(err)
 	cfg.Umami = umami
+
+	// The operator's errors name each variable and never a value.
+	op, err := operator.Load(getenv)
+	fail(err)
+	cfg.Operator = op
 
 	if err := errors.Join(append(problems, loader.Err())...); err != nil {
 		return Config{}, err

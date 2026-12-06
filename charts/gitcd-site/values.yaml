@@ -2,9 +2,10 @@
 # This is a YAML-formatted file.
 #
 # One workload: the prerendered gitcd site, served by govue's frontend package.
-# The image embeds the pages, the documentation and the legal pages, so nothing
-# of the operator's identity travels through this chart. The imprint and privacy
-# texts are page content in the image, not values.
+# The image embeds the pages, the documentation and the legal page texts. The
+# operator named in the imprint and the privacy statement is not in the image:
+# it comes from config.operator below, and the render fails without the five
+# required fields. The values are public page content, not secrets.
 
 # Stateless: more than one replica is harmless, every pod serves the same
 # pages. The page rate limit is per pod, so several replicas weaken it.
@@ -210,8 +211,29 @@ httpRoute:
     # more than one.
     sectionName: ""
 
-# Application settings, rendered as environment variables only when set.
+# Application settings, rendered as environment variables only when set, except
+# the operator, whose five required fields are always rendered.
 config:
+  # The operator of the site, named in the imprint and the privacy statement.
+  # Rendered as OPERATOR_* variables, which govue's operator package reads at
+  # start. name, street, postalCode, city and email are required: the render
+  # fails while one is empty, and the site refuses to start without them. The
+  # chart carries no default, since a placeholder here would end up on a public
+  # legal page. The optional fields are left out of the pages when empty.
+  operator:
+    name: ""
+    street: ""
+    postalCode: ""
+    city: ""
+    email: ""
+    country: ""
+    phone: ""
+    representative: ""
+    register: ""
+    vatId: ""
+    contentResponsible: ""
+    # Contact for data protection questions, when it differs from email.
+    dataProtection: ""
   # TRUSTED_PROXIES: comma separated CIDRs of the proxies in front of the
   # service, whose X-Forwarded-For header is believed. Required while an Ingress
   # or HTTPRoute is enabled, and a value of only commas and whitespace counts as

@@ -5,7 +5,21 @@ import ImprintTextDe from './ImprintTextDe.vue'
 import ImprintTextEn from './ImprintTextEn.vue'
 import PrivacyTextDe from './PrivacyTextDe.vue'
 import PrivacyTextEn from './PrivacyTextEn.vue'
-import { OPERATOR, STORAGE } from './operator'
+import type { Operator } from '../lib/operator'
+import { STORAGE } from './operator'
+
+// The operator of the deployment is test data here, a reserved example domain and an invented
+// street. The repository holds no real operator fact.
+const OPERATOR = {
+  name: 'Example Operator',
+  street: 'Example Street 1',
+  postalCode: '12345',
+  city: 'Example City',
+  country: 'Germany',
+  phone: '+49 30 0000000',
+  email: 'contact@example.com',
+  vatId: 'DE000000000',
+} satisfies Operator
 
 // The texts follow the more.ostendorf.link texts, which follow the ostendorf.tech texts, adapted
 // to what this site does. These tests pin the structure and the facts the adaptation rests on,
@@ -19,15 +33,77 @@ const components = {
   privacy: { de: PrivacyTextDe, en: PrivacyTextEn },
 } as const
 
-function renderText(page: 'imprint' | 'privacy', locale: Locale): HTMLElement {
-  return render(components[page][locale]).container as HTMLElement
+function renderText(
+  page: 'imprint' | 'privacy',
+  locale: Locale,
+  operator: Operator | null = OPERATOR,
+): HTMLElement {
+  return render(components[page][locale], { props: { operator } }).container as HTMLElement
 }
 
-function textOf(page: 'imprint' | 'privacy', locale: Locale): string {
-  return (renderText(page, locale).textContent ?? '').replace(/\s+/g, ' ')
+function textOf(
+  page: 'imprint' | 'privacy',
+  locale: Locale,
+  operator: Operator | null = OPERATOR,
+): string {
+  return (renderText(page, locale, operator).textContent ?? '').replace(/\s+/g, ' ')
 }
 
 const locales: readonly Locale[] = ['de', 'en']
+
+describe('the operator facts', () => {
+  it.each(locales)('are left out of the imprint in %s while the operator is unknown', (locale) => {
+    const html = renderText('imprint', locale, null).innerHTML
+    expect(html).toContain('JavaScript')
+    expect(html).not.toContain('<h2')
+    expect(html).not.toContain('mailto:')
+  })
+
+  it.each(locales)('are left out of the privacy statement in %s while unknown', (locale) => {
+    const html = renderText('privacy', locale, null).innerHTML
+    expect(html).toContain('JavaScript')
+    expect(html).not.toContain('mailto:')
+    // The rest of the statement stays, only the controller block waits for the operator.
+    expect(html).toContain('id="responsible"')
+  })
+
+  it.each(locales)('leave out the optional lines of the imprint in %s when unset', (locale) => {
+    const bare: Operator = { ...OPERATOR, phone: undefined, vatId: undefined, country: undefined }
+    const text = textOf('imprint', locale, bare)
+    expect(text).toContain(OPERATOR.email)
+    for (const absent of [OPERATOR.phone, OPERATOR.vatId, OPERATOR.country]) {
+      expect(text).not.toContain(absent)
+    }
+    expect(text).not.toContain('Umsatzsteuer')
+    expect(text).not.toContain('VAT ID')
+    expect(renderText('imprint', locale, bare).querySelector('a[href^="tel:"]')).toBeNull()
+  })
+
+  it.each(locales)('link the phone number as tel: without its spaces in %s', (locale) => {
+    const link = renderText('imprint', locale).querySelector('a[href^="tel:"]')
+    expect(link?.getAttribute('href')).toBe('tel:+49300000000')
+    expect(link?.textContent).toBe(OPERATOR.phone)
+  })
+
+  it.each(locales)('show the optional imprint entries in %s when set', (locale) => {
+    const full: Operator = {
+      ...OPERATOR,
+      representative: 'Example Representative',
+      register: 'Example court, HRB 0',
+      contentResponsible: 'Example Editor',
+    }
+    const text = textOf('imprint', locale, full)
+    for (const fact of [full.representative, full.register, full.contentResponsible]) {
+      expect(text).toContain(fact)
+    }
+  })
+
+  it.each(locales)('show the data protection contact in the privacy statement in %s', (locale) => {
+    const text = textOf('privacy', locale, { ...OPERATOR, dataProtection: 'privacy@example.com' })
+    expect(text).toContain('privacy@example.com')
+    expect(textOf('privacy', locale)).not.toContain('privacy@example.com')
+  })
+})
 
 describe('the imprint', () => {
   it.each([

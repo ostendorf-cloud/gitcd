@@ -11,6 +11,7 @@ import App from './App.vue'
 import NotFoundView from './components/NotFoundView.vue'
 import { copy } from './lib/copy'
 import { createSiteI18n } from './lib/language'
+import { OPERATOR_META, OPERATOR_PLACEHOLDER } from './lib/operator'
 import { ORIGIN, routes, viewFor, type View } from './site'
 
 const META_PLACEHOLDER = '<!--app-meta-->'
@@ -46,18 +47,27 @@ function escapeAttribute(text: string): string {
     .replaceAll("'", '&#39;')
 }
 
-/** metaMarkup is the title and the description of a page as head markup. */
+/**
+ * metaMarkup is the title and the description of a page as head markup. The imprint and the
+ * privacy page also carry the operator tag. Its content is the placeholder, which the server
+ * replaces at start with the operator of the deployment, so the build holds no operator fact.
+ * No other page carries the tag.
+ */
 export function metaMarkup(view: View, locale: LocaleCode): string {
   const { title, description } = metaFor(view, locale)
   const t = escapeAttribute(title)
   const d = escapeAttribute(description)
-  return [
+  const tags = [
     `<title>${t}</title>`,
     `<meta name="description" content="${d}" />`,
     `<meta property="og:title" content="${t}" />`,
     `<meta property="og:description" content="${d}" />`,
     '<meta property="og:type" content="website" />',
-  ].join('\n    ')
+  ]
+  if (view.name === 'legal') {
+    tags.push(`<meta name="${OPERATOR_META}" content="${OPERATOR_PLACEHOLDER}" />`)
+  }
+  return tags.join('\n    ')
 }
 
 /** The file localizedFiles writes for a variant: /de/ is de/index.html and

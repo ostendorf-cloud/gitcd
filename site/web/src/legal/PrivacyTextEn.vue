@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { OPERATOR, STORAGE } from './operator'
+import type { Operator } from '../lib/operator'
+import OperatorAddress from './OperatorAddress.vue'
+import OperatorContact from './OperatorContact.vue'
+import { STORAGE } from './operator'
+
+// The operator is null until the page knows it: the build holds none, the page reads it from its
+// own head once it is mounted.
+defineProps<{ operator: Operator | null }>()
 </script>
 
 <template>
@@ -132,20 +139,17 @@ import { OPERATOR, STORAGE } from './operator'
       <div class="flex flex-col gap-3">
         <h3 id="responsible" class="text-lg font-semibold text-text">Note on the controller</h3>
         <p>The controller for data processing on this website is:</p>
-        <p>
-          {{ OPERATOR.name }}<br />
-          {{ OPERATOR.street }}<br />
-          {{ OPERATOR.postalCode }} {{ OPERATOR.city }}, {{ OPERATOR.country }}
-        </p>
-        <p>
-          Phone:
-          <a class="text-accent-text hover:underline" :href="OPERATOR.phoneHref">{{
-            OPERATOR.phone
-          }}</a><br />
-          Email:
-          <a class="text-accent-text hover:underline" :href="`mailto:${OPERATOR.email}`">{{
-            OPERATOR.email
-          }}</a>
+        <template v-if="operator">
+          <OperatorAddress :operator="operator" />
+          <OperatorContact
+            :operator="operator"
+            phone-label="Phone"
+            email-label="Email"
+            data-protection-label="Data protection inquiries"
+          />
+        </template>
+        <p v-else class="text-text-muted">
+          The operator details are added when the page loads. This needs JavaScript.
         </p>
         <p>
           The controller is the natural or legal person who alone or jointly with others decides on
