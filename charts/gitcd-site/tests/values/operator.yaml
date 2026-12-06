@@ -1,9 +1,8 @@
 # The five required operator fields, invented values on a reserved example domain. Every suite
 # that renders templates/deployment.yaml loads this file, since the render fails without them.
-config:
-  operator:
-    name: Example Operator
-    street: Example Street 1
-    postalCode: "12345"
-    city: Example City
-    email: contact@example.com
+operator:
+  name: Example Operator
+  street: Example Street 1
+  postalCode: "12345"
+  city: Example City
+  email: contact@example.org

@@ -66,17 +66,17 @@ kind load docker-image "$image" --name "$cluster"
 # render fails without it: invented values on a reserved example domain, as
 # strings so the postal code stays one. The image comes from the local load, so
 # only its repository and tag are set besides.
-operator_email="contact@example.com"
+operator_email="contact@example.org"
 helm install "$release" "$chart" \
   --namespace "$namespace" \
   --create-namespace \
   --set "image.repository=${repository}" \
   --set "image.tag=${tag}" \
-  --set-string "config.operator.name=Example Operator" \
-  --set-string "config.operator.street=Example Street 1" \
-  --set-string "config.operator.postalCode=12345" \
-  --set-string "config.operator.city=Example City" \
-  --set-string "config.operator.email=${operator_email}" \
+  --set-string "operator.name=Example Operator" \
+  --set-string "operator.street=Example Street 1" \
+  --set-string "operator.postalCode=12345" \
+  --set-string "operator.city=Example City" \
+  --set-string "operator.email=${operator_email}" \
   --wait \
   --timeout "$install_timeout"
 

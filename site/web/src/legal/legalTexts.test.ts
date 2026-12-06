@@ -17,7 +17,7 @@ const OPERATOR = {
   city: 'Example City',
   country: 'Germany',
   phone: '+49 30 0000000',
-  email: 'contact@example.com',
+  email: 'contact@example.org',
   vatId: 'DE000000000',
 } satisfies Operator
 
@@ -50,6 +50,7 @@ function textOf(
 }
 
 const locales: readonly Locale[] = ['de', 'en']
+const pages = ['imprint', 'privacy'] as const
 
 describe('the operator facts', () => {
   it.each(locales)('are left out of the imprint in %s while the operator is unknown', (locale) => {
@@ -66,6 +67,24 @@ describe('the operator facts', () => {
     // The rest of the statement stays, only the controller block waits for the operator.
     expect(html).toContain('id="responsible"')
   })
+
+  it.each(pages.flatMap((page) => locales.map((locale) => [page, locale] as const)))(
+    'show a status line on the %s page in %s while the operator is unknown',
+    (page, locale) => {
+      const status = renderText(page, locale, null).querySelectorAll('[role="status"]')
+      expect(status).toHaveLength(1)
+      expect(status[0].textContent?.trim()).not.toBe('')
+      expect(status[0].textContent).not.toContain(OPERATOR.name)
+      expect(status[0].querySelector('a')).toBeNull()
+    },
+  )
+
+  it.each(pages.flatMap((page) => locales.map((locale) => [page, locale] as const)))(
+    'show no status line on the %s page in %s once the operator is known',
+    (page, locale) => {
+      expect(renderText(page, locale).querySelector('[role="status"]')).toBeNull()
+    },
+  )
 
   it.each(locales)('leave out the optional lines of the imprint in %s when unset', (locale) => {
     const bare: Operator = { ...OPERATOR, phone: undefined, vatId: undefined, country: undefined }

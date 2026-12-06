@@ -53,7 +53,7 @@ tests:
             - name: OPERATOR_CITY
               value: Example City
             - name: OPERATOR_EMAIL
-              value: contact@example.com
+              value: contact@example.org
 
   - it: renders TRUSTED_PROXIES from config.trustedProxyCidrs
     set:
@@ -171,7 +171,7 @@ tests:
             - name: OPERATOR_CITY
               value: Example City
             - name: OPERATOR_EMAIL
-              value: contact@example.com
+              value: contact@example.org
             - name: TRUSTED_PROXIES
               value: 10.0.0.0/8
             - name: SITE_URL

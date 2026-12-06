@@ -35,7 +35,7 @@ defineProps<{ operator: Operator | null }>()
       <OperatorAddress :operator="operator" :name="operator.contentResponsible" />
     </section>
 
-    <p v-else class="text-text-muted">
+    <p v-else role="status" class="text-text-muted">
       Die Angaben zum Betreiber werden beim Laden der Seite eingefügt. Dafür ist JavaScript nötig.
     </p>
   </div>
