@@ -6,13 +6,12 @@ templates:
 tests:
   - it: passes the required operator values as environment variables
     set:
-      config:
-        operator:
-          name: Example Operator
-          street: Example Street 1
-          postalCode: "12345"
-          city: Example City
-          email: contact@example.org
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
@@ -42,13 +41,12 @@ tests:
 
   - it: leaves out every optional operator variable while they are empty
     set:
-      config:
-        operator:
-          name: Example Operator
-          street: Example Street 1
-          postalCode: "12345"
-          city: Example City
-          email: contact@example.org
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
     asserts:
       - lengthEqual:
           path: spec.template.spec.containers[0].env
@@ -56,20 +54,19 @@ tests:
 
   - it: passes the optional operator values when set
     set:
-      config:
-        operator:
-          name: Example Operator
-          street: Example Street 1
-          postalCode: "12345"
-          city: Example City
-          email: contact@example.org
-          country: Germany
-          phone: "+49 30 0000000"
-          representative: Example Person
-          register: Example court, HRB 0
-          vatId: DE000000000
-          contentResponsible: Example Editor
-          dataProtection: privacy@example.com
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
+        country: Germany
+        phone: "+49 30 0000000"
+        representative: Example Person
+        register: Example court, HRB 0
+        vatId: DE000000000
+        contentResponsible: Example Editor
+        dataProtection: privacy@example.org
     asserts:
       - lengthEqual:
           path: spec.template.spec.containers[0].env
@@ -108,18 +105,18 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: OPERATOR_DATA_PROTECTION
-            value: privacy@example.com
+            value: privacy@example.org
 
   - it: renders the operator first, before the other variables
     set:
       config:
         trustedProxyCidrs: 10.0.0.0/8
-        operator:
-          name: Example Operator
-          street: Example Street 1
-          postalCode: "12345"
-          city: Example City
-          email: contact@example.org
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
     asserts:
       - equal:
           path: spec.template.spec.containers[0].env[0].name
@@ -131,45 +128,56 @@ tests:
   - it: fails the render with no operator at all
     asserts:
       - failedTemplate:
-          errorMessage: "config.operator.name is required: it is the name in the imprint and the privacy statement"
+          errorMessage: "operator.name is required: it is the name in the imprint and the privacy statement"
 
   - it: fails the render when the street is missing
     set:
-      config:
-        operator:
-          name: Example Operator
-          postalCode: "12345"
-          city: Example City
-          email: contact@example.org
+      operator:
+        name: Example Operator
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
     asserts:
       - failedTemplate:
-          errorMessage: "config.operator.street is required for the imprint"
+          errorMessage: "operator.street is required for the imprint"
 
   - it: fails the render when the postal code is missing
     set:
-      config:
-        operator:
-          name: Example Operator
-          street: Example Street 1
-          city: Example City
-          email: contact@example.org
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        city: Example City
+        email: contact@example.org
     asserts:
       - failedTemplate:
-          errorMessage: "config.operator.postalCode is required for the imprint"
+          errorMessage: "operator.postalCode is required for the imprint"
 
   - it: fails the render when the city is missing
     set:
-      config:
-        operator:
-          name: Example Operator
-          street: Example Street 1
-          postalCode: "12345"
-          email: contact@example.org
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        postalCode: "12345"
+        email: contact@example.org
     asserts:
       - failedTemplate:
-          errorMessage: "config.operator.city is required for the imprint"
+          errorMessage: "operator.city is required for the imprint"
 
   - it: fails the render when the email is missing
+    set:
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+    asserts:
+      - failedTemplate:
+          errorMessage: "operator.email is required for the imprint"
+
+  # The key moved out of config in a breaking release. A values file that still sets it would
+  # otherwise render without error while the new key stays empty, or render with the new key set
+  # and silently ignore the old one.
+  - it: fails the render for the old config.operator key and names the new one
     set:
       config:
         operator:
@@ -177,90 +185,115 @@ tests:
           street: Example Street 1
           postalCode: "12345"
           city: Example City
+          email: contact@example.org
     asserts:
       - failedTemplate:
-          errorMessage: "config.operator.email is required for the imprint"
+          errorMessage: "config.operator moved to the top level key operator: rename config.operator to operator in your values."
+
+  - it: fails the render for the old config.operator key even while the new key is set
+    set:
+      config:
+        operator:
+          name: Example Operator
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
+    asserts:
+      - failedTemplate:
+          errorMessage: "config.operator moved to the top level key operator: rename config.operator to operator in your values."
 
   # The schema applies the rules of govue's operator.Load, so a bad value fails at render and not
   # as a crash loop at rollout.
   - it: fails schema validation for a control character in a value
     set:
-      config:
-        operator:
-          name: Example Operator
-          street: "Example Street 1\nExample City"
-          postalCode: "12345"
-          city: Example City
-          email: contact@example.org
+      operator:
+        name: Example Operator
+        street: "Example Street 1\nExample City"
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
     asserts:
       - failedTemplate:
-          errorPattern: "/config/operator/street"
+          errorPattern: "/operator/street"
 
   - it: fails schema validation for a space at the start of a value
     set:
-      config:
-        operator:
-          name: " Example Operator"
-          street: Example Street 1
-          postalCode: "12345"
-          city: Example City
-          email: contact@example.org
+      operator:
+        name: " Example Operator"
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
     asserts:
       - failedTemplate:
-          errorPattern: "/config/operator/name"
+          errorPattern: "/operator/name"
 
   - it: fails schema validation for a space at the end of an optional value
     set:
-      config:
-        operator:
-          name: Example Operator
-          street: Example Street 1
-          postalCode: "12345"
-          city: Example City
-          email: contact@example.org
-          phone: "+49 30 0000000 "
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
+        phone: "+49 30 0000000 "
     asserts:
       - failedTemplate:
-          errorPattern: "/config/operator/phone"
+          errorPattern: "/operator/phone"
+
+  # A value of only white space is no value. The schema refuses it, and the guard trims as well,
+  # so a required field never renders as an empty variable.
+  - it: fails the render for a required value of only white space
+    set:
+      operator:
+        name: "   "
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
+    asserts:
+      - failedTemplate:
+          errorPattern: "/operator/name"
 
   # The two values below are digit runs of 301 and 300 characters, in lines of 50.
   - it: fails schema validation for a value of more than 300 characters
     set:
-      config:
-        operator:
-          name: Example Operator
-          street: Example Street 1
-          postalCode: "12345"
-          city: Example City
-          email: contact@example.org
-          register: "\
-            01234567890123456789012345678901234567890123456789\
-            01234567890123456789012345678901234567890123456789\
-            01234567890123456789012345678901234567890123456789\
-            01234567890123456789012345678901234567890123456789\
-            01234567890123456789012345678901234567890123456789\
-            01234567890123456789012345678901234567890123456789\
-            0"
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
+        register: "\
+          01234567890123456789012345678901234567890123456789\
+          01234567890123456789012345678901234567890123456789\
+          01234567890123456789012345678901234567890123456789\
+          01234567890123456789012345678901234567890123456789\
+          01234567890123456789012345678901234567890123456789\
+          01234567890123456789012345678901234567890123456789\
+          0"
     asserts:
       - failedTemplate:
-          errorPattern: "/config/operator/register"
+          errorPattern: "/operator/register"
 
   - it: accepts a value of exactly 300 characters
     set:
-      config:
-        operator:
-          name: Example Operator
-          street: Example Street 1
-          postalCode: "12345"
-          city: Example City
-          email: contact@example.org
-          register: "\
-            01234567890123456789012345678901234567890123456789\
-            01234567890123456789012345678901234567890123456789\
-            01234567890123456789012345678901234567890123456789\
-            01234567890123456789012345678901234567890123456789\
-            01234567890123456789012345678901234567890123456789\
-            01234567890123456789012345678901234567890123456789"
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
+        register: "\
+          01234567890123456789012345678901234567890123456789\
+          01234567890123456789012345678901234567890123456789\
+          01234567890123456789012345678901234567890123456789\
+          01234567890123456789012345678901234567890123456789\
+          01234567890123456789012345678901234567890123456789\
+          01234567890123456789012345678901234567890123456789"
     asserts:
       - lengthEqual:
           path: spec.template.spec.containers[0].env
@@ -268,14 +301,13 @@ tests:
 
   - it: fails schema validation for a key the operator does not have
     set:
-      config:
-        operator:
-          name: Example Operator
-          street: Example Street 1
-          postalCode: "12345"
-          city: Example City
-          email: contact@example.org
-          fax: "+49 30 0000001"
+      operator:
+        name: Example Operator
+        street: Example Street 1
+        postalCode: "12345"
+        city: Example City
+        email: contact@example.org
+        fax: "+49 30 0000001"
     asserts:
       - failedTemplate:
           errorPattern: "fax"

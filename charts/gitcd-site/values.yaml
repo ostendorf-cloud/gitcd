@@ -4,7 +4,7 @@
 # One workload: the prerendered gitcd site, served by govue's frontend package.
 # The image embeds the pages, the documentation and the legal page texts. The
 # operator named in the imprint and the privacy statement is not in the image:
-# it comes from config.operator below, and the render fails without the five
+# it comes from operator below, and the render fails without the five
 # required fields. The values are public page content, not secrets.
 
 # Stateless: more than one replica is harmless, every pod serves the same
@@ -211,29 +211,31 @@ httpRoute:
     # more than one.
     sectionName: ""
 
-# Application settings, rendered as environment variables only when set, except
-# the operator, whose five required fields are always rendered.
+# The operator of the site, named in the imprint and the privacy statement.
+# Rendered as OPERATOR_* variables, which govue's operator package reads at
+# start. name, street, postalCode, city and email are required: the render
+# fails while one is empty, and the site refuses to start without them. The
+# chart carries no default, since a placeholder here would end up on a public
+# legal page. The optional fields are left out of the pages when empty. This
+# key was config.operator before the move to the top level: the render fails
+# while a values file still sets the old key.
+operator:
+  name: ""
+  street: ""
+  postalCode: ""
+  city: ""
+  email: ""
+  country: ""
+  phone: ""
+  representative: ""
+  register: ""
+  vatId: ""
+  contentResponsible: ""
+  # Contact for data protection questions, when it differs from email.
+  dataProtection: ""
+
+# Application settings, rendered as environment variables only when set.
 config:
-  # The operator of the site, named in the imprint and the privacy statement.
-  # Rendered as OPERATOR_* variables, which govue's operator package reads at
-  # start. name, street, postalCode, city and email are required: the render
-  # fails while one is empty, and the site refuses to start without them. The
-  # chart carries no default, since a placeholder here would end up on a public
-  # legal page. The optional fields are left out of the pages when empty.
-  operator:
-    name: ""
-    street: ""
-    postalCode: ""
-    city: ""
-    email: ""
-    country: ""
-    phone: ""
-    representative: ""
-    register: ""
-    vatId: ""
-    contentResponsible: ""
-    # Contact for data protection questions, when it differs from email.
-    dataProtection: ""
   # TRUSTED_PROXIES: comma separated CIDRs of the proxies in front of the
   # service, whose X-Forwarded-For header is believed. Required while an Ingress
   # or HTTPRoute is enabled, and a value of only commas and whitespace counts as

@@ -18,6 +18,14 @@ spec:
   first fail, so a second guard in another file would never be reached. Each
   guard has a failedTemplate case in tests/guards_test.yaml.
   */}}
+  {{- /*
+  The operator moved from config.operator to the top level key operator. A values file that
+  still sets the old key would otherwise be ignored without a word, so the render names the
+  rename. The check comes first, before the operator itself is required.
+  */ -}}
+  {{- if hasKey .Values.config "operator" }}
+  {{ fail "config.operator moved to the top level key operator: rename config.operator to operator in your values." }}
+  {{- end }}
   {{- if and .Values.ingress.enabled .Values.httpRoute.enabled }}
   {{ fail "ingress.enabled and httpRoute.enabled cannot both be true: pick one external route and turn the other off." }}
   {{- end }}
@@ -102,17 +110,17 @@ spec:
               site with empty legal pages. The values are public page content, not
               secrets, and sit in the manifest.
             */}}
-            {{- $op := .operator }}
+            {{- $op := $.Values.operator }}
             - name: OPERATOR_NAME
-              value: {{ required "config.operator.name is required: it is the name in the imprint and the privacy statement" $op.name | quote }}
+              value: {{ required "operator.name is required: it is the name in the imprint and the privacy statement" (trim $op.name) | quote }}
             - name: OPERATOR_STREET
-              value: {{ required "config.operator.street is required for the imprint" $op.street | quote }}
+              value: {{ required "operator.street is required for the imprint" (trim $op.street) | quote }}
             - name: OPERATOR_POSTAL_CODE
-              value: {{ required "config.operator.postalCode is required for the imprint" $op.postalCode | quote }}
+              value: {{ required "operator.postalCode is required for the imprint" (trim $op.postalCode) | quote }}
             - name: OPERATOR_CITY
-              value: {{ required "config.operator.city is required for the imprint" $op.city | quote }}
+              value: {{ required "operator.city is required for the imprint" (trim $op.city) | quote }}
             - name: OPERATOR_EMAIL
-              value: {{ required "config.operator.email is required for the imprint" $op.email | quote }}
+              value: {{ required "operator.email is required for the imprint" (trim $op.email) | quote }}
             {{- range $env, $key := dict "OPERATOR_COUNTRY" "country" "OPERATOR_PHONE" "phone" "OPERATOR_REPRESENTATIVE" "representative" "OPERATOR_REGISTER" "register" "OPERATOR_VAT_ID" "vatId" "OPERATOR_CONTENT_RESPONSIBLE" "contentResponsible" "OPERATOR_DATA_PROTECTION" "dataProtection" }}
             {{- with index $op $key }}
             - name: {{ $env }}

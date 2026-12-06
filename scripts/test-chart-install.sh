@@ -72,11 +72,11 @@ helm install "$release" "$chart" \
   --create-namespace \
   --set "image.repository=${repository}" \
   --set "image.tag=${tag}" \
-  --set-string "config.operator.name=Example Operator" \
-  --set-string "config.operator.street=Example Street 1" \
-  --set-string "config.operator.postalCode=12345" \
-  --set-string "config.operator.city=Example City" \
-  --set-string "config.operator.email=${operator_email}" \
+  --set-string "operator.name=Example Operator" \
+  --set-string "operator.street=Example Street 1" \
+  --set-string "operator.postalCode=12345" \
+  --set-string "operator.city=Example City" \
+  --set-string "operator.email=${operator_email}" \
   --wait \
   --timeout "$install_timeout"
 
