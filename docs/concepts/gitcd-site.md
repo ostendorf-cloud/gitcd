@@ -79,7 +79,7 @@
   operator through the `OPERATOR_*` variables. The prerendered pages hold tokens, and the server
   fills them at start through govue's `operator.Fill`, next to `Inject`. The build holds no
   operator fact. Details in `site/AGENTS.md`.
-- The govue version. The Go module pins `v0.16.0`. The npm package pins `v0.12.0`: govue's web
+- The govue version. The Go module pins `v0.17.0`. The npm package pins `v0.12.0`: govue's web
   package ships no operator helper, so the two need not match.
 
 ## Related
