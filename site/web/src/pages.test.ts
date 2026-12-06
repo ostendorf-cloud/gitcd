@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { files } from './entry-server'
-import { OPERATOR_PLACEHOLDER } from './lib/operator'
+import { OPERATOR_PLACEHOLDER, fieldToken, lineTokens } from './lib/operator'
 
 // The template the build feeds the prerender, read from the package root the
 // way "pnpm run test" runs.
@@ -116,11 +116,29 @@ describe('the prerendered files', () => {
     }
   })
 
-  it('names no operator fact on a prerendered page, since the server supplies it', () => {
+  it('holds tokens and no operator fact on a legal page, since the server fills them', () => {
     for (const path of PAGE_PATHS.filter((p) => /imprint|privacy/.test(p))) {
       const html = pages.get(path) ?? ''
-      expect(html, path).toContain('JavaScript')
-      expect(html, path).not.toContain('mailto:')
+      expect(html, path).not.toContain('role="status"')
+      expect(html, path).toContain(fieldToken('name'))
+      expect(html, path).toContain(fieldToken('street'))
+      expect(html, path).toContain(`mailto:${fieldToken('email')}`)
+      expect(html, path).not.toMatch(/mailto:(?!__GOVUE_OPERATOR_EMAIL__)/)
+      for (const field of ['phone', 'dataProtection'] as const) {
+        const { begin, end } = lineTokens(field)
+        expect(count(html, begin), `${path} ${field}`).toBe(count(html, end))
+      }
+    }
+  })
+
+  it('opens and closes every optional line of the imprint', () => {
+    for (const lang of ['de', 'en']) {
+      const html = pages.get(`${lang}/imprint/index.html`) ?? ''
+      for (const field of ['country', 'phone', 'representative', 'register', 'vatId'] as const) {
+        const { begin, end } = lineTokens(field)
+        expect(count(html, begin), `${lang} ${field}`).toBeGreaterThan(0)
+        expect(count(html, end), `${lang} ${field}`).toBe(count(html, begin))
+      }
     }
   })
 

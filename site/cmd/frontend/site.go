@@ -15,6 +15,7 @@ import (
 	"github.com/ostendorf-cloud/govue/frontend"
 	"github.com/ostendorf-cloud/govue/language"
 	"github.com/ostendorf-cloud/govue/middleware"
+	"github.com/ostendorf-cloud/govue/operator"
 	"github.com/ostendorf-cloud/govue/ratelimit"
 
 	"github.com/ostendorf-cloud/gitcd/site/internal/frontendconfig"
@@ -53,6 +54,18 @@ func operatorFiles() []string {
 	return files
 }
 
+// textOperator is the operator as the text of the legal pages names it. The
+// editorial block of the imprint names the content responsible person and, when
+// none is set, the operator. Fill has no fallback for a token, so the name
+// stands in for the empty field here, as web/src/legal/OperatorAddress.vue does
+// in the browser.
+func textOperator(o operator.Operator) operator.Operator {
+	if o.ContentResponsible == "" {
+		o.ContentResponsible = o.Name
+	}
+	return o
+}
+
 // options are what a test replaces: the transport that reaches Umami.
 type options struct {
 	umamiHTTP *http.Client
@@ -62,9 +75,15 @@ type options struct {
 // page views when Umami is configured and writes the operator into the legal
 // pages. The site has no API, no cookie and no form, so nothing else is wired.
 func newServer(cfg frontendconfig.Config, build fs.FS, logger *slog.Logger, o options) (*frontend.Server, error) {
-	// Inject refuses a build that lacks a page or its placeholder, so an image
-	// that would serve an imprint without an operator never starts.
+	// Inject and Fill refuse a build that lacks a page, its placeholder or its
+	// tokens, so an image that would serve an imprint without an operator never
+	// starts. Inject writes the JSON the client reads, Fill the text a visitor
+	// without JavaScript reads. The two compose on one file in either order.
 	build, err := cfg.Operator.Inject(build, operatorPlaceholder, operatorFiles()...)
+	if err != nil {
+		return nil, fmt.Errorf("frontend: %w", err)
+	}
+	build, err = textOperator(cfg.Operator).Fill(build, operatorFiles()...)
 	if err != nil {
 		return nil, fmt.Errorf("frontend: %w", err)
 	}

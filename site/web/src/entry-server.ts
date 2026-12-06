@@ -11,7 +11,7 @@ import App from './App.vue'
 import NotFoundView from './components/NotFoundView.vue'
 import { copy } from './lib/copy'
 import { createSiteI18n } from './lib/language'
-import { OPERATOR_META, OPERATOR_PLACEHOLDER } from './lib/operator'
+import { OPERATOR_KEY, OPERATOR_META, OPERATOR_PLACEHOLDER, TOKEN_OPERATOR } from './lib/operator'
 import { ORIGIN, routes, viewFor, type View } from './site'
 
 const META_PLACEHOLDER = '<!--app-meta-->'
@@ -51,6 +51,7 @@ function escapeAttribute(text: string): string {
  * metaMarkup is the title and the description of a page as head markup. The imprint and the
  * privacy page also carry the operator tag. Its content is the placeholder, which the server
  * replaces at start with the operator of the deployment, so the build holds no operator fact.
+ * The text of those pages carries tokens the server fills the same way, see TOKEN_OPERATOR.
  * No other page carries the tag.
  */
 export function metaMarkup(view: View, locale: LocaleCode): string {
@@ -96,6 +97,7 @@ export async function files(template: string): Promise<PrerenderFile[]> {
         props: { view: viewFor(variant.source) },
         setup: (app) => {
           app.use(createSiteI18n(variant.locale))
+          app.provide(OPERATOR_KEY, TOKEN_OPERATOR)
         },
       }),
   })

@@ -9,8 +9,9 @@ import ImprintTextEn from '../legal/ImprintTextEn.vue'
 import SiteShell from './SiteShell.vue'
 
 // The imprint of this site. The text is the site's own, it names no dispute
-// resolution body, and the owner reviews it before the page goes live. The operator comes from
-// the page head, where the server wrote it at start, and is read after the mount.
+// resolution body, and the owner reviews it before the page goes live. The operator is written
+// into the text by the server at start. The browser reads it from the page head, where the server
+// also wrote it, and renders the same text.
 const locale = useLocale()
 const operator = useOperator()
 </script>

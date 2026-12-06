@@ -4,8 +4,8 @@ import OperatorAddress from './OperatorAddress.vue'
 import OperatorContact from './OperatorContact.vue'
 import { STORAGE } from './operator'
 
-// The operator is null until the page knows it: the build holds none, the page reads it from its
-// own head once it is mounted.
+// The operator is null when the page does not know it: the build holds none, the server fills it
+// into the text at start, and the browser reads it from the page head.
 defineProps<{ operator: Operator | null }>()
 </script>
 

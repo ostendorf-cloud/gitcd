@@ -60,8 +60,8 @@ chart renders `operator.*` as the `OPERATOR_*` variables, and the server writes 
 the imprint and privacy pages at start, through the `operator` package of govue. The five
 required fields have no default, so the render fails while one is empty, and the site refuses to
 start without them. The values are public page content, not secrets, and sit in the manifest.
-The pages show the operator once the browser has run the page script. Without JavaScript the
-imprint holds no operator, see `site/AGENTS.md`.
+The server writes the operator into the text of those pages, so a visitor without JavaScript
+reads it too, see `site/AGENTS.md`.
 
 The optional fields are `country`, `phone`, `representative`, `register`, `vatId`,
 `contentResponsible` and `dataProtection`. An empty one renders no variable and no line.
