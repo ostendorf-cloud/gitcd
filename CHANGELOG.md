@@ -1,5 +1,34 @@
 # Changelog
 
+## [v1.0.0](https://github.com/ostendorf-cloud/gitcd/compare/v0.2.0...v1.0.0) (2026-12-06)
+
+### Breaking Changes
+
+- **chart:** move the operator to a top level operator key ([#159](https://github.com/ostendorf-cloud/gitcd/pull/159))
+- **charts:** render the NetworkPolicy through ostendorf-netpol ([#123](https://github.com/ostendorf-cloud/gitcd/pull/123))
+
+### Features
+
+- **site:** read the operator facts from the deployment ([#153](https://github.com/ostendorf-cloud/gitcd/pull/153))
+- **chart:** add ServiceMonitor and scraper rule for the admin port ([#146](https://github.com/ostendorf-cloud/gitcd/pull/146))
+- **chart:** refuse a trusted proxy range with prefix length 0 ([#133](https://github.com/ostendorf-cloud/gitcd/pull/133))
+- **release:** submit the winget manifest from the release pipeline ([#134](https://github.com/ostendorf-cloud/gitcd/pull/134))
+- **site:** write the imprint and privacy texts for this site ([#126](https://github.com/ostendorf-cloud/gitcd/pull/126))
+- **site:** publish the site image and chart ([#119](https://github.com/ostendorf-cloud/gitcd/pull/119))
+- **site:** add the landing page and docs site base ([#112](https://github.com/ostendorf-cloud/gitcd/pull/112))
+- **worktree:** pick or add a worktree and cd into it ([#109](https://github.com/ostendorf-cloud/gitcd/pull/109))
+
+### Bug Fixes
+
+- **deps:** update module github.com/ostendorf-cloud/govue to v0.17.0 (#163)
+- **deps:** update module github.com/ostendorf-cloud/govue to v0.16.0 (#155)
+- **scripts:** satisfy SC2337 and pin shellcheck to 0.12 ([#152](https://github.com/ostendorf-cloud/gitcd/pull/152))
+- **chart:** refuse a trusted proxy value with no entry behind a route ([#140](https://github.com/ostendorf-cloud/gitcd/pull/140))
+- **deps:** update module github.com/ostendorf-cloud/govue to v0.15.0 (#138)
+- **deps:** update module github.com/ostendorf-cloud/govue to v0.13.0 (#127)
+- **deps:** update module github.com/yuin/goldmark to v2 ([#118](https://github.com/ostendorf-cloud/gitcd/pull/118))
+- **ci:** use the client id for the release app token ([#110](https://github.com/ostendorf-cloud/gitcd/pull/110))
+
 ## [v0.2.0](https://github.com/ostendorf-cloud/gitcd/compare/v0.1.0...v0.2.0) (2026-11-17)
 
 ### Features
