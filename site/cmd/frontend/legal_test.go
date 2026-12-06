@@ -149,7 +149,7 @@ func TestAccessLogHoldsOnlyTheClaimedFields(t *testing.T) {
 }
 
 // TestHealthRoutesAreNotPublic proves the probes of the cluster live on the
-// admin handler only. On the public handler the same paths are addresses the
+// metrics handler only. On the public handler the same paths are addresses the
 // site does not have: 404, no access line, and the request spends the burst
 // like any other unknown address. The statement therefore needs no sentence
 // about probes.
@@ -165,12 +165,12 @@ func TestHealthRoutesAreNotPublic(t *testing.T) {
 	if got := accessLines(t, sink); len(got) != 0 {
 		t.Errorf("health paths left %d access lines: %v", len(got), got)
 	}
-	rec := visit(t, s.AdminHandler(), "/healthz", nil)
+	rec := visit(t, s.MetricsHandler(), "/healthz", nil)
 	if rec.Code != http.StatusOK {
-		t.Errorf("admin GET /healthz = %d, want 200", rec.Code)
+		t.Errorf("metrics GET /healthz = %d, want 200", rec.Code)
 	}
 	if got := accessLines(t, sink); len(got) != 0 {
-		t.Errorf("the admin handler left %d access lines: %v", len(got), got)
+		t.Errorf("the metrics handler left %d access lines: %v", len(got), got)
 	}
 }
 
