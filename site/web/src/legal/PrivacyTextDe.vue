@@ -154,7 +154,7 @@ defineProps<{ operator: Operator | null }>()
             data-protection-label="Datenschutzanfragen"
           />
         </template>
-        <p v-else class="text-text-muted">
+        <p v-else role="status" class="text-text-muted">
           Die Angaben zum Betreiber werden beim Laden der Seite eingefügt. Dafür ist JavaScript
           nötig.
         </p>

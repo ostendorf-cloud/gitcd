@@ -148,7 +148,7 @@ defineProps<{ operator: Operator | null }>()
             data-protection-label="Data protection inquiries"
           />
         </template>
-        <p v-else class="text-text-muted">
+        <p v-else role="status" class="text-text-muted">
           The operator details are added when the page loads. This needs JavaScript.
         </p>
         <p>
