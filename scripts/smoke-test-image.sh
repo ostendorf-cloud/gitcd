@@ -9,8 +9,10 @@
 # and on the public one the prerendered home page in each language, a
 # documentation page, both legal pages with the operator written into them,
 # robots.txt and the sitemap. It also proves the image refuses to start without
-# an operator. Run by the docker-build job in .github/workflows/checks.yaml
-# right after it builds and loads the image, so this never needs a registry.
+# an operator, within a bounded time and with no tool beyond bash and docker,
+# so it runs the same on Linux and macOS. Run by the docker-build job in
+# .github/workflows/checks.yaml right after it builds and loads the image, so
+# this never needs a registry.
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
@@ -44,15 +46,25 @@ operator_email="contact@example.com"
 # An image without an operator must not start, and must name the variable it
 # misses, never a value. The container exits at once, so a short limit is
 # enough: a regression that lets it start fails here and does not hang until
-# the job limit. The limit stops the docker client only, so the named
-# container is removed by hand.
-set +e
-refused="$(timeout 30 docker run --name "$container" --env "ALLOW_PLAIN_HTTP=true" "$image" 2>&1)"
-refused_status=$?
-set -e
+# the job limit. The probe runs detached and polls the container state for up
+# to ready_timeout seconds, so it needs no timeout binary, which macOS lacks.
+# The container is removed by hand afterwards, since it is named.
+docker run --detach --name "$container" --env "ALLOW_PLAIN_HTTP=true" "$image" >/dev/null
+refused_running=true
+for ((elapsed = 0; elapsed <= ready_timeout; elapsed++)); do
+  refused_running="$(docker inspect --format '{{.State.Running}}' "$container")"
+  if [[ $refused_running != "true" ]]; then
+    break
+  fi
+  if ((elapsed < ready_timeout)); then
+    sleep 1
+  fi
+done
+refused_status="$(docker inspect --format '{{.State.ExitCode}}' "$container")"
+refused="$(docker logs "$container" 2>&1)"
 docker rm --force "$container" >/dev/null 2>&1 || true
-if [[ $refused_status -eq 124 ]]; then
-  echo "the image did not exit within 30s without an operator" >&2
+if [[ $refused_running == "true" ]]; then
+  echo "the image was still running ${ready_timeout}s after it started without an operator" >&2
   fail=1
 elif [[ $refused_status -eq 0 ]]; then
   echo "the image started without an operator" >&2
