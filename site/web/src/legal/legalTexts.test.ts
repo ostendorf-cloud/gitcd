@@ -1,5 +1,6 @@
 import { render } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 
 import ImprintTextDe from './ImprintTextDe.vue'
 import ImprintTextEn from './ImprintTextEn.vue'
@@ -98,8 +99,11 @@ describe('the operator facts', () => {
     expect(renderText('imprint', locale, bare).querySelector('a[href^="tel:"]')).toBeNull()
   })
 
-  it.each(locales)('link the phone number as tel: without its spaces in %s', (locale) => {
-    const link = renderText('imprint', locale).querySelector('a[href^="tel:"]')
+  it.each(locales)('link the phone number as tel: without its spaces in %s', async (locale) => {
+    const root = renderText('imprint', locale)
+    // The target is set once the page is mounted, so the first render matches the server text.
+    await nextTick()
+    const link = root.querySelector('a[href^="tel:"]')
     expect(link?.getAttribute('href')).toBe('tel:+49300000000')
     expect(link?.textContent).toBe(OPERATOR.phone)
   })

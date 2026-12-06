@@ -1,10 +1,12 @@
-import { onMounted, readonly, ref, type Ref } from 'vue'
+import { inject, type InjectionKey } from 'vue'
 
 /**
  * The name of the meta tag that carries the operator. The prerender writes it into the imprint
  * and the privacy page of every language (entry-server.ts), with OPERATOR_PLACEHOLDER as its
  * content. The server replaces the placeholder with the operator of the deployment, as JSON,
- * once at start (site/cmd/frontend/site.go), through govue's operator package.
+ * once at start (site/cmd/frontend/site.go), through govue's operator package. The same package
+ * fills the tokens of TOKEN_OPERATOR in the page text, so the operator is readable without
+ * JavaScript.
  */
 export const OPERATOR_META = 'operator'
 
@@ -78,17 +80,72 @@ export function readOperator(doc: Document = document): Operator | null {
   return parseOperator(doc.querySelector(`meta[name="${OPERATOR_META}"]`)?.getAttribute('content'))
 }
 
+type OptionalField = (typeof OPTIONAL_FIELDS)[number]
+
+/** The optional fields, the ones a page can wrap in a line the server removes when empty. */
+export type OperatorLineField = OptionalField
+
+/** The token of one field, as govue's operator.Fill reads it: the JSON name in upper snake case. */
+const TOKEN_KEYS: Record<keyof Operator, string> = {
+  name: 'NAME',
+  street: 'STREET',
+  postalCode: 'POSTAL_CODE',
+  city: 'CITY',
+  email: 'EMAIL',
+  country: 'COUNTRY',
+  phone: 'PHONE',
+  representative: 'REPRESENTATIVE',
+  register: 'REGISTER',
+  vatId: 'VAT_ID',
+  contentResponsible: 'CONTENT_RESPONSIBLE',
+  dataProtection: 'DATA_PROTECTION',
+}
+
+const TOKEN_PREFIX = '__GOVUE_OPERATOR_'
+
+/** fieldToken is the text the server replaces with the value of one field. */
+export function fieldToken(field: keyof Operator): string {
+  return `${TOKEN_PREFIX}${TOKEN_KEYS[field]}__`
+}
+
+/** lineTokens are the two tokens around a line the server removes when the field is empty. */
+export function lineTokens(field: OperatorLineField): { begin: string; end: string } {
+  return {
+    begin: `${TOKEN_PREFIX}BEGIN_${TOKEN_KEYS[field]}__`,
+    end: `${TOKEN_PREFIX}END_${TOKEN_KEYS[field]}__`,
+  }
+}
+
 /**
- * useOperator is the operator of this deployment, or null while it is not known. The tag is read
- * once the page is mounted and never during the render, so the server render and the first client
- * render show the same and the hydration matches. On the server it stays null.
+ * TOKEN_OPERATOR is the operator the prerender renders: every field is its own token and every
+ * optional line is present, wrapped in its line tokens. The server fills the tokens at start, so
+ * the build holds no operator fact.
  */
-export function useOperator(): Readonly<Ref<Operator | null>> {
-  const operator = ref<Operator | null>(null)
-  onMounted(() => {
-    operator.value = readOperator()
-  })
-  return readonly(operator)
+export const TOKEN_OPERATOR: Readonly<Operator> = Object.freeze(
+  Object.fromEntries(
+    (Object.keys(TOKEN_KEYS) as (keyof Operator)[]).map((field) => [field, fieldToken(field)]),
+  ) as unknown as Operator,
+)
+
+/** isTokenOperator is true for the operator of the prerender, and for no other. */
+export function isTokenOperator(operator: Operator): boolean {
+  return operator === TOKEN_OPERATOR
+}
+
+/** The key under which the prerender provides TOKEN_OPERATOR to the app. */
+export const OPERATOR_KEY: InjectionKey<Operator> = Symbol('operator')
+
+/**
+ * useOperator is the operator of this deployment, or null when it is not known. The prerender
+ * provides TOKEN_OPERATOR. In the browser the tag is read during the setup, before the first
+ * render, because the server already wrote the same facts into the page text and the hydration
+ * must find the text it renders: a read after the mount would first render the status line.
+ * Without a tag, a placeholder or an invalid tag (a dev render) it is null.
+ */
+export function useOperator(): Operator | null {
+  const provided = inject(OPERATOR_KEY, null)
+  if (provided) return provided
+  return typeof document === 'undefined' ? null : readOperator()
 }
 
 /**

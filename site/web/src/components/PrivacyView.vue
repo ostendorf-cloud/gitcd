@@ -12,8 +12,8 @@ import SiteShell from './SiteShell.vue'
 // does. Every claim about the server is pinned by a test in
 // site/cmd/frontend/legal_test.go, and the clauses of the text by
 // legal/legalTexts.test.ts. The owner reviews the text before the page goes
-// live. The operator comes from the page head, where the server wrote it at start, and is read
-// after the mount.
+// live. The operator is written into the text by the server at start. The browser reads it from
+// the page head, where the server also wrote it, and renders the same text.
 const locale = useLocale()
 const operator = useOperator()
 </script>
