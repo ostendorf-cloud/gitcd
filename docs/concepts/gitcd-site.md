@@ -75,9 +75,11 @@
   `release: published`. The sibling sites rely on it. Nobody checked it here.
 - The Umami website id, the `TRUSTED_PROXIES` ranges, the ingress controller namespace and the
   Gateway name. The owner or the infrastructure repository supplies them.
-- The operator details of the imprint. The imprint repeats the facts the sibling sites publish,
-  and the owner confirms them for this site.
-- The govue version. Both halves pin `v0.12.0`, the newest release the build machine had.
+- Whether the operator reaches the legal pages without JavaScript. The deployment supplies the
+  operator through the `OPERATOR_*` variables and the server injects it into the served pages, so
+  the prerendered pages hold none. Issue 156 adopts govue's server side fill for it.
+- The govue version. The Go module pins `v0.16.0`. The npm package pins `v0.12.0`: govue's web
+  package ships no operator helper, so the two need not match.
 
 ## Related
 
