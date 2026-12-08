@@ -1,5 +1,5 @@
 [tools]
-go = "1.27.4"
+go = "1.27.5"
 task = "3"
 # The site's web package, see docs/adr/0006-gitcd-site-nested-module.md. pnpm is pinned to
 # the patch, not the major: the lockfile in site/web must have been written by the version
