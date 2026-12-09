@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/ostendorf-cloud/govue v0.18.0
-	github.com/yuin/goldmark/v2 v2.1.16
+	github.com/yuin/goldmark/v2 v2.1.17
 )
 
 require (
