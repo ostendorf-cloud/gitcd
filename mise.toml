@@ -34,7 +34,7 @@ kind = "0.33.0"
 kubectl = "1.37.3"
 # Used only to execute the "gitcd shell-init pwsh" snippet in its own
 # test; not needed to build gitcd itself.
-powershell = "7.7.0"
+powershell = "7.7.1"
 
 # helm-unittest is not in the mise registry, so it comes through the generic github backend.
 # helm plugin install <url> is forbidden by the baseline. The postinstall copies the unpacked
