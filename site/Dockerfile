@@ -50,7 +50,7 @@ RUN go run ./cmd/docsgen -root /src -out /out/docs.json
 # pin. Re-resolve with
 # "docker buildx imagetools inspect node:26.13.1-bookworm-slim" if this patch
 # version ever moves. That command reports the index digest below.
-FROM node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS web
+FROM node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS web
 
 WORKDIR /src/site/web
 
