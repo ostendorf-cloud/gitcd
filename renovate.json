@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>ostendorf-cloud/workflows#v0"],
+  "extends": ["github>ostendorf-cloud/skills//renovate/default"],
   "customManagers": [
     {
       "description": "The site Dockerfile's Node stage installs pnpm through corepack at the version of its PNPM_VERSION argument, which Renovate's Dockerfile manager does not read. This manager reads the argument under its renovate comment, so it moves with the mise.toml pin.",

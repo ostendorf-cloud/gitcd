@@ -126,12 +126,13 @@ task run -- clone github.com/acme/widget   # run the CLI from source
   `scripts-lint` and `scripts-test` sit next to them. Changing the required list, and renaming the
   jobs with it, is a task in the infrastructure repository. The `signoff` job of `dco.yaml` and the
   `license` job stay until then.
-- The `license` job in `checks.yaml` calls `ostendorf-cloud/workflows`' `reusable-license.yaml`
-  instead of `task check:license-headers`. The shared workflow pins addlicense itself. `task
-  check:license-headers` stays and runs the same tool, flags and files locally.
-- The `renovate-config` job in `checks.yaml` calls `reusable-renovate-config.yaml` and has no
-  local Task target. The shared workflow runs Renovate through npm and needs the network, so a
-  local copy would add a second pin to keep in step. Only CI validates `renovate.json`.
+- The `license`, `renovate-config` and `signoff` jobs carry the names of the ruleset (`license / License
+  headers`, `renovate-config / Renovate configuration is valid`, `signoff / Every commit carries a DCO
+  sign-off`) although they are plain jobs: the shared reusable workflows they once called are gone.
+  `license` runs `task check:license-headers`, `signoff` in `dco.yaml` runs `task check:commit-signoff`.
+  `renovate-config` has no local Task target. It runs Renovate's validator through npm, pinned in
+  the job, and needs the network for the shared preset. This repository has no workflow that runs Renovate itself, so
+  the old `renovate.yaml`, which called a reusable workflow, is removed.
 - `.goreleaser.yaml` uses the deprecated `brews` key, a formula instead of a cask, so
   `goreleaser check` exits 2. `task check:goreleaser` accepts that exit only when the `brews`
   notice is the sole deprecation. Facts and the revisit trigger: `docs/adr/0003-homebrew-formula-not-cask.md`.

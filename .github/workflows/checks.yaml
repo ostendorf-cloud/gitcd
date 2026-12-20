@@ -124,27 +124,23 @@ jobs:
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
       - run: task check:shell-lint
 
-  # The one header check CI does not run through its Task target: the shared
-  # workflow pins addlicense itself, so the check runs on a known version
-  # even in a checkout whose mise.toml has drifted. "task check:license-headers"
-  # stays for local use and runs the same tool, flags and files.
+  # The job name is what the ruleset `main` requires. It runs the same Task target as local use.
   #
   # Covered: every .go, .sh and .py file, the generated internal/config/gitkeys.go
   # included, since its generator writes the header. Not covered: .claude/
   # (agent worktrees), .git/, bin/ and dist/ (build output) and any
-  # node_modules/ (installed packages). Keep this find in step with the one
-  # in Taskfile.yaml. The site's own .go files are covered.
+  # node_modules/ (installed packages). The find is in Taskfile.yaml. The
+  # site's own .go files are covered.
   license:
-    uses: ostendorf-cloud/workflows/.github/workflows/reusable-license.yaml@v0
-    with:
-      copyright-holder: Simon Ostendorf
-      year: "2026"
-      license-type: apache
-      # A folded scalar: the reusable workflow runs one find per line, so the
-      # lines below join into one command.
-      find-commands: >-
-        find . \( -name "*.go" -o -name "*.sh" -o -name "*.py" \) -not -path "./.git/*" -not -path "./.claude/*"
-        -not -path "./bin/*" -not -path "./dist/*" -not -path "*/node_modules/*"
+    name: license / License headers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - run: task check:license-headers
 
   # addlicense only proves a header exists. This compares the SPDX identifier
   # of every covered file against the license of LICENSE.
@@ -156,10 +152,19 @@ jobs:
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
       - run: task check:license-spdx
 
-  # Validates renovate.json through the shared reusable workflow, which pins
-  # Renovate itself. There is no local Task target, see AGENTS.md.
+  # Validates renovate.json with Renovate's own validator. The job name is what the ruleset
+  # `main` requires. There is no local Task target: the validator comes through npm and needs
+  # the network to read the shared preset.
   renovate-config:
-    uses: ostendorf-cloud/workflows/.github/workflows/reusable-renovate-config.yaml@v0
+    name: renovate-config / Renovate configuration is valid
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - run: npx --yes --package renovate@45.44.5 renovate-config-validator --strict renovate.json
 
   gitleaks:
     runs-on: ubuntu-latest
