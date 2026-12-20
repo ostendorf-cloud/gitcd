@@ -49,7 +49,7 @@ import (
 //
 // Moving the directory asks first, on stderr, reading the answer from
 // stdin: the safe default is to never move anything, so a closed or
-// empty stdin, and an unrecognised answer, both decline. "--yes" skips
+// empty stdin, and an unrecognized answer, both decline. "--yes" skips
 // the prompt for a script that already consents. Only one path is
 // accepted per run; adopting a whole tree is running this in a loop, the
 // same choice issue #4 makes for "migrate".

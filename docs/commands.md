@@ -400,7 +400,7 @@ Exit codes:
 ## profile
 
 Pins, removes or inspects a repository's identity profile, through its three subcommands below.
-Running `gitcd profile` with no subcommand, or an unrecognised one, prints the subcommand usage
+Running `gitcd profile` with no subcommand, or an unrecognized one, prints the subcommand usage
 on stderr and exits `2`.
 
 ### profile set

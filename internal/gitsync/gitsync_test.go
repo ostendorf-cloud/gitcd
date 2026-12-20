@@ -135,7 +135,7 @@ func TestRun_BoundsConcurrency(t *testing.T) {
 // TestRun_OnResultNeverCalledConcurrently guards the "no interleaving"
 // requirement sync's progress reporting depends on: even though fetches
 // run concurrently, onResult itself must only ever run one call at a
-// time. A plain, unsynchronised counter is deliberate here: a concurrent
+// time. A plain, unsynchronized counter is deliberate here: a concurrent
 // call would both race on it, caught by "go test -race", and push it
 // above 1.
 func TestRun_OnResultNeverCalledConcurrently(t *testing.T) {

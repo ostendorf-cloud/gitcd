@@ -222,7 +222,7 @@ type rawRule struct {
 }
 
 // raw mirrors Config with every field optional, decoded with KnownFields so
-// an unrecognised key fails loudly instead of being silently ignored.
+// an unrecognized key fails loudly instead of being silently ignored.
 type raw struct {
 	Root           *string                      `yaml:"root"`
 	Layout         *rawLayout                   `yaml:"layout"`
