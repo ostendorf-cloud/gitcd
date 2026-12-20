@@ -26,7 +26,7 @@ func TestParse_AzureDevOpsProjectWithSpace(t *testing.T) {
 		input string
 	}{
 		{name: "https with the space percent encoded", input: "https://dev.azure.com/acme/My%20Project/_git/widget"},
-		{name: "https with the organisation as user", input: "https://acme@dev.azure.com/acme/My%20Project/_git/widget"},
+		{name: "https with the organization as user", input: "https://acme@dev.azure.com/acme/My%20Project/_git/widget"},
 		{name: "https with a literal space", input: "https://dev.azure.com/acme/My Project/_git/widget"},
 		{name: "ssh with the space percent encoded", input: "git@ssh.dev.azure.com:v3/acme/My%20Project/widget"},
 		{name: "ssh with a literal space", input: "git@ssh.dev.azure.com:v3/acme/My Project/widget"},

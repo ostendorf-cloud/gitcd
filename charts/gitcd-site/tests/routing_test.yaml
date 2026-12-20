@@ -11,8 +11,6 @@ tests:
   - it: renders an Ingress to the http port only, for the host the values name
     template: templates/ingress.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
       ingress:
         enabled: true
         className: nginx
@@ -42,13 +40,11 @@ tests:
                       service:
                         name: RELEASE-NAME-gitcd-site
                         port:
-                          number: 8080
+                          number: 3000
 
   - it: carries the TLS block and annotations of the values
     template: templates/ingress.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
       ingress:
         enabled: true
         annotations:
@@ -76,8 +72,6 @@ tests:
   - it: renders an HTTPRoute to the http port only, attached to the named Gateway
     template: templates/httproute.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
       httpRoute:
         enabled: true
         hostnames:
@@ -116,13 +110,11 @@ tests:
                     value: /
               backendRefs:
                 - name: RELEASE-NAME-gitcd-site
-                  port: 8080
+                  port: 3000
 
   - it: fails when the HTTPRoute is enabled and parentRefs.name is empty
     template: templates/httproute.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
       httpRoute:
         enabled: true
         hostnames:
@@ -143,8 +135,6 @@ tests:
   - it: fails when the HTTPRoute is enabled and parentRefs.namespace is empty
     template: templates/httproute.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
       httpRoute:
         enabled: true
         hostnames:

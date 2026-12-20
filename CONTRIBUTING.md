@@ -26,6 +26,18 @@ task run -- clone --dry-run github.com/acme/widget
   repositories under a temporary directory and need no network.
 - Standard library plus `gopkg.in/yaml.v3`. A new dependency needs a reason in the pull request.
 
+### The site
+
+The landing site is a Nuxt app in `apps/site`, in a pnpm workspace at the root. It is not part of
+the CLI.
+
+```sh
+task install:web   # the packages, from pnpm-lock.yaml
+task dev           # the site with reload on http://127.0.0.1:3000
+```
+
+`apps/site/AGENTS.md` names the settings, the screenshot task and the privacy rule.
+
 ## Checks
 
 ```sh

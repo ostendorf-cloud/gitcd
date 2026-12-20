@@ -1,26 +1,58 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>ostendorf-cloud/skills//renovate/default"],
+  "extends": [
+    "github>ostendorf-cloud/skills//renovate/default"
+  ],
   "customManagers": [
     {
-      "description": "The site Dockerfile's Node stage installs pnpm through corepack at the version of its PNPM_VERSION argument, which Renovate's Dockerfile manager does not read. This manager reads the argument under its renovate comment, so it moves with the mise.toml pin.",
+      "description": "The pnpm that the Node stage of the site image installs through npm, which Renovate's Dockerfile manager does not read. This manager reads the version under its renovate comment, so it moves with the mise.toml pin.",
       "customType": "regex",
-      "managerFilePatterns": ["/^site/Dockerfile$/"],
+      "managerFilePatterns": [
+        "/^build/site/Containerfile$/"
+      ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nARG PNPM_VERSION=(?<currentValue>\\S+)"
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nRUN npm install --global pnpm@(?<currentValue>\\S+)"
       ]
+    },
+    {
+      "description": "The static-server base image of the site image: the default of ARG BASE, with its tag and digest.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^build/site/Containerfile$/"
+      ],
+      "matchStrings": [
+        "ARG BASE=(?<depName>[^:@\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
     {
-      "description": "pnpm is pinned in mise.toml and in the site Dockerfile's PNPM_VERSION. Both move in one pull request, because the image must install the pnpm that wrote site/web/pnpm-lock.yaml.",
-      "matchPackageNames": ["pnpm"],
-      "matchManagers": ["mise", "custom.regex"],
+      "description": "The Dockerfile manager would read the same base image through FROM ${BASE}, so the custom manager above is the only one.",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/ostendorf-cloud/static-server"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "pnpm is pinned in mise.toml and in the Containerfile of the site image. Both move in one pull request, because the image must install the pnpm that wrote pnpm-lock.yaml at the root.",
+      "matchPackageNames": [
+        "pnpm"
+      ],
+      "matchManagers": [
+        "mise",
+        "custom.regex"
+      ],
       "groupName": "pnpm"
     },
     {
       "description": "TypeScript stays below 7 until typescript-eslint and vue-tsc support it: typescript-eslint rejects 7.0 at import and vue-tsc 3.x needs typescript/lib/tsc, which 7 no longer exports. Remove this rule when both release 7 support.",
-      "matchPackageNames": ["typescript"],
+      "matchPackageNames": [
+        "typescript"
+      ],
       "allowedVersions": "<7"
     }
   ]

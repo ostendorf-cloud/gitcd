@@ -1,0 +1,174 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<script setup lang="ts">
+import { ArrowRight, FolderTree, ListChecks, Monitor, Navigation, Scale, ShieldCheck, UserRound } from '@lucide/vue'
+import { cdCommand, cloneCommand, installWays, shells } from '../../shared/content'
+import { buildHead } from '../../shared/seo'
+import { ogHeight, ogPath, ogWidth } from '../../shared/og'
+
+// The page is thin: it sets the head and shows the sections in the order of the landing page rules:
+// hero, features, how it works, self hosting and license, closing call to action.
+const { t, locale } = useI18n()
+const settings = useSiteSettings()
+const links = useSiteLinks()
+const base = useRuntimeConfig().app.baseURL
+
+useHead(() =>
+  buildHead({
+    settings,
+    locale: locale.value,
+    title: t('meta.title'),
+    description: t('meta.description'),
+    image: {
+      // The site address holds the base path already.
+      url: `${settings.siteUrl}${ogPath(locale.value)}`,
+      width: ogWidth,
+      height: ogHeight,
+      alt: t('meta.imageAlt'),
+    },
+  }),
+)
+
+const installVariants = computed(() =>
+  installWays.map((way) => ({ ...way, label: t(`install.${way.id}`), note: t(`install.${way.id}Note`) })),
+)
+const shellVariants = computed(() =>
+  shells.map((shell) => ({ ...shell, label: shell.id, note: t('steps.shellNote', { file: shell.file }) })),
+)
+
+const features = [
+  { key: 'layout', icon: FolderTree },
+  { key: 'jump', icon: Navigation },
+  { key: 'profiles', icon: UserRound },
+  { key: 'overview', icon: ListChecks },
+  { key: 'systems', icon: Monitor },
+] as const
+const steps = ['install', 'shell', 'clone', 'jump'] as const
+</script>
+
+<template>
+  <div>
+    <section class="relative isolate overflow-hidden border-b" aria-labelledby="hero-title">
+      <div class="hero-backdrop" aria-hidden="true" />
+      <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
+        <div>
+          <h1 id="hero-title" class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+            {{ t('hero.title') }}
+          </h1>
+          <p class="mt-5 max-w-xl text-lg text-muted-foreground">{{ t('hero.lead') }}</p>
+          <div class="mt-8 max-w-xl">
+            <CommandSwitch :variants="installVariants" :label="t('install.label')" />
+            <p v-if="links.docs" :data-ss-any="links.docs" class="mt-2 text-sm text-muted-foreground">
+              <i18n-t keypath="install.archives" tag="span">
+                <template #link>
+                  <a
+                    :href="`${links.docs}/install.md`"
+                    class="font-medium text-primary underline underline-offset-4"
+                    >{{ t('install.archivesLink') }}</a
+                  >
+                </template>
+              </i18n-t>
+            </p>
+          </div>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <UiButton v-if="links.docs" as-child size="lg">
+              <a :href="links.docs">{{ t('hero.docs') }}<ArrowRight aria-hidden="true" /></a>
+            </UiButton>
+            <UiButton v-if="links.repository" as-child size="lg" variant="outline">
+              <a :href="links.repository"><GithubMark />{{ t('hero.repository') }}</a>
+            </UiButton>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <!-- The size is fixed, so the page does not move when the picture arrives. -->
+          <img
+            :src="`${base}img/screenshot.png`"
+            :alt="t('hero.screenshotAlt')"
+            width="1280"
+            height="720"
+            class="h-auto w-full rounded-xl border shadow-xl"
+            fetchpriority="high"
+          />
+        </div>
+      </div>
+    </section>
+
+    <section class="border-b" aria-labelledby="features-title">
+      <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+        <h2 id="features-title" class="text-3xl font-semibold tracking-tight">{{ t('features.title') }}</h2>
+        <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <li v-for="feature in features" :key="feature.key">
+            <UiCard class="h-full">
+              <UiCardHeader>
+                <component :is="feature.icon" class="mb-2 size-6 text-primary" aria-hidden="true" />
+                <UiCardTitle class="text-lg">{{ t(`features.${feature.key}.title`) }}</UiCardTitle>
+                <UiCardDescription class="text-base">{{ t(`features.${feature.key}.text`) }}</UiCardDescription>
+              </UiCardHeader>
+            </UiCard>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="border-b" aria-labelledby="steps-title">
+      <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+        <h2 id="steps-title" class="text-3xl font-semibold tracking-tight">{{ t('steps.title') }}</h2>
+        <ol class="mt-10 grid gap-8 lg:grid-cols-2">
+          <li v-for="(step, index) in steps" :key="step" class="flex gap-4">
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+              aria-hidden="true"
+              >{{ index + 1 }}</span
+            >
+            <div class="min-w-0 flex-1">
+              <h3 class="text-lg font-semibold">{{ t(`steps.${step}.title`) }}</h3>
+              <p class="mt-1 text-muted-foreground">{{ t(`steps.${step}.text`) }}</p>
+              <div v-if="step === 'shell'" class="mt-3">
+                <CommandSwitch :variants="shellVariants" :label="t('steps.shellLabel')" />
+              </div>
+              <pre
+                v-else-if="step === 'clone'"
+                class="terminal mt-3 overflow-x-auto rounded-lg px-4 py-3 text-sm"
+                tabindex="0"
+              ><code>{{ cloneCommand }}</code></pre>
+              <pre
+                v-else-if="step === 'jump'"
+                class="terminal mt-3 overflow-x-auto rounded-lg px-4 py-3 text-sm"
+                tabindex="0"
+              ><code>{{ cdCommand }}</code></pre>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="border-b" aria-labelledby="license-title">
+      <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+        <h2 id="license-title" class="text-3xl font-semibold tracking-tight">{{ t('license.title') }}</h2>
+        <div class="mt-8 grid gap-6 md:grid-cols-2">
+          <div class="flex gap-3">
+            <Scale class="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
+            <p>{{ t('license.text') }}</p>
+          </div>
+          <div class="flex gap-3">
+            <ShieldCheck class="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
+            <p>{{ t('license.security') }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="cta-title">
+      <div class="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 sm:py-20">
+        <h2 id="cta-title" class="text-3xl font-semibold tracking-tight">{{ t('cta.title') }}</h2>
+        <div class="mx-auto mt-8 max-w-xl text-left">
+          <CommandSwitch :variants="installVariants" :label="t('install.label')" />
+        </div>
+        <div v-if="links.docs" class="mt-8 flex justify-center">
+          <UiButton as-child size="lg">
+            <a :href="links.docs">{{ t('hero.docs') }}<ArrowRight aria-hidden="true" /></a>
+          </UiButton>
+        </div>
+      </div>
+    </section>
+  </div>
+</template>

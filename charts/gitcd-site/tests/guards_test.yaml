@@ -1,20 +1,14 @@
-suite: render time guards
-# Every guard lives in templates/deployment.yaml, which always renders. helm lint
-# cannot see a fail, so each one has a case here that asserts its message.
+suite: Render time guards
 templates:
   - templates/deployment.yaml
-values:
-  - values/operator.yaml
 tests:
-  - it: renders with the defaults, which name no route and no Umami
+  - it: renders with the defaults, which name no route
     asserts:
-      - isKind:
-          of: Deployment
+      - hasDocuments:
+          count: 1
 
-  - it: fails when ingress and httpRoute are both enabled
+  - it: fails when the Ingress and the HTTPRoute are both enabled
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
       ingress:
         enabled: true
         hosts:
@@ -31,272 +25,41 @@ tests:
           from:
             - namespaceSelector:
                 matchLabels:
-                  kubernetes.io/metadata.name: ingress-nginx
+                  name: ingress-nginx
     asserts:
       - failedTemplate:
-          errorMessage: >-
-            ingress.enabled and httpRoute.enabled cannot both be true: pick one external
-            route and turn the other off.
+          errorPattern: ingress.enabled and httpRoute.enabled cannot both be true
 
-  - it: fails when the Ingress names no host
-    set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
-      ingress:
-        enabled: true
-      networkPolicy:
-        ingressController:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: ingress-nginx
-    asserts:
-      - failedTemplate:
-          errorMessage: >-
-            ingress.hosts needs at least one host when ingress.enabled is true: the chart
-            names no host of its own.
-
-  - it: fails when the HTTPRoute names no hostname
-    set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
-      httpRoute:
-        enabled: true
-        parentRefs:
-          name: shared-gateway
-          namespace: gateway-system
-      networkPolicy:
-        ingressController:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: ingress-nginx
-    asserts:
-      - failedTemplate:
-          errorPattern: httpRoute.hostnames needs at least one hostname when httpRoute.enabled is true
-
-  - it: fails when the Ingress is enabled without config.trustedProxyCidrs
+  - it: fails when the Ingress is enabled without a host
     set:
       ingress:
         enabled: true
-        hosts:
-          - host: gitcd.example.org
       networkPolicy:
         ingressController:
           from:
             - namespaceSelector:
                 matchLabels:
-                  kubernetes.io/metadata.name: ingress-nginx
+                  name: ingress-nginx
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+          errorPattern: ingress.hosts needs at least one host
 
-  - it: fails when the HTTPRoute is enabled without config.trustedProxyCidrs
+  - it: fails when the HTTPRoute is enabled without a hostname
     set:
       httpRoute:
         enabled: true
-        hostnames:
-          - gitcd.example.org
-        parentRefs:
-          name: shared-gateway
-          namespace: gateway-system
       networkPolicy:
         ingressController:
           from:
             - namespaceSelector:
                 matchLabels:
-                  kubernetes.io/metadata.name: gateway-system
+                  name: ingress-nginx
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+          errorPattern: httpRoute.hostnames needs at least one hostname
 
-  - it: fails when the Ingress is enabled and config.trustedProxyCidrs is an empty string
+  - it: fails when a route is enabled with the NetworkPolicy and no ingress source
     set:
-      config:
-        trustedProxyCidrs: ""
-      ingress:
-        enabled: true
-        hosts:
-          - host: gitcd.example.org
-      networkPolicy:
-        ingressController:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: ingress-nginx
-    asserts:
-      - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
-
-  # A value with no entry counts as empty: the site trims every entry and drops an empty one,
-  # so it trusts no proxy.
-  - it: fails when the Ingress is enabled and config.trustedProxyCidrs is only spaces
-    set:
-      config:
-        trustedProxyCidrs: "   "
-      ingress:
-        enabled: true
-        hosts:
-          - host: gitcd.example.org
-      networkPolicy:
-        ingressController:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: ingress-nginx
-    asserts:
-      - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
-
-  - it: fails when the Ingress is enabled and config.trustedProxyCidrs is a single comma
-    set:
-      config:
-        trustedProxyCidrs: ","
-      ingress:
-        enabled: true
-        hosts:
-          - host: gitcd.example.org
-      networkPolicy:
-        ingressController:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: ingress-nginx
-    asserts:
-      - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
-
-  - it: fails when the Ingress is enabled and config.trustedProxyCidrs is a comma between spaces
-    set:
-      config:
-        trustedProxyCidrs: " , "
-      ingress:
-        enabled: true
-        hosts:
-          - host: gitcd.example.org
-      networkPolicy:
-        ingressController:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: ingress-nginx
-    asserts:
-      - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
-
-  - it: fails when the HTTPRoute is enabled and config.trustedProxyCidrs is two commas
-    set:
-      config:
-        trustedProxyCidrs: ",,"
-      httpRoute:
-        enabled: true
-        hostnames:
-          - gitcd.example.org
-        parentRefs:
-          name: shared-gateway
-          namespace: gateway-system
-      networkPolicy:
-        ingressController:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: gateway-system
-    asserts:
-      - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
-
-  - it: fails when the HTTPRoute is enabled and config.trustedProxyCidrs is a tab and a newline
-    set:
-      config:
-        trustedProxyCidrs: "\t\n"
-      httpRoute:
-        enabled: true
-        hostnames:
-          - gitcd.example.org
-        parentRefs:
-          name: shared-gateway
-          namespace: gateway-system
-      networkPolicy:
-        ingressController:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: gateway-system
-    asserts:
-      - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
-
-  # The trusted proxy guard does not depend on the NetworkPolicy: only the source guard does.
-  - it: fails on a value with no entry behind a route while networkPolicy.enabled is false
-    set:
-      config:
-        trustedProxyCidrs: " , "
-      ingress:
-        enabled: true
-        hosts:
-          - host: gitcd.example.org
-      networkPolicy:
-        enabled: false
-    asserts:
-      - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
-
-  - it: names the effect of an empty config.trustedProxyCidrs behind a route
-    set:
-      ingress:
-        enabled: true
-        hosts:
-          - host: gitcd.example.org
-      networkPolicy:
-        ingressController:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: ingress-nginx
-    asserts:
-      - failedTemplate:
-          errorPattern: every visitor then shares one bucket in each limiter
-
-  - it: renders behind the Ingress when an entry sits between commas and spaces
-    set:
-      config:
-        trustedProxyCidrs: " , 10.0.0.0/8 ,"
-      ingress:
-        enabled: true
-        hosts:
-          - host: gitcd.example.org
-      networkPolicy:
-        ingressController:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: ingress-nginx
-    asserts:
-      - isKind:
-          of: Deployment
-
-  - it: fails when the Umami URL is set without a website id
-    set:
-      config:
-        umami:
-          url: https://umami.example.org
-    asserts:
-      - failedTemplate:
-          errorPattern: config.umami.websiteId must be set when config.umami.url is set
-
-  - it: fails when the Umami website id is set without a URL
-    set:
-      config:
-        umami:
-          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-    asserts:
-      - failedTemplate:
-          errorPattern: config.umami.url must be set when config.umami.websiteId is set
-
-  - it: fails when the NetworkPolicy is on, a route is on and no ingress controller is named
-    set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
       ingress:
         enabled: true
         hosts:
@@ -305,40 +68,30 @@ tests:
       - failedTemplate:
           errorPattern: networkPolicy.ingressController.from needs at least one peer
 
-  - it: fails when networkPolicy.enabled is null, since a missing key counts as on
+  - it: renders a route with the NetworkPolicy off and no ingress source
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
-      ingress:
-        enabled: true
-        hosts:
-          - host: gitcd.example.org
-      networkPolicy:
-        enabled: null
-    asserts:
-      - failedTemplate:
-          errorPattern: networkPolicy.ingressController.from needs at least one peer
-
-  - it: renders a route without an ingress controller once the NetworkPolicy is off
-    set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
-      ingress:
-        enabled: true
-        hosts:
-          - host: gitcd.example.org
       networkPolicy:
         enabled: false
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
     asserts:
-      - isKind:
-          of: Deployment
+      - hasDocuments:
+          count: 1
 
-  - it: renders Umami with no destination named, since an empty list opens the port only
+  - it: renders a route with an ingress source
     set:
-      config:
-        umami:
-          url: https://umami.example.org
-          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+      ingress:
+        enabled: true
+        hosts:
+          - host: gitcd.example.org
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  name: ingress-nginx
     asserts:
-      - isKind:
-          of: Deployment
+      - hasDocuments:
+          count: 1

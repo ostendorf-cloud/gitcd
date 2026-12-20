@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: Apache-2.0
+# The base image is static-server, pinned by tag and digest. The digest is the one of the
+# multi-platform index. A check or a release build can pass another base with --build-arg BASE.
+ARG BASE=ghcr.io/ostendorf-cloud/static-server:0.2.0@sha256:69f3a0e6c6db4a06445c52e0c62b2e328491bbfd7e4af2a6fedc4cf519808a26
+
+# The Node and pnpm versions match mise.toml.
+# The site does not depend on the architecture, so this stage runs on the build platform only.
+# Run per target platform, the arm64 build ran under QEMU and the prerender timed out. Only the
+# final stage is built per platform.
+# hadolint ignore=DL3029
+FROM --platform=$BUILDPLATFORM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS site
+
+# renovate: datasource=npm depName=pnpm
+RUN npm install --global pnpm@12.30.1
+
+WORKDIR /src
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/site/package.json apps/site/package.json
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --filter @gitcd/site...
+
+COPY apps/site ./apps/site
+# The site is built once. Every address and the base path are placeholders, which static-server
+# writes into the files when the container starts (STATIC_SERVER_PUBLIC_URL and the variables of
+# build/site/static-server.yaml). The file build/site/build.env holds them, and the task
+# build:site reads the same file.
+COPY build/site/build.env /tmp/build.env
+# The result is in apps/site/.output/public.
+# A module that logs an error line fails the build, as the exit code does not show it.
+RUN set -a; . /tmp/build.env; set +a; \
+    pnpm --filter @gitcd/site exec nuxt generate > /tmp/generate.log 2>&1; status=$?; \
+    cat /tmp/generate.log; \
+    test "$status" -eq 0 && ! grep -Eq '^(\[[^]]+\])?[[:space:]]*ERROR' /tmp/generate.log
+
+FROM ${BASE}
+
+ARG VERSION=dev
+ARG REVISION=unknown
+
+LABEL org.opencontainers.image.title="gitcd site" \
+      org.opencontainers.image.description="The site gitcd.ostendorf.cloud, served by static-server" \
+      org.opencontainers.image.source="https://github.com/ostendorf-cloud/gitcd" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}"
+
+COPY --from=site /src/apps/site/.output/public /public
+COPY build/site/static-server.yaml /static-server.yaml
+
+# Set STATIC_SERVER_PUBLIC_URL when you start the container. A link whose variable is empty is
+# removed from the page. The source link has the public repository as its default: set
+# STATIC_SERVER_VAR_REPOSITORY_URL to an empty value to remove it. The documentation link points to
+# the docs folder of the repository until the docs host exists. The imprint and the privacy policy
+# have no default: no address, no link.
+ENV STATIC_SERVER_VAR_REPOSITORY_URL=https://github.com/ostendorf-cloud/gitcd
+ENV STATIC_SERVER_VAR_DOCS_URL=https://github.com/ostendorf-cloud/gitcd/tree/main/docs
+
+# Fail the build when the manifest or a file is wrong, or when the site ships a source map.
+RUN ["/static-server", "check", "--deny-source-maps"]

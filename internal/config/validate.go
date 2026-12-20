@@ -84,7 +84,7 @@ var unsafeNameSuffixes = []string{
 }
 
 // unsafeExactNames are final names that denote a command git runs, in
-// whatever section they appear, but are not composed of a recognisable
+// whatever section they appear, but are not composed of a recognizable
 // ending.
 //
 // "helper" is here rather than the whole "credential" section: it is the
@@ -797,7 +797,7 @@ func ValidateRule(r Rule) error {
 		}
 		if r.Host == azureDevOpsHost && strings.Contains(r.Owner, "/") {
 			return fmt.Errorf(
-				"%w: %w: rule owner %q for host %q holds a \"/\": the owner is the organisation, "+
+				"%w: %w: rule owner %q for host %q holds a \"/\": the owner is the organization, "+
 					"write the project as project: %q",
 				ErrInvalidProfile, ErrOwnerHoldsProject, r.Owner, r.Host, r.Owner[strings.Index(r.Owner, "/")+1:],
 			)
@@ -1048,7 +1048,7 @@ func (c Config) validateProfiles() error {
 }
 
 // validateRuleProject validates the project of rule r, which is not empty.
-// A project needs an owner, since it is a part of the organisation, and a
+// A project needs an owner, since it is a part of the organization, and a
 // host whose remotes carry one: only dev.azure.com does, and on any other
 // host the rule would silently never match, the failure mode a rule field
 // is validated against.

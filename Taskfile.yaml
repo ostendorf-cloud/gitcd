@@ -85,9 +85,9 @@ tasks:
     cmds:
       # goreleaser check exits 2 for a valid file that uses a deprecated
       # property, and 1 for an invalid one. The brews deprecation is a
-      # decision (docs/adr/0003-homebrew-formula-not-cask.md), so exit 2 passes
+      # decision (decisions/0003-homebrew-formula-not-cask.md), so exit 2 passes
       # only for exactly this output, see scripts/check-goreleaser-output.sh.
-      # NO_COLOR is a second measure: that script strips colours itself.
+      # NO_COLOR is a second measure: that script strips colors itself.
       - |
         status=0
         out="$(NO_COLOR=1 goreleaser check 2>&1)" || status=$?
@@ -101,12 +101,12 @@ tasks:
   check:dockerfile-lint:
     desc: Dockerfile lint
     cmds:
-      - hadolint site/Dockerfile
+      - hadolint build/site/Containerfile
 
-  # The combinations below are the documented ways to install the chart. The default render
-  # has no route and no Umami. Every route needs trustedProxyCidrs, and with the default
-  # NetworkPolicy also the ingress controller's namespace. These are placeholder values for
-  # the lint and schema runs only, not defaults of the chart.
+  # The combinations below are the documented ways to install the chart. The default render has no
+  # route. A route needs a host and, with the default NetworkPolicy, the namespace of the ingress
+  # controller. These are placeholder values for the lint and schema runs only, not defaults of
+  # the chart.
   # The chart depends on the ostendorf-netpol library chart in an OCI registry, and Helm wants
   # the dependency unpacked into charts/gitcd-site/charts/ before it lints, renders, tests,
   # installs or packages the chart. It reads ghcr.io, so this needs a network.
@@ -121,21 +121,17 @@ tasks:
     desc: Helm chart lint
     deps: [helm:deps]
     vars:
-      # The render fails without the five operator fields. Invented values, as strings so the
-      # postal code stays one.
-      OPERATOR_SET: >-
-        operator.name=Example,operator.street=Example-Street-1,operator.postalCode=12345,operator.city=Example-City,operator.email=contact@example.org
+      LINKS_SET: >-
+        publicUrl=https://gitcd.example.org,imprintUrl=https://legal.example.org/imprint,privacyUrl=https://legal.example.org/privacy
       INGRESS_SET: >-
-        config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=ingress-nginx
+        ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=ingress-nginx
       HTTPROUTE_SET: >-
-        config.trustedProxyCidrs=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=gitcd.example.org,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=gateway-system
-      UMAMI_SET: >-
-        config.umami.url=https://umami.example.org,config.umami.websiteId=3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77,networkPolicy.umami.to[0].ipBlock.cidr=203.0.113.10/32
+        httpRoute.enabled=true,httpRoute.hostnames[0]=gitcd.example.org,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=gateway-system
     cmds:
-      - helm lint charts/gitcd-site --set-string {{.OPERATOR_SET}}
-      - helm lint charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.INGRESS_SET}}
-      - helm lint charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.HTTPROUTE_SET}}
-      - helm lint charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.INGRESS_SET}},{{.UMAMI_SET}}
+      - helm lint charts/gitcd-site
+      - helm lint charts/gitcd-site --set {{.LINKS_SET}}
+      - helm lint charts/gitcd-site --set {{.INGRESS_SET}}
+      - helm lint charts/gitcd-site --set {{.HTTPROUTE_SET}}
 
   # kubeconform's default schema location carries no Gateway API schemas. A second
   # -schema-location, after the default one, adds the community CRDs-catalog
@@ -145,31 +141,29 @@ tasks:
     desc: Schema validation of the rendered Helm chart
     deps: [helm:deps]
     vars:
-      OPERATOR_SET: >-
-        operator.name=Example,operator.street=Example-Street-1,operator.postalCode=12345,operator.city=Example-City,operator.email=contact@example.org
+      LINKS_SET: >-
+        publicUrl=https://gitcd.example.org,imprintUrl=https://legal.example.org/imprint,privacyUrl=https://legal.example.org/privacy
       INGRESS_SET: >-
-        config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=ingress-nginx
+        ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=ingress-nginx
       HTTPROUTE_SET: >-
-        config.trustedProxyCidrs=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=gitcd.example.org,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=gateway-system
-      UMAMI_SET: >-
-        config.umami.url=https://umami.example.org,config.umami.websiteId=3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77,networkPolicy.umami.to[0].ipBlock.cidr=203.0.113.10/32
+        httpRoute.enabled=true,httpRoute.hostnames[0]=gitcd.example.org,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=gateway-system
       GATEWAY_API_SCHEMA_1: 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{"{{"}}.Group{{"}}"}}'
       GATEWAY_API_SCHEMA_2: '/{{"{{"}}.ResourceKind{{"}}"}}_{{"{{"}}.ResourceAPIVersion{{"}}"}}.json'
     cmds:
       - >-
-        helm template charts/gitcd-site --set-string {{.OPERATOR_SET}}
+        helm template charts/gitcd-site
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
-        helm template charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.INGRESS_SET}}
+        helm template charts/gitcd-site --set {{.LINKS_SET}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
-        helm template charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.HTTPROUTE_SET}}
+        helm template charts/gitcd-site --set {{.INGRESS_SET}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
-        helm template charts/gitcd-site --set-string {{.OPERATOR_SET}} --set {{.INGRESS_SET}},{{.UMAMI_SET}}
+        helm template charts/gitcd-site --set {{.HTTPROUTE_SET}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
 
@@ -284,117 +278,106 @@ tasks:
       - task: check:formula
       - scripts/audit-formula.sh dist/homebrew/Formula/gitcd.rb
 
-  # The site at gitcd.ostendorf.cloud, a nested Go module in site/ with a Vue
-  # package in site/web, see docs/adr/0006-gitcd-site-nested-module.md. The
-  # root targets above skip it, since ./... stops at a nested go.mod, so the
-  # site has its own targets, one per check. They run from site/ and golangci-lint
-  # finds the root .golangci.yaml from there.
+  # The site at gitcd.ostendorf.cloud: a prerendered Nuxt app in apps/site on the static-server
+  # base image, see decisions/0008-landing-site-on-static-server.md. The checks below run through
+  # the pnpm workspace at the root. The build of the site reads the placeholders of its image from
+  # build/site/build.env, so a check builds what the image holds.
 
-  site:docs:
-    desc: Render README.md and docs/ to the JSON file the site's pages import
+  install:web:
+    desc: Install the packages of the web workspace from the lockfile
     run: once
-    dir: site
-    cmds:
-      - go run ./cmd/docsgen -root .. -out web/src/generated/docs.json
-
-  site:web:install:
-    desc: Install the site's web dependencies from the lockfile
-    run: once
-    dir: site/web
     cmds:
       - pnpm install --frozen-lockfile
 
-  check:site-web-lint:
-    desc: ESLint over the site's web package
-    dir: site/web
-    deps: [site:web:install]
-    cmds:
-      - pnpm run lint
-
-  check:site-web-format:
-    desc: Prettier check over the site's web package
-    dir: site/web
-    deps: [site:web:install]
-    cmds:
-      - pnpm run format:check
-
-  check:site-web-types:
-    desc: Type check the site's web package
-    dir: site/web
-    deps: [site:docs, site:web:install]
-    cmds:
-      - pnpm run typecheck
-
-  check:site-web-test:
-    desc: Unit tests of the site's web package, including the theme contrast
-    dir: site/web
-    deps: [site:docs, site:web:install]
-    cmds:
-      - pnpm run test
-
-  site:web:build:
-    desc: Build the site's web package into site/cmd/frontend/dist
+  install:web-browsers:
+    desc: Install the browser of the end to end tests, with its system packages in CI
     run: once
-    dir: site/web
-    deps: [site:docs, site:web:install]
+    deps: [install:web]
     cmds:
-      - pnpm run build
+      - pnpm --filter @gitcd/site exec playwright install {{if .CI}}--with-deps {{end}}chromium
 
-  site:web:prerender:
-    desc: Write every page, the sitemap and the 404 pages into the build, then check the legal pages
+  prepare:site:
+    desc: Generate the types and the ESLint config of the site
     run: once
-    dir: site/web
+    deps: [install:web]
     cmds:
-      - task: site:web:build
-      - pnpm run prerender
+      - pnpm --filter @gitcd/site exec nuxt prepare
 
-  check:site-go-fmt:
-    desc: Go format check of the site module through golangci-lint
-    dir: site
+  build:site:
+    desc: Build the site as static files in apps/site/.output/public, with the placeholders of its image
+    run: once
+    deps: [install:web]
     cmds:
-      - golangci-lint fmt --diff
+      - python scripts/site_build.py build site
 
-  check:site-go-vet:
-    desc: Go vet of the site module
-    dir: site
+  dev:
+    desc: Start the site with reload on 127.0.0.1
+    deps: [install:web]
+    vars:
+      SITE_PORT: '{{.SITE_PORT | default "3000"}}'
     cmds:
-      - go vet ./...
+      - pnpm --filter @gitcd/site exec nuxt dev --host 127.0.0.1 --port {{.SITE_PORT}}
 
-  check:site-go-lint:
-    desc: Go lint of the site module
-    dir: site
+  check:site-lint:
+    desc: ESLint of the site
+    deps: [prepare:site]
     cmds:
-      - golangci-lint run --allow-parallel-runners
+      - pnpm --filter @gitcd/site exec eslint .
 
-  check:site-go-test:
-    desc: Go tests of the site module, against the real prerendered build
-    dir: site
+  check:site-typecheck:
+    desc: Type check of the site
+    deps: [prepare:site]
     cmds:
-      - task: site:web:prerender
-      - go test -race -count=1 ./...
+      - pnpm --filter @gitcd/site exec vue-tsc --noEmit
 
-  site:build:
-    desc: Build the site server into bin/
-    dir: site
+  check:site-test:
+    desc: Vitest tests of the settings, the head and the content of the site
+    deps: [install:web]
     cmds:
-      - task: site:web:prerender
-      - go build -o ../bin/gitcd-site ./cmd/frontend
+      - pnpm --filter @gitcd/site exec vitest run
+
+  check:site-i18n:
+    desc: Both languages of the site have the same keys, no key is unused and no template holds fixed text
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @gitcd/site exec node scripts/check-i18n.ts
 
   check:site-build:
-    desc: The site server builds
+    desc: The site builds as a static site with the placeholders of its image, and the build holds the files a host needs
+    deps: [build:site]
     cmds:
-      - task: site:build
+      - python scripts/site_build.py verify site
 
-  # The build context is the repository root: the image renders README.md and docs/ itself.
-  # Both image targets need a container engine, so they stay outside "check", see AGENTS.md.
-  site:image:build:
+  check:site-e2e:
+    desc: Browser tests of the site against the build, both languages and themes, with an accessibility scan and no foreign request
+    deps: [build:site, install:web-browsers]
+    cmds:
+      - pnpm --filter @gitcd/site exec playwright test
+
+  site:og-images:
+    desc: Draw the pictures for link previews (1200 by 630 pixels, one for each language) into apps/site/public/og
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @gitcd/site exec node scripts/og-image.ts
+
+  # Not a check: it makes a file. It builds the CLI, runs it against local repositories in a
+  # temporary home and draws its real output into apps/site/public/img/screenshot.png.
+  site:screenshot:
+    desc: Make the picture of the hero from a run of the CLI, into apps/site/public/img/screenshot.png
+    deps: [install:web-browsers]
+    cmds:
+      - pnpm --filter @gitcd/site exec node scripts/screenshot.ts
+
+  # The build context is the repository root. Both image targets need a container engine, so they
+  # stay outside "check", see AGENTS.md.
+  image:site:
     desc: Build the site image for the local platform as gitcd-site:local
     cmds:
-      - docker build --file site/Dockerfile --tag gitcd-site:local .
+      - docker build --file build/site/Containerfile --tag gitcd-site:local .
 
   check:site-image-smoke:
     desc: Build the site image, start it and assert it serves the site
-    deps: [site:image:build]
+    deps: [image:site]
     cmds:
       - scripts/smoke-test-image.sh gitcd-site:local
 
@@ -402,7 +385,7 @@ tasks:
   # targets above. The cluster is deleted on every exit, see scripts/test-chart-install.sh.
   check:chart-install:
     desc: Install the chart into a kind cluster with the local site image and probe the pod
-    deps: [site:image:build]
+    deps: [image:site]
     cmds:
       - scripts/test-chart-install.sh gitcd-site:local
 
@@ -443,6 +426,21 @@ tasks:
     cmds:
       - python -m unittest discover -s tests -p "test_*.py"
 
+  check:spelling:
+    desc: >-
+      English text uses American spelling. A line with spelling-ok and a reason is exempt, the paths in
+      scripts/check_spelling.py are not read
+    cmds:
+      - python scripts/check_spelling.py
+
+  check:wording:
+    desc: >-
+      Markdown and locale files have none of the patterns of generated prose that a script finds, in
+      English and German. A line with wording-ok and a reason is exempt, the paths in
+      scripts/check_wording.py are not read
+    cmds:
+      - python scripts/check_wording.py
+
   # Every check runs as a dependency, so they run in parallel. CI-only checks stay out because
   # they need Homebrew or a container engine: check:formula-audit, check:site-image-smoke and
   # check:chart-install. See AGENTS.md.
@@ -474,33 +472,17 @@ tasks:
       - check:shell-lint
       - check:shell-test
       - check:site-build
-      - check:site-go-fmt
-      - check:site-go-lint
-      - check:site-go-test
-      - check:site-go-vet
-      - check:site-web-format
-      - check:site-web-lint
-      - check:site-web-test
-      - check:site-web-types
+      - check:site-e2e
+      - check:site-i18n
+      - check:site-lint
+      - check:site-test
+      - check:site-typecheck
+      - check:spelling
       - check:winget
+      - check:wording
       - check:yaml-lint
 
   fmt:
     desc: Format Go code
     cmds:
       - golangci-lint fmt
-      - task: site:fmt
-
-  site:fmt:
-    desc: Format the site's Go and web code
-    dir: site
-    cmds:
-      - golangci-lint fmt
-      - task: site:web:fmt
-
-  site:web:fmt:
-    desc: Format the site's web package with Prettier
-    dir: site/web
-    deps: [site:web:install]
-    cmds:
-      - pnpm exec prettier --write .

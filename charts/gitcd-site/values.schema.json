@@ -2,25 +2,24 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "gitcd-site",
   "type": "object",
-  "required": ["image", "service"],
+  "required": [
+    "image",
+    "service"
+  ],
   "definitions": {
-    "operatorValue": {
-      "type": "string",
-      "description": "One fact of the operator. Empty is unset. A value has at most 300 characters, no control character and no white space at either end, the rules govue's operator.Load applies.",
-      "maxLength": 300,
-      "pattern": "^([^\\p{Cc}\\p{Z}]([^\\p{Cc}]*[^\\p{Cc}\\p{Z}])?)?$"
-    },
-    "port":{ "type": "integer", "minimum": 1, "maximum": 65535 },
-    "target": {
-      "type": "object",
-      "description": "One target the chart opens a port to. An empty to opens the port to any destination.",
-      "properties": { "to": { "$ref": "#/definitions/peers" } },
-      "additionalProperties": false
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
     },
     "source": {
       "type": "object",
       "description": "One ingress source of this chart. An empty from renders no rule for its port, except the scraper, where it fails the render.",
-      "properties": { "from": { "$ref": "#/definitions/peers" } },
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/peers"
+        }
+      },
       "additionalProperties": false
     },
     "peers": {
@@ -30,124 +29,220 @@
         "type": "object",
         "minProperties": 1,
         "properties": {
-          "podSelector": { "type": "object" },
-          "namespaceSelector": { "type": "object" },
+          "podSelector": {
+            "type": "object"
+          },
+          "namespaceSelector": {
+            "type": "object"
+          },
           "ipBlock": {
             "type": "object",
-            "required": ["cidr"],
+            "required": [
+              "cidr"
+            ],
             "properties": {
-              "cidr": { "type": "string", "minLength": 1 },
-              "except": { "type": "array", "items": { "type": "string" } }
+              "cidr": {
+                "type": "string",
+                "minLength": 1
+              },
+              "except": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             },
             "additionalProperties": false
           }
         },
         "additionalProperties": false
       }
+    },
+    "url": {
+      "type": "string",
+      "description": "An address with http or https, or empty. Empty removes the link of the page.",
+      "pattern": "^(https?://[^\\s?#]+)?$"
     }
   },
   "properties": {
-    "operator": {
-      "type": "object",
-      "description": "The operator named in the imprint and the privacy statement (OPERATOR_*). name, street, postalCode, city and email are required; enforced by a template required call. Formerly config.operator, a template fail guard names the rename.",
-      "additionalProperties": false,
-      "properties": {
-        "name": { "$ref": "#/definitions/operatorValue" },
-        "street": { "$ref": "#/definitions/operatorValue" },
-        "postalCode": { "$ref": "#/definitions/operatorValue" },
-        "city": { "$ref": "#/definitions/operatorValue" },
-        "email": { "$ref": "#/definitions/operatorValue" },
-        "country": { "$ref": "#/definitions/operatorValue" },
-        "phone": { "$ref": "#/definitions/operatorValue" },
-        "representative": { "$ref": "#/definitions/operatorValue" },
-        "register": { "$ref": "#/definitions/operatorValue" },
-        "vatId": { "$ref": "#/definitions/operatorValue" },
-        "contentResponsible": { "$ref": "#/definitions/operatorValue" },
-        "dataProtection": { "$ref": "#/definitions/operatorValue" }
-      }
+    "publicUrl": {
+      "$ref": "#/definitions/url",
+      "description": "The public address of the site with its path, without a trailing slash (STATIC_SERVER_PUBLIC_URL). Empty keeps the default of the image."
     },
-    "replicaCount": { "type": "integer", "minimum": 0 },
+    "repositoryUrl": {
+      "$ref": "#/definitions/url",
+      "description": "The source repository (STATIC_SERVER_VAR_REPOSITORY_URL). Empty removes its links."
+    },
+    "docsUrl": {
+      "$ref": "#/definitions/url",
+      "description": "The documentation (STATIC_SERVER_VAR_DOCS_URL). Empty removes its links."
+    },
+    "imprintUrl": {
+      "$ref": "#/definitions/url",
+      "description": "The imprint, hosted by the operator (STATIC_SERVER_VAR_IMPRINT_URL). Empty removes the link."
+    },
+    "privacyUrl": {
+      "$ref": "#/definitions/url",
+      "description": "The privacy policy, hosted by the operator (STATIC_SERVER_VAR_PRIVACY_URL). Empty removes the link."
+    },
+    "behindTlsProxy": {
+      "type": "boolean",
+      "description": "A proxy ends TLS in front of the server (STATIC_SERVER_BEHIND_TLS_PROXY)."
+    },
+    "replicaCount": {
+      "type": "integer",
+      "minimum": 0
+    },
     "image": {
       "type": "object",
-      "required": ["repository"],
+      "required": [
+        "repository"
+      ],
       "properties": {
-        "repository": { "type": "string", "minLength": 1 },
-        "tag": { "type": "string" },
-        "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] }
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string"
+        },
+        "pullPolicy": {
+          "type": "string",
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ]
+        }
       }
     },
-    "imagePullSecrets": { "type": "array" },
-    "nameOverride": { "type": "string" },
-    "fullnameOverride": { "type": "string" },
+    "imagePullSecrets": {
+      "type": "array"
+    },
+    "nameOverride": {
+      "type": "string"
+    },
+    "fullnameOverride": {
+      "type": "string"
+    },
     "serviceAccount": {
       "type": "object",
       "properties": {
-        "create": { "type": "boolean" },
-        "annotations": { "type": "object" },
-        "name": { "type": "string" }
+        "create": {
+          "type": "boolean"
+        },
+        "annotations": {
+          "type": "object"
+        },
+        "name": {
+          "type": "string"
+        }
       }
     },
-    "podAnnotations": { "type": "object" },
-    "podLabels": { "type": "object" },
-    "podSecurityContext": { "type": "object" },
-    "securityContext": { "type": "object" },
+    "podAnnotations": {
+      "type": "object"
+    },
+    "podLabels": {
+      "type": "object"
+    },
+    "podSecurityContext": {
+      "type": "object"
+    },
+    "securityContext": {
+      "type": "object"
+    },
     "service": {
       "type": "object",
-      "required": ["type", "port", "adminPort"],
+      "required": [
+        "type",
+        "port",
+        "metricsPort"
+      ],
       "properties": {
-        "type": { "type": "string" },
-        "port": { "$ref": "#/definitions/port" },
-        "adminPort": { "$ref": "#/definitions/port" }
+        "type": {
+          "type": "string"
+        },
+        "port": {
+          "$ref": "#/definitions/port"
+        },
+        "metricsPort": {
+          "$ref": "#/definitions/port"
+        }
       }
     },
-    "resources": { "type": "object" },
-    "startupProbe": { "type": "object" },
-    "livenessProbe": { "type": "object" },
-    "readinessProbe": { "type": "object" },
-    "nodeSelector": { "type": "object" },
-    "tolerations": { "type": "array" },
-    "affinity": { "type": "object" },
+    "resources": {
+      "type": "object"
+    },
+    "startupProbe": {
+      "type": "object"
+    },
+    "livenessProbe": {
+      "type": "object"
+    },
+    "readinessProbe": {
+      "type": "object"
+    },
+    "nodeSelector": {
+      "type": "object"
+    },
+    "tolerations": {
+      "type": "array"
+    },
+    "affinity": {
+      "type": "object"
+    },
     "networkPolicy": {
       "type": "object",
       "properties": {
-        "enabled": { "type": "boolean" },
+        "enabled": {
+          "type": "boolean"
+        },
         "dns": {
           "type": "object",
           "description": "Where DNS runs, port 53 over UDP and TCP. An empty list fails the render.",
-          "properties": { "to": { "$ref": "#/definitions/peers" } },
+          "properties": {
+            "to": {
+              "$ref": "#/definitions/peers"
+            }
+          },
           "additionalProperties": false
         },
-        "umami": { "$ref": "#/definitions/target" },
         "ingressController": {
           "$ref": "#/definitions/source",
           "description": "Who may reach the http port. Required while enabled and a route is enabled; enforced by a template fail guard, not minItems, since the empty default is valid without a route."
         },
         "scraper": {
           "$ref": "#/definitions/source",
-          "description": "Who may scrape the admin port. An empty list fails the render."
+          "description": "Who may scrape the metrics port. An empty list fails the render."
         },
         "extraIngress": {
           "type": "array",
           "description": "Further ingress rules in NetworkPolicy ingress rule syntax, appended as they are.",
-          "items": { "type": "object" }
+          "items": {
+            "type": "object"
+          }
         },
         "extraEgress": {
           "type": "array",
           "description": "Further egress rules in NetworkPolicy egress rule syntax, appended as they are.",
-          "items": { "type": "object" }
+          "items": {
+            "type": "object"
+          }
         }
       },
       "additionalProperties": false
     },
     "metrics": {
       "type": "object",
-      "description": "Scraping of the admin port.",
+      "description": "Scraping of the metrics port.",
       "properties": {
         "serviceMonitor": {
           "type": "object",
-          "description": "A ServiceMonitor for the port admin and the path /metrics. Off by default.",
+          "description": "A ServiceMonitor for the port metrics and the path /metrics. Off by default.",
           "properties": {
-            "enabled": { "type": "boolean" },
+            "enabled": {
+              "type": "boolean"
+            },
             "interval": {
               "type": "string",
               "description": "The scrape interval as a Prometheus duration, for example 30s. Empty leaves the field out.",
@@ -156,7 +251,9 @@
             "labels": {
               "type": "object",
               "description": "Extra labels of the ServiceMonitor.",
-              "additionalProperties": { "type": "string" }
+              "additionalProperties": {
+                "type": "string"
+              }
             }
           },
           "additionalProperties": false
@@ -167,56 +264,65 @@
     "ingress": {
       "type": "object",
       "properties": {
-        "enabled": { "type": "boolean" },
-        "className": { "type": "string" },
-        "annotations": { "type": "object" },
+        "enabled": {
+          "type": "boolean"
+        },
+        "className": {
+          "type": "string"
+        },
+        "annotations": {
+          "type": "object"
+        },
         "hosts": {
           "type": "array",
           "description": "Required when enabled; enforced by a template fail guard.",
           "items": {
             "type": "object",
-            "required": ["host"],
-            "properties": { "host": { "type": "string", "minLength": 1 } }
+            "required": [
+              "host"
+            ],
+            "properties": {
+              "host": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
           }
         },
-        "tls": { "type": "array" }
+        "tls": {
+          "type": "array"
+        }
       }
     },
     "httpRoute": {
       "type": "object",
       "properties": {
-        "enabled": { "type": "boolean" },
+        "enabled": {
+          "type": "boolean"
+        },
         "hostnames": {
           "type": "array",
           "description": "Required when enabled; enforced by a template fail guard.",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
-        "annotations": { "type": "object" },
+        "annotations": {
+          "type": "object"
+        },
         "parentRefs": {
           "type": "object",
           "properties": {
-            "name": { "type": "string" },
-            "namespace": { "type": "string" },
-            "sectionName": { "type": "string" }
-          }
-        }
-      }
-    },
-    "config": {
-      "type": "object",
-      "properties": {
-        "trustedProxyCidrs": {
-          "type": "string",
-          "description": "Comma separated CIDRs or addresses of the proxies whose X-Forwarded-For header is believed (TRUSTED_PROXIES). List the controller or Gateway pods, not the whole pod range. A range with the prefix length 0 (0.0.0.0/0 or ::/0) is refused. Required while ingress or httpRoute is enabled, and a value of only commas and whitespace counts as empty; enforced by a template fail guard.",
-          "not": { "pattern": "/0+([^0-9]|$)" }
-        },
-        "siteUrl": { "type": "string" },
-        "umami": {
-          "type": "object",
-          "description": "url and websiteId are set together or not at all; enforced by a template fail guard.",
-          "properties": {
-            "url": { "type": "string" },
-            "websiteId": { "type": "string" }
+            "name": {
+              "type": "string"
+            },
+            "namespace": {
+              "type": "string"
+            },
+            "sectionName": {
+              "type": "string"
+            }
           }
         }
       }

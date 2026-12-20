@@ -1,0 +1,112 @@
+{
+  "app": {
+    "name": "gitcd"
+  },
+  "meta": {
+    "title": "gitcd: ein Pfadlayout und eine Git-Identität pro Remote",
+    "description": "gitcd klont Repositories in ein vorhersehbares Pfadlayout, wendet pro Remote eine Git-Identität an und springt aus der Shell zu jedem davon. Für Linux, macOS und Windows.",
+    "imageAlt": "Der Name gitcd und die Zeile: Jeder Klon an einem vorhersehbaren Ort, mit der richtigen Identität"
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "home": "gitcd, zum Seitenanfang",
+    "docs": "Dokumentation",
+    "repository": "Quellcode auf GitHub"
+  },
+  "preferences": {
+    "languageCurrent": "Sprache: {name}",
+    "theme": "Darstellung"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
+  "a11y": {
+    "skip": "Zum Inhalt springen"
+  },
+  "hero": {
+    "title": "Jeder Klon an einem vorhersehbaren Ort, mit der richtigen Identität",
+    "lead": "gitcd klont Repositories in ein vorhersehbares Pfadlayout, wendet pro Remote eine Git-Identität an und springt aus der Shell zu jedem davon.",
+    "docs": "Dokumentation lesen",
+    "repository": "Quellcode ansehen",
+    "screenshotAlt": "Ein Terminalfenster. gitcd clone legt zwei Repositories unter dem Wurzelverzeichnis ab, gitcd list nennt sie und gitcd status zeigt Branch und Zustand."
+  },
+  "install": {
+    "label": "Installationswege",
+    "homebrew": "Homebrew",
+    "winget": "winget",
+    "source": "Aus dem Quellcode",
+    "homebrewNote": "macOS und Linux",
+    "wingetNote": "Windows",
+    "sourceNote": "Mit installiertem mise, in einem Checkout des Repositorys",
+    "archives": "Release-Archive und die Signaturprüfung stehen in der {link}.",
+    "archivesLink": "Installationsanleitung"
+  },
+  "features": {
+    "title": "Was gitcd macht",
+    "layout": {
+      "title": "Ein Pfadlayout",
+      "text": "clone legt einen Remote an einem Pfad ab, der aus einer Vorlage entsteht, standardmäßig ~/Code/github.com/owner/repo, und tut nichts, wenn er schon dort liegt."
+    },
+    "jump": {
+      "title": "Springen mit einem Teilnamen",
+      "text": "cd, path und open lösen einen Teil des Repository-Namens zu seinem Pfad auf. Eine Shell-Funktion macht daraus ein cd."
+    },
+    "profiles": {
+      "title": "Eine Identität pro Remote",
+      "text": "Ein Profil nennt user.name, user.email und einen Signaturschlüssel. Regeln wählen das Profil pro Remote, apply schreibt es und doctor meldet Abweichungen."
+    },
+    "overview": {
+      "title": "Jeder Klon auf einen Blick",
+      "text": "list, status und sync arbeiten auf jedem Repository unter dem Wurzelverzeichnis, und adopt verschiebt einen vorhandenen Klon ins Layout."
+    },
+    "systems": {
+      "title": "Dein System, deine Shell",
+      "text": "gitcd läuft unter Linux, macOS und Windows und gibt seine Shell-Integration für bash, zsh, fish und PowerShell aus."
+    }
+  },
+  "steps": {
+    "title": "So funktioniert es",
+    "shellLabel": "Shells",
+    "shellNote": "Füge diese Zeile einmal in {file} ein.",
+    "install": {
+      "title": "gitcd installieren",
+      "text": "Wähle oben den Weg, der zu deinem System passt."
+    },
+    "shell": {
+      "title": "Shell-Integration einrichten",
+      "text": "Eine Zeile in der Startdatei deiner Shell definiert die Funktion gitcd, die das Verzeichnis wechselt."
+    },
+    "clone": {
+      "title": "Ein Repository klonen",
+      "text": "gitcd klont es ins Layout und wechselt dorthin."
+    },
+    "jump": {
+      "title": "Später dorthin springen",
+      "text": "Von überall, mit einem Teilnamen."
+    }
+  },
+  "license": {
+    "title": "Open Source, nichts zu hosten",
+    "text": "gitcd steht unter der Apache-2.0-Lizenz. Es ist ein Kommandozeilenwerkzeug, das auf deinem Rechner läuft, also gibt es keinen Dienst zu hosten.",
+    "security": "gitcd startet git und schreibt nur seine eigenen verwalteten Dateien und die Klone. Releases sind schlüssellos mit cosign signiert, so kannst du einen Download prüfen."
+  },
+  "cta": {
+    "title": "gitcd installieren"
+  },
+  "footer": {
+    "label": "Fußbereich",
+    "copyright": "© {year} Simon Ostendorf",
+    "repository": "Quellcode",
+    "legalLabel": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz",
+    "newTab": "(öffnet in einem neuen Tab)"
+  },
+  "error": {
+    "title": "Seite nicht gefunden",
+    "text": "Die gesuchte Seite existiert nicht.",
+    "home": "Zurück zur Startseite"
+  }
+}

@@ -26,7 +26,7 @@ func setupGitEnv(t *testing.T) string {
 	globalConfig := filepath.Join(home, ".gitconfig")
 	// A plain token, not an address shape, so a test comparing it against
 	// a profile's own identity value never accidentally collides with one
-	// through some unrelated normalisation of email-shaped text.
+	// through some unrelated normalization of email-shaped text.
 	if err := os.WriteFile(globalConfig, []byte("[user]\n\tname = Test User\n\temail = global-fallback-identity\n"), 0o644); err != nil {
 		t.Fatalf("write %s: %v", globalConfig, err)
 	}

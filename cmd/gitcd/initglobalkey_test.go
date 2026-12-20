@@ -340,7 +340,7 @@ func TestRunInit_GlobalKeyTextMatchesWhatGitResolves(t *testing.T) {
 			writeFile(t, globalPath, expand.Replace(tt.global))
 			if tt.includeBefore {
 				// The include file exists before "init" runs, which a
-				// path spelled another way needs to be recognised.
+				// path spelled another way needs to be recognized.
 				writeFile(t, gitconfig.IncludePath(home), expand.Replace(tt.includeFile))
 				if tt.symlinkDir {
 					if runtime.GOOS == "windows" {

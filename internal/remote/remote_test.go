@@ -60,7 +60,7 @@ func TestParse(t *testing.T) {
 			},
 		},
 		{
-			name:  "legacy visualstudio ssh host is recognised as azure devops",
+			name:  "legacy visualstudio ssh host is recognized as azure devops",
 			input: "git@vs-ssh.visualstudio.com:v3/acme-corp/Widget/widget-repo",
 			want: remote.Remote{
 				Host: "vs-ssh.visualstudio.com", Owner: "acme-corp", Project: "Widget", Repo: "widget-repo",
@@ -134,7 +134,7 @@ func TestParse(t *testing.T) {
 
 // TestParse_AzureDevOpsCloneDialogForms parses the two shapes the Azure
 // DevOps clone dialog hands out, with placeholder names, and requires one
-// result for both: the HTTPS form carries the organisation as the URL user,
+// result for both: the HTTPS form carries the organization as the URL user,
 // the SSH form is the scp style user@host:path, not ssh://.
 func TestParse_AzureDevOpsCloneDialogForms(t *testing.T) {
 	t.Parallel()
@@ -149,7 +149,7 @@ func TestParse_AzureDevOpsCloneDialogForms(t *testing.T) {
 		want    remote.Remote
 	}{
 		{
-			name:  "https with the organisation as user",
+			name:  "https with the organization as user",
 			input: "https://ORG@dev.azure.com/ORG/PROJECT/_git/REPO",
 			want:  want,
 		},

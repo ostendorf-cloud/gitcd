@@ -4,15 +4,14 @@
 #
 # Usage: smoke-test-image.sh <image-ref>
 #
-# Starts the site image given as $1 and asserts it serves the site the way
-# the Helm chart runs it: health, readiness and metrics on the admin listener,
-# and on the public one the prerendered home page in each language, a
-# documentation page, both legal pages with the operator written into them,
-# robots.txt and the sitemap. It also proves the image refuses to start without
-# an operator, within a bounded time and with no tool beyond bash and docker,
-# so it runs the same on Linux and macOS. Run by the docker-build job in
-# .github/workflows/checks.yaml right after it builds and loads the image, so
-# this never needs a registry.
+# Starts the site image given as $1 the way the Helm chart runs it, as user 65532 with a
+# read-only root file system and without capabilities, and asserts that it serves the site:
+# health on the public port and metrics on the metrics port, the root page that leads to a
+# language, both language pages with the public address written into them, robots.txt and the
+# sitemap. It also proves that an empty STATIC_SERVER_VAR_IMPRINT_URL removes the imprint link
+# and that a set one renders it. It needs only bash, curl and docker, so it runs the same on
+# Linux and macOS. Run by the docker-build job in .github/workflows/checks.yaml right after it
+# builds and loads the image, so this never needs a registry.
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
@@ -22,8 +21,11 @@ fi
 
 image="$1"
 container="gitcd-site-smoke-$$"
-base_url="http://127.0.0.1:8080"
-admin_url="http://127.0.0.1:8081"
+port=3000
+metrics_port=9091
+base_url="http://127.0.0.1:${port}"
+metrics_url="http://127.0.0.1:${metrics_port}"
+imprint_url="https://legal.example.org/imprint"
 ready_timeout=30
 fail=0
 
@@ -39,63 +41,24 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# The operator of the legal pages: invented values on a reserved example
-# domain, the five the server requires. The chart passes the same variables.
-operator_email="contact@example.com"
-
-# An image without an operator must not start, and must name the variable it
-# misses, never a value. The container exits at once, so a short limit is
-# enough: a regression that lets it start fails here and does not hang until
-# the job limit. The probe runs detached and polls the container state for up
-# to ready_timeout seconds, so it needs no timeout binary, which macOS lacks.
-# The container is removed by hand afterwards, since it is named.
-docker run --detach --name "$container" --env "ALLOW_PLAIN_HTTP=true" "$image" >/dev/null
-refused_running=true
-for ((elapsed = 0; elapsed <= ready_timeout; elapsed++)); do
-  refused_running="$(docker inspect --format '{{.State.Running}}' "$container")"
-  if [[ $refused_running != "true" ]]; then
-    break
-  fi
-  if ((elapsed < ready_timeout)); then
-    sleep 1
-  fi
-done
-refused_status="$(docker inspect --format '{{.State.ExitCode}}' "$container")"
-refused="$(docker logs "$container" 2>&1)"
-docker rm --force "$container" >/dev/null 2>&1 || true
-if [[ $refused_running == "true" ]]; then
-  echo "the image was still running ${ready_timeout}s after it started without an operator" >&2
-  fail=1
-elif [[ $refused_status -eq 0 ]]; then
-  echo "the image started without an operator" >&2
-  fail=1
-elif [[ $refused != *"OPERATOR_NAME"* ]]; then
-  echo "the refusal without an operator does not name OPERATOR_NAME: ${refused}" >&2
-  fail=1
-fi
-
-# ALLOW_PLAIN_HTTP is for this script alone: it talks to the container over
-# plain HTTP with nothing terminating TLS in front of it. The chart never sets
-# it. No Umami variable is set, so the image also proves it runs without
-# page view counting.
-docker run \
-  --detach \
-  --name "$container" \
-  --publish "127.0.0.1:8080:8080" \
-  --publish "127.0.0.1:8081:8081" \
-  --env "ALLOW_PLAIN_HTTP=true" \
-  --env "OPERATOR_NAME=Example Operator" \
-  --env "OPERATOR_STREET=Example Street 1" \
-  --env "OPERATOR_POSTAL_CODE=12345" \
-  --env "OPERATOR_CITY=Example City" \
-  --env "OPERATOR_EMAIL=${operator_email}" \
-  "$image" >/dev/null
-
-# wait_for_health polls /healthz on the admin listener for up to
-# ready_timeout seconds, failing immediately once the container itself has
-# exited rather than waiting out the full timeout for a process that is
-# already gone.
-wait_for_health() {
+# start_container runs the image detached, read only, as 65532 and without capabilities. The
+# arguments are further --env options. It waits until /healthz answers, failing at once when
+# the container has exited rather than waiting out the timeout for a process that is gone.
+start_container() {
+  docker rm --force "$container" >/dev/null 2>&1 || true
+  docker run \
+    --detach \
+    --name "$container" \
+    --read-only \
+    --user 65532:65532 \
+    --cap-drop ALL \
+    --security-opt no-new-privileges \
+    --publish "127.0.0.1:${port}:${port}" \
+    --publish "127.0.0.1:${metrics_port}:${metrics_port}" \
+    --env "STATIC_SERVER_PUBLIC_URL=${base_url}" \
+    --env "STATIC_SERVER_METRICS_LISTEN_ADDR=0.0.0.0:${metrics_port}" \
+    "$@" \
+    "$image" >/dev/null
   local elapsed=0 state exit_code
   while ((elapsed < ready_timeout)); do
     state="$(docker inspect --format '{{.State.Running}}' "$container" 2>/dev/null || echo false)"
@@ -104,7 +67,7 @@ wait_for_health() {
       echo "${container} exited early with code ${exit_code}" >&2
       return 1
     fi
-    if curl --fail --silent --show-error --max-time 2 "${admin_url}/healthz" >/dev/null 2>&1; then
+    if curl --fail --silent --show-error --max-time 2 "${base_url}/healthz" >/dev/null 2>&1; then
       return 0
     fi
     sleep 1
@@ -114,13 +77,8 @@ wait_for_health() {
   return 1
 }
 
-if ! wait_for_health; then
-  exit 1
-fi
-
-# assert_status and assert_contains each record a failure and keep going,
-# checking every route rather than stopping at the first failure. Both default
-# to base_url, the public listener. A third argument points at another one.
+# Each assert records a failure and keeps going, checking everything rather than stopping at
+# the first failure. The last argument of each is the base address, the public port by default.
 assert_status() {
   local path="$1" want="$2" url="${3:-$base_url}" got
   got="$(curl --silent --output /dev/null --write-out '%{http_code}' "${url}${path}")" || got=""
@@ -139,11 +97,6 @@ assert_contains() {
   fi
 }
 
-assert_status "/healthz" "200" "$admin_url"
-assert_status "/readyz" "200" "$admin_url"
-assert_status "/metrics" "200" "$admin_url"
-
-# assert_not_contains is the counterpart of assert_contains.
 assert_not_contains() {
   local path="$1" needle="$2" url="${3:-$base_url}" body
   body="$(curl --silent "${url}${path}")" || body=""
@@ -153,35 +106,53 @@ assert_not_contains() {
   fi
 }
 
-# The public listener answers none of the admin routes.
+# First run: no legal address, so the footer has no imprint link.
+start_container
+
+# The image runs as 65532 and, with --read-only, writes nowhere: a start without an error
+# proves both.
+assert_status "/healthz" "200"
+assert_status "/metrics" "200" "$metrics_url"
 assert_status "/metrics" "404"
 
-# <h1 is structural markup of a page, not copy: it exists only in the
-# prerendered page, never in the empty SPA shell dist/index.html. Asserting on
-# it proves the prerendered HTML survived into this image.
-assert_status "/en/" "200"
-assert_contains "/en/" "<h1"
-assert_status "/de/" "200"
-assert_contains "/de/" "<h1"
-# A documentation page is rendered from docs/ at build time, so a 200 with a
-# heading proves the docs generator ran and its output reached the bundle.
-assert_status "/en/docs/install" "200"
-assert_contains "/en/docs/install" "<h1"
-assert_status "/de/docs/commands" "200"
-assert_status "/de/imprint" "200"
-assert_status "/en/privacy" "200"
-# The server writes the operator into the imprint and the privacy page of every
-# language at start, and into no other page. The placeholder never reaches a
-# visitor.
-for page in /de/imprint /en/imprint /de/privacy /en/privacy; do
-  assert_contains "$page" "$operator_email"
-  assert_not_contains "$page" "__GITCD_OPERATOR__"
+# The root page is a page of its own that leads to a language: a link for each, and the script
+# that picks one from the stored choice and the browser.
+assert_status "/" "200"
+assert_contains "/" "href=\"/en-US\""
+assert_contains "/" "href=\"/de-DE\""
+assert_contains "/" "/choose-language.js"
+
+# <h1 is structural markup of a prerendered page, never in an empty application shell, so it
+# proves the pages survived into the image. The public address is written into the files.
+for code in en-US de-DE; do
+  assert_status "/${code}/" "200"
+  assert_contains "/${code}/" "<h1"
+  assert_contains "/${code}/" "rel=\"canonical\" href=\"${base_url}/${code}\""
+  assert_not_contains "/${code}/" "__ss_"
+  assert_not_contains "/${code}/" "umami"
 done
-assert_not_contains "/en/" "$operator_email"
-assert_not_contains "/en/docs/install" "$operator_email"
+assert_status "/og/og-en-US.png" "200"
+assert_status "/og/og-de-DE.png" "200"
+assert_status "/img/screenshot.png" "200"
+
 assert_status "/robots.txt" "200"
+assert_contains "/robots.txt" "Sitemap: ${base_url}/sitemap.xml"
 assert_status "/sitemap.xml" "200"
-assert_status "/en/nope" "404"
+assert_contains "/sitemap.xml" "<loc>${base_url}/en-US</loc>"
+assert_contains "/sitemap.xml" "<loc>${base_url}/de-DE</loc>"
+assert_status "/en-US/nope" "404"
+
+# No legal address: no imprint link, and no address of another origin in the page.
+assert_not_contains "/en-US/" "Imprint"
+assert_not_contains "/en-US/" "legal.example.org"
+
+# Second run: the same image with an imprint address and an empty repository address. The
+# imprint link renders, and the empty repository address removes the default link.
+start_container \
+  --env "STATIC_SERVER_VAR_IMPRINT_URL=${imprint_url}" \
+  --env "STATIC_SERVER_VAR_REPOSITORY_URL="
+assert_contains "/en-US/" "href=\"${imprint_url}\""
+assert_not_contains "/en-US/" "github.com/ostendorf-cloud/gitcd\""
 
 if [[ $fail -ne 0 ]]; then
   echo "smoke test failed" >&2

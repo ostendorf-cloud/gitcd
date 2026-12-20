@@ -51,7 +51,7 @@ tests:
           count: 1
       - equal:
           path: spec.ingress[0].ports[0].port
-          value: 8081
+          value: 9091
 
   - it: renders nothing once disabled
     set:
@@ -88,7 +88,7 @@ tests:
                     app.kubernetes.io/name: ingress-nginx
             ports:
               - protocol: TCP
-                port: 8080
+                port: 3000
 
   - it: follows a changed http port
     set:
@@ -105,7 +105,7 @@ tests:
           path: spec.ingress[0].ports[0].port
           value: 9090
 
-  - it: admits the admin port from the monitoring namespace by default, with no route source
+  - it: admits the metrics port from the monitoring namespace by default, with no route source
     asserts:
       - lengthEqual:
           path: spec.ingress
@@ -119,7 +119,7 @@ tests:
                     kubernetes.io/metadata.name: monitoring
             ports:
               - protocol: TCP
-                port: 8081
+                port: 9091
 
   - it: replaces the default scraper peers instead of adding to them
     set:
@@ -148,12 +148,12 @@ tests:
                     app.kubernetes.io/name: alloy
             ports:
               - protocol: TCP
-                port: 8081
+                port: 9091
 
-  - it: follows a changed admin port
+  - it: follows a changed metrics port
     set:
       service:
-        adminPort: 9000
+        metricsPort: 9000
     asserts:
       - equal:
           path: spec.ingress[0].ports
@@ -182,7 +182,7 @@ tests:
       - failedTemplate:
           errorPattern: networkPolicy.*metrics
 
-  - it: renders the http rule before the admin rule when both sources are named
+  - it: renders the http rule before the metrics rule when both sources are named
     set:
       networkPolicy:
         ingressController:
@@ -201,115 +201,10 @@ tests:
           count: 2
       - equal:
           path: spec.ingress[0].ports[0].port
-          value: 8080
+          value: 3000
       - equal:
           path: spec.ingress[1].ports[0].port
-          value: 8081
-
-  - it: renders no Umami rule without Umami, so DNS stays the only egress
-    set:
-      networkPolicy:
-        umami:
-          to:
-            - ipBlock:
-                cidr: 203.0.113.10/32
-    asserts:
-      - lengthEqual:
-          path: spec.egress
-          count: 1
-
-  - it: allows a Umami outside the cluster by address, after DNS
-    set:
-      config:
-        umami:
-          url: https://umami.example.org
-          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-      networkPolicy:
-        umami:
-          to:
-            - ipBlock:
-                cidr: 203.0.113.10/32
-    asserts:
-      - lengthEqual:
-          path: spec.egress
-          count: 2
-      - equal:
-          path: spec.egress[0].ports[0].port
-          value: 53
-      - equal:
-          path: spec.egress[1]
-          value:
-            to:
-              - ipBlock:
-                  cidr: 203.0.113.10/32
-            ports:
-              - protocol: TCP
-                port: 443
-
-  - it: allows a Umami inside the cluster by selector, on the port of its URL
-    set:
-      config:
-        umami:
-          url: http://umami.umami.svc:3000
-          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-      networkPolicy:
-        umami:
-          to:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: umami
-    asserts:
-      - equal:
-          path: spec.egress[1]
-          value:
-            to:
-              - namespaceSelector:
-                  matchLabels:
-                    kubernetes.io/metadata.name: umami
-            ports:
-              - protocol: TCP
-                port: 3000
-
-  - it: derives port 80 from a plain http URL without a port
-    set:
-      config:
-        umami:
-          url: http://umami.umami.svc
-          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-    asserts:
-      - equal:
-          path: spec.egress[1].ports[0].port
-          value: 80
-
-  - it: derives port 443 from an https URL without a port
-    set:
-      config:
-        umami:
-          url: https://umami.example.org/
-          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-    asserts:
-      - equal:
-          path: spec.egress[1].ports[0].port
-          value: 443
-
-  - it: opens the Umami port only, to any destination, while its to is empty
-    set:
-      config:
-        umami:
-          url: https://umami.example.org
-          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-      networkPolicy:
-        umami:
-          to: []
-    asserts:
-      - equal:
-          path: spec.egress[1]
-          value:
-            ports:
-              - protocol: TCP
-                port: 443
-      - notExists:
-          path: spec.egress[1].to
+          value: 9091
 
   - it: replaces the default DNS destination instead of merging into it
     set:
@@ -338,10 +233,6 @@ tests:
 
   - it: appends extraEgress as it is, after the rules of the chart
     set:
-      config:
-        umami:
-          url: https://umami.example.org
-          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
       networkPolicy:
         extraEgress:
           - to:
@@ -354,9 +245,9 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.egress
-          count: 3
+          count: 2
       - equal:
-          path: spec.egress[2]
+          path: spec.egress[1]
           value:
             to:
               - podSelector:

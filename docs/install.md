@@ -14,7 +14,7 @@ gitcd version
   `version` line, Homebrew reads the version from the download URL.
 - The formula installs `git` as a dependency, since the commands that touch repositories shell
   out to git.
-- Why a formula and not a cask: `docs/adr/0003-homebrew-formula-not-cask.md`.
+- Why a formula and not a cask: `decisions/0003-homebrew-formula-not-cask.md`.
 
 ## winget
 
@@ -140,7 +140,7 @@ For maintainers and the infrastructure repository. Keyless signing has no key an
 - Identity: `https://github.com/ostendorf-cloud/gitcd/.github/workflows/release.yaml@refs/heads/main`.
 - Log: the public Rekor instance of Sigstore.
 - Permission: `id-token: write` on the `release` job only.
-- Decision and alternatives: `docs/adr/0004-keyless-signing.md`.
+- Decision and alternatives: `decisions/0004-keyless-signing.md`.
 
 ## Publisher identity for winget
 
@@ -151,7 +151,7 @@ pipeline holds one secret for it.
 - Publisher name: `Ostendorf Cloud`. The identifier and the folder
   `manifests/o/OstendorfCloud/gitcd/` in `microsoft/winget-pkgs` are claimed by the first merged
   pull request.
-- Submitter: the owner's personal GitHub account. No organisation account or app exists.
+- Submitter: the owner's personal GitHub account. No organization account or app exists.
 - Secret: `WINGET_PKGS_TOKEN`, a classic personal access token of the owner with the scope
   `public_repo`, stored as a secret of the environment `winget-submission`. Only the
   `winget-submit` job reads it, and only its last step.
@@ -163,8 +163,8 @@ pipeline holds one secret for it.
   the environment, its branch rule and the secret slot
   (<https://github.com/ostendorf-cloud/infrastructure/issues/14>). The token value stays the
   owner's. The manual steps below apply until that change is applied.
-- Decision and alternatives: `docs/adr/0007-winget-submission-from-the-release-pipeline.md`.
-  It supersedes `docs/adr/0005-winget-manifest-semi-automatic.md`.
+- Decision and alternatives: `decisions/0007-winget-submission-from-the-release-pipeline.md`.
+  It supersedes `decisions/0005-winget-manifest-semi-automatic.md`.
 
 ### Create the secret
 
@@ -324,7 +324,7 @@ The release is public and has no formula yet, and the run is red.
   changes nothing.
 - Never use "Re-run all jobs". `release-me` then finds nothing left to release, `tags` is empty
   and the `homebrew` job is skipped, so the run ends green with no formula.
-- The `homebrew` job also runs, and ends red, when the `release` job failed or was cancelled
+- The `homebrew` job also runs, and ends red, when the `release` job failed or was canceled
   after it published. If the tap push failed as well, "Re-run failed jobs" reruns the `release`
   job too. It finds nothing to release, `tags` is empty and the `homebrew` job is skipped, so the
   run ends green with no formula. Use the manual run below in that case.

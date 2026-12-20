@@ -21,7 +21,7 @@ import (
 )
 
 // IdentityKeys are the git config keys a profile carries that gitcd's
-// "init" refuses to shadow silently: the verified behaviour is that a
+// "init" refuses to shadow silently: the verified behavior is that a
 // global identity key placed after the include line beats every
 // includeIf value, so one of these sitting after an existing include is
 // reason enough for "init" to refuse.
@@ -101,7 +101,7 @@ func ConfigGetLocal(ctx context.Context, path, key string) (string, error) {
 }
 
 // ConfigGetLocalBool runs "git -C path config --local --type=bool --get
-// key" and reports the boolean value git itself normalises any of its
+// key" and reports the boolean value git itself normalizes any of its
 // accepted spellings ("true", "yes", "on", "1", and their opposites) to.
 // ok is false when key carries no local value at all, which is not an
 // error: a repository with no local "extensions.worktreeConfig" at all is

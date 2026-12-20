@@ -1,9 +1,10 @@
 [tools]
 go = "1.27.5"
 task = "3"
-# The site's web package, see docs/adr/0006-gitcd-site-nested-module.md. pnpm is pinned to
-# the patch, not the major: the lockfile in site/web must have been written by the version
+# The site in apps/site, see decisions/0008-landing-site-on-static-server.md. pnpm is pinned to
+# the patch, not the major: the lockfile at the root must have been written by the version
 # that reads it, and the sibling sites run this same pair.
+# The browser of the end to end tests is not a mise tool: the task install:web-browsers installs it.
 node = "26"
 pnpm = "12.30.1"
 # Pinned to the patch, not "2": a golangci-lint release is built against one Go patch and
@@ -19,7 +20,7 @@ gitleaks = "8"
 # it with a skeleton. A newer GoReleaser changes it, so a bump is a deliberate change with
 # the skeleton updated.
 goreleaser = "2.20.6"
-# Signs the release checksums, see docs/adr/0004-keyless-signing.md. The 3.x line
+# Signs the release checksums, see decisions/0004-keyless-signing.md. The 3.x line
 # writes the bundle format by default.
 cosign = "3.1"
 shellcheck = "0.12"

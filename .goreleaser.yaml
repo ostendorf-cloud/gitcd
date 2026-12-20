@@ -30,7 +30,7 @@ checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
 
 # Keyless signature of the checksums file, see
-# docs/adr/0004-keyless-signing.md. cosign takes the OIDC token of the
+# decisions/0004-keyless-signing.md. cosign takes the OIDC token of the
 # workflow run, so the release job needs id-token: write. The bundle holds
 # the signature, the certificate and the transparency log entry. A snapshot
 # or local build skips it with --skip=sign.
@@ -45,7 +45,7 @@ signs:
       - "${artifact}"
       - "--yes"
 
-# A formula, not a cask: see docs/adr/0003-homebrew-formula-not-cask.md.
+# A formula, not a cask: see decisions/0003-homebrew-formula-not-cask.md.
 # skip_upload is always on: goreleaser only renders the file into
 # dist/homebrew/Formula/, with the URLs and checksums of this very build.
 # release.yaml's own homebrew job pushes it to the tap with a token scoped
@@ -69,7 +69,7 @@ brews:
     test: |
       assert_match version.to_s, shell_output("#{bin}/gitcd version")
 
-# The winget manifest, see docs/adr/0007-winget-submission-from-the-release-pipeline.md.
+# The winget manifest, see decisions/0007-winget-submission-from-the-release-pipeline.md.
 # skip_upload is always on: goreleaser only renders the files into
 # dist/winget/, with the URLs and checksums of this very build. GoReleaser
 # never contacts microsoft/winget-pkgs. The winget-submit job of release.yaml
@@ -106,4 +106,4 @@ winget:
 # checksums built here with "gh release upload" and publishes with
 # "gh release edit --draft=false" instead. See
 # docs/adr/0001-draft-releases-until-assets-attach.md in release-me's own
-# repository, the organisation's precedent for this shape.
+# repository, the organization's precedent for this shape.

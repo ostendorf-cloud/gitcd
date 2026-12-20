@@ -9,7 +9,7 @@
 // nested repository to walk into, the same rule that also keeps a
 // submodule from being reported twice. That boundary rule also means the
 // walk itself can never see a linked worktree that lives inside its own
-// repository's working tree, such as this organisation's own
+// repository's working tree, such as this organization's own
 // "<repo>/.claude/worktrees/<branch>" convention: once a repository
 // boundary is found, scan asks git itself which worktrees it has
 // registered for it, rather than looking any further inside a path the
@@ -83,7 +83,7 @@ func Walk(ctx context.Context, root string, cfg config.Config, managedDir string
 
 	// git reports a worktree's own path resolved through any symlink,
 	// while filepath.WalkDir never resolves one in root itself: root is
-	// resolved once here purely to recognise a path git reports as lying
+	// resolved once here purely to recognize a path git reports as lying
 	// under root, never to change a Result's own Path, which always stays
 	// expressed against root exactly as given.
 	resolvedRoot := root
@@ -137,7 +137,7 @@ func Walk(ctx context.Context, root string, cfg config.Config, managedDir string
 // it. seen is shared across the whole walk, keyed by path, so a sibling
 // worktree WalkDir also visits independently is never reported twice.
 // resolvedRoot is root with any symlink resolved, matching the form git
-// itself reports a worktree's path in, used only to recognise which
+// itself reports a worktree's path in, used only to recognize which
 // worktree sits under root; every path actually inspected and stored
 // stays expressed against root exactly as given. With outsideWorktrees set,
 // a registered worktree that is not under root is reported too when it

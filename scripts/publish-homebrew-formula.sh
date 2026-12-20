@@ -2,7 +2,7 @@
 # Copyright 2026 Simon Ostendorf
 # SPDX-License-Identifier: Apache-2.0
 #
-# Pushes the Homebrew formula of each tag in TAGS to the organisation's tap.
+# Pushes the Homebrew formula of each tag in TAGS to the organization's tap.
 #
 # publish-release-assets.sh already rendered the formula in the same
 # goreleaser run that built the archives, so its URLs and checksums match
@@ -209,7 +209,7 @@ while IFS= read -r tag; do
     # sort -V is not semver: it ranks 1.0.0+build and 1.0.0-rc.1 above 1.0.0.
     # That does not matter here, since a pre-release never reaches the tap
     # (the release's own flag skips it above) and release-me emits no build
-    # metadata. The test "sort -V is not semver" documents the behaviour.
+    # metadata. The test "sort -V is not semver" documents the behavior.
     tap_version="$(formula_version "${current}")"
     if [ -z "${tap_version}" ]; then
       echo "cannot read the version of ${formula_path} in ${tap_repository}" >&2

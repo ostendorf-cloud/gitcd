@@ -20,7 +20,7 @@ tests:
       - hasDocuments:
           count: 0
 
-  - it: renders one ServiceMonitor for the port admin and the path /metrics once it is on
+  - it: renders one ServiceMonitor for the port metrics and the path /metrics once it is on
     set:
       metrics:
         serviceMonitor:
@@ -45,7 +45,7 @@ tests:
       - equal:
           path: spec.endpoints
           value:
-            - port: admin
+            - port: metrics
               path: /metrics
 
   - it: leaves the interval out while it is empty
@@ -67,7 +67,7 @@ tests:
       - equal:
           path: spec.endpoints
           value:
-            - port: admin
+            - port: metrics
               path: /metrics
               interval: 30s
 

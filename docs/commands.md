@@ -11,7 +11,7 @@ prompt or a CI step gate on them without parsing a line of output.
 A command writes nothing but its own result to stdout. Every log line, every progress message
 and every error goes to stderr, so `clone`, `path`, `cd` and `worktree`, each of which prints a
 path on success, can be wrapped by the shell function `shell-init` emits without that function ever
-seeing anything on stdout but the path itself. `--verbose` adds debug logging on stderr; it
+seeing anything on stdout but the path itself. `--verbose` adds debug logging on stderr. It
 never changes what a command writes on stdout.
 
 A scan under the configured root that skips repositories it cannot inspect reports them with one
@@ -92,7 +92,7 @@ Two user names are not a credential and are shown as they are, with git's output
 - A plain user name on an `ssh://` URL, as in `ssh://git@host/acme/widget.git`, and the scp
   style `git@host:path`.
 - The clone URL Azure DevOps hands out, `https://ORG@dev.azure.com/ORG/PROJECT/_git/REPO`. Its
-  user is the organisation, not a secret. gitcd treats it as that only when the scheme is
+  user is the organization, not a secret. gitcd treats it as that only when the scheme is
   `https`, the host is exactly `dev.azure.com`, there is no password and the user equals the
   first path segment, ignoring case and after percent decoding. A user that differs, a
   password, an empty user, another host or an alias such as `ssh.dev.azure.com`, a port or
@@ -102,10 +102,10 @@ Two user names are not a credential and are shown as they are, with git's output
 
 A token put into an Azure DevOps URL, as in `https://TOKEN@dev.azure.com/...`,
 `https://USER:TOKEN@dev.azure.com/...` or `https://:TOKEN@dev.azure.com/...`, parses to the same
-organisation, project and repository, but it is treated as a credential. A token belongs in the
+organization, project and repository, but it is treated as a credential. A token belongs in the
 git credential manager or in `http.extraheader`, not in the URL: Microsoft advises against
 embedding a personal access token in a remote. gitcd cannot tell a token in the user slot from
-an organisation name except through the rule above, so it fails closed. The withholding does
+an organization name except through the rule above, so it fails closed. The withholding does
 not inspect `http.extraheader`: git does not print it in normal output.
 
 A remote with an `@` in its path, as in `https://host/acme/r3@v2.git`, is refused as ambiguous
@@ -126,7 +126,7 @@ empty command name or an unknown flag still prints the usage on stderr and exits
 Clones a remote into the path the configured layout renders for it, printing that path on
 stdout. `clone` is idempotent: a target that already exists with the same remote, compared by
 its parsed fields rather than its literal text, prints that path and exits 0 without cloning
-again; one that exists with a different remote fails, naming both.
+again. One that exists with a different remote fails, naming both.
 
 - `--profile <name>` pins an identity profile at clone time, through `git clone -c`, rather than
   relying on the `includeIf` chain `gitcd apply` renders. Either way, the effective identity is
@@ -152,7 +152,7 @@ Exit codes:
 
 Resolves one query to the path of a repository already cloned, printing it on stdout. A query
 holding a `/` is read as a `host/owner/repo` shorthand, resolved by rendering the path it would
-clone into and checking it already exists; any other query is an exact match, case sensitive,
+clone into and checking it already exists. Any other query is an exact match, case sensitive,
 against the final directory name of every repository under the configured root, a linked
 worktree included, erroring when none or more than one matches rather than guessing. A worktree
 in the configured [`worktreeDir`](configuration.md#worktreedir) outside the root is included.
@@ -201,7 +201,7 @@ Exit codes:
 
 - `0`: printed, even when the root holds nothing to list.
 - `1`: the configured root could not be searched.
-- `2`: an argument was given; `list` takes none.
+- `2`: an argument was given, but `list` takes none.
 
 ## cd
 
@@ -212,12 +212,12 @@ outside the root is a candidate too, and the tab completion offers it. The shell
 
 Resolution runs in two tiers. An exact match, against a repository's absolute path, its path
 relative to the configured root, or its final directory name, case insensitively, always wins
-outright, even when the query also substring-matches other repositories; when more than one
+outright, even when the query also substring-matches other repositories. When more than one
 repository matches exactly, that exact set becomes the ambiguous candidates rather than falling
 back further. Lacking any exact match, every repository whose path relative to root contains
 the query as a case insensitive substring, anywhere, is a fuzzy match. An ambiguous result,
-either tier, is resolved by a numbered picker printed on stderr: with a terminal on stdin, it
-prompts for and reads a selection; without one, it exits non zero, the candidates already
+either tier, is resolved by a numbered picker printed on stderr. With a terminal on stdin, it
+prompts for and reads a selection. Without one, it exits non zero and the candidates are already
 listed on stderr.
 
 - `--verbose` enables debug logging on stderr.
@@ -395,12 +395,12 @@ Exit codes:
 
 - `0`: every file rendered and written (or printed, with `--dry-run`).
 - `1`: a profile or the include file could not be rendered, or a file could not be written.
-- `2`: an argument was given; `apply` takes none.
+- `2`: an argument was given, but `apply` takes none.
 
 ## profile
 
 Pins, removes or inspects a repository's identity profile, through its three subcommands below.
-Running `gitcd profile` with no subcommand, or an unrecognised one, prints the subcommand usage
+Running `gitcd profile` with no subcommand, or an unrecognized one, prints the subcommand usage
 on stderr and exits `2`.
 
 ### profile set
@@ -502,7 +502,7 @@ github.com/acme/widget  main    clean  up to date
 ```
 
 A repository `status` could not inspect still gets a row, `STATE` `error` and `SYNC` `-`, with
-the error also printed on stderr; this is the one failure mode that does not depend on
+the error also printed on stderr. This is the one failure mode that does not depend on
 `--strict` at all.
 
 Exit codes:
@@ -510,7 +510,7 @@ Exit codes:
 - `0`: every repository was inspected, and, with `--strict`, none was dirty.
 - `1`: one or more repositories could not be inspected at all, or, with `--strict`, one or more
   was dirty.
-- `2`: an argument was given; `status` takes none.
+- `2`: an argument was given, but `status` takes none.
 
 ## sync
 
@@ -535,20 +535,20 @@ Exit codes:
 
 - `0`: every repository fetched successfully, or the root holds none to fetch.
 - `1`: one or more repositories failed to fetch.
-- `2`: an argument was given; `sync` takes none.
+- `2`: an argument was given, but `sync` takes none.
 
 ## open
 
 Opens one repository's remote in the platform's own browser command (`open` on macOS, `xdg-open`
-on Linux, `rundll32 url.dll,FileProtocolHandler` on Windows); nothing it launches is itself a
+on Linux, `rundll32 url.dll,FileProtocolHandler` on Windows). Nothing it launches is itself a
 dependency gitcd carries. Before launching, `open` checks that the URL is `https://` and holds
-only letters, digits and `- . _ ~ / : %`, and fails with exit code 1 otherwise; `--print` is not
+only letters, digits and `- . _ ~ / : %`, and fails with exit code 1 otherwise. `--print` is not
 checked. `query`, defaulting to `.`, resolves exactly as `path` resolves one: a literal path or
 `.` is used as given, a query holding a `/` is a `host/owner/repo` shorthand that must already
 be cloned, and anything else is an exact repository name search, a linked worktree included.
 
 - `--print` prints the URL on stdout instead of launching a browser. This is the only path a
-  test exercises; launching a real browser is never something a test does.
+  test exercises. A test never launches a real browser.
 - `--verbose` enables debug logging on stderr.
 
 ```sh
@@ -627,7 +627,7 @@ Exit codes:
 
 - `0`: no finding is outstanding, after `--fix` repaired what it could when it was given.
 - `1`: one or more findings remain outstanding.
-- `2`: an argument was given; `doctor` takes none.
+- `2`: an argument was given, but `doctor` takes none.
 
 ## adopt
 
@@ -635,18 +635,21 @@ Moves one existing clone, not necessarily made by gitcd, into the path the confi
 renders for its own remote, fixes a stale `gitcd.profile` pin, and prints the old and the new
 path, one per line, on stdout.
 
-`adopt` refuses outright, before asking anything: a repository with `extensions.worktreeConfig`
-enabled, since that setting lets a worktree carry its own copy of a config key gitcd's identity
-writes normally assume are shared, and nothing in `adopt` resolves which of the two a given key
-would need; a linked worktree itself, and a main checkout that still has one, since moving
-either end without the other breaks the pair; and a bare repository.
+`adopt` refuses outright, before asking anything, in three cases:
+
+- A repository with `extensions.worktreeConfig` enabled. That setting lets a worktree carry its
+  own copy of a config key gitcd's identity writes normally assume are shared, and nothing in
+  `adopt` resolves which of the two a given key would need.
+- A linked worktree itself, and a main checkout that still has one, since moving either end
+  without the other breaks the pair.
+- A bare repository.
 
 - `--yes` moves without asking first. Without it, `adopt` asks on stderr and reads the answer
-  from stdin; a closed or empty stdin, or anything other than `y` or `yes`, declines.
+  from stdin. A closed or empty stdin, or anything other than `y` or `yes`, declines.
 - `--dry-run` prints the old and the new path without moving or writing anything.
 - `--verbose` enables debug logging on stderr.
 
-Only one path is accepted per run; adopting a whole tree is running this in a loop.
+Only one path is accepted per run. To adopt a whole tree, run this in a loop.
 
 ```sh
 $ gitcd adopt --yes ~/old/widget
@@ -674,7 +677,7 @@ directory for `clone`, `path`, `cd` and `worktree`, also spelled `wt`, when the 
 actually exists. The zsh, fish and PowerShell snippets also register tab completion for `cd`.
 
 The one required argument is `zsh`, `bash`, `fish`, `pwsh` (PowerShell 7) or `powershell`
-(Windows PowerShell 5.1); the two PowerShell editions get an identical snippet.
+(Windows PowerShell 5.1). The two PowerShell editions get an identical snippet.
 
 ```sh
 eval "$(gitcd shell-init zsh)"
@@ -687,7 +690,7 @@ Invoke-Expression (gitcd shell-init pwsh | Out-String)
 Exit codes:
 
 - `0`: the snippet was printed.
-- `1`: the argument was not one of the five recognised shells.
+- `1`: the argument was not one of the five recognized shells.
 - `2`: not exactly one argument was given.
 
 ## version
