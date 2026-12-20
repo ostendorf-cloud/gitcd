@@ -181,7 +181,7 @@ func runAdopt(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 	mkdirTarget := filepath.Dir(newPath)
 	createdFrom := firstMissingAncestor(mkdirTarget)
-	if err := os.MkdirAll(mkdirTarget, 0o755); err != nil {
+	if err := os.MkdirAll(mkdirTarget, 0o755); err != nil { //nolint:gosec // a repository's parent directories and the config directory are ordinary user directories, 0755 as git and mkdir create them
 		if removeErr := removeCreatedAncestor(createdFrom); removeErr != nil {
 			fmt.Fprintf(
 				stderr, "gitcd adopt: create %s: %v (also failed to remove %s, created for the move: %v)\n",

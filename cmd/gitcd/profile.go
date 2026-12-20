@@ -33,6 +33,7 @@ func runProfile(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stderr, profileUsage)
 		return 2
 	}
+	//nolint:gosec // len(args) is checked above; G602 false positive
 	switch args[0] {
 	case "set":
 		return runProfileSet(args[1:], stdout, stderr)
