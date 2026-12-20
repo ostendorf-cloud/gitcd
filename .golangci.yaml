@@ -35,8 +35,10 @@ linters:
       default-signifies-exhaustive: true
     gosec:
       excludes:
-        # gitcd is a git wrapper: it runs git through exec.CommandContext with separate
-        # arguments and no shell, and the arguments it builds are the point.
+        # gitcd runs git and the platform browser command through exec.CommandContext with
+        # separate arguments. No command goes through a shell, cmd.exe included: the Windows
+        # browser launch uses rundll32 url.dll,FileProtocolHandler. The arguments it builds
+        # are the point.
         - G204
         # Reading paths that come from the user's config, flags or home directory.
         - G304
