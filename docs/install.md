@@ -51,6 +51,23 @@ Invoke-Expression (gitcd shell-init pwsh | Out-String)
 - `shell-init` knows no Command Prompt (`cmd.exe`). There `gitcd path <query>` still prints
   the path, but nothing changes the directory.
 
+## From source
+
+With [mise](https://mise.jdx.dev) installed. mise installs `task` and Go:
+
+```sh
+mise trust
+mise install
+task build
+```
+
+- Run `mise x -- task build` when mise is not activated in the shell.
+- `task build` writes `bin/gitcd`, built with the Go version `mise.toml` pins.
+  `go build -o bin/gitcd ./cmd/gitcd` does the same with any Go that `go.mod` allows, which
+  names the minimum version.
+- The release pipeline sets the version, the commit and the build date. A binary built from
+  source reports `gitcd dev (commit none, built unknown)`.
+
 ## Release archives
 
 Every release on GitHub carries a `tar.gz` per Linux and macOS system and a `zip` for Windows,

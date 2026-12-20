@@ -220,6 +220,6 @@ Removes everything this chart created. Nothing stays behind.
 - [`helm-unittest`](https://github.com/helm-unittest/helm-unittest), run with
   `helm unittest charts/gitcd-site`. Every render-time guard has a `failedTemplate` case.
 
-`task lint:helm`, `task validate:kubeconform` and `task test:helm` run them, each in its own CI
-job, and build the chart dependencies first. A live install into a cluster is not part of this
-static verification.
+`task check:chart-lint`, `task check:chart-kubeconform` and `task check:chart-unittest` run them,
+each in its own CI job, and build the chart dependencies first. A live install into a cluster is
+not part of this static verification.

@@ -35,13 +35,13 @@ gitcd publishes a Homebrew formula (`brews`) to `ostendorf-cloud/homebrew-tap`, 
 
 ## Consequences
 
-- `goreleaser check` exits 2 for the deprecated `brews` key. `task lint:goreleaser` accepts
+- `goreleaser check` exits 2 for the deprecated `brews` key. `task check:goreleaser` accepts
   that exit only when the `brews` notice is the single deprecation reported. Any other
   deprecation or an invalid file still fails.
 - GoReleaser removes deprecated options only on major versions ("Deprecated options are only
   removed on major versions of GoReleaser", <https://goreleaser.com/deprecations/>). With the pin
   at the major `2`, `brews` keeps working until a v3 is adopted. The config may then be invalid
-  and `task lint:goreleaser` fails visibly.
+  and `task check:goreleaser` fails visibly.
 - The formula depends on `git` (`depends_on "git"`), since the commands that touch repositories
   shell out to it. The formula's own `test do` block only runs `gitcd version` and does not need git.
 - The tap runs `brew audit --strict` on every formula. The `desc` stays under 80 characters for
@@ -53,7 +53,7 @@ gitcd publishes a Homebrew formula (`brews`) to `ostendorf-cloud/homebrew-tap`, 
 - The release therefore removes that one line after goreleaser rendered it, with
   `scripts/strip-formula-version.sh`, an explicit and tested step instead of a goreleaser
   option. It runs before the formula is hashed, uploaded, verified and pushed, and
-  `task test:formula` runs it on the snapshot, so the skeleton in
+  `task check:formula` runs it on the snapshot, so the skeleton in
   `scripts/check-homebrew-formula.sh` has no version line. The step refuses, with the file
   untouched, unless exactly one version line (two spaces of indent) exists and every `url` is a
   `https://github.com/<owner>/<repo>/releases/download/v<major>.<minor>.<patch>/<archive>.tar.gz`
@@ -69,7 +69,7 @@ gitcd publishes a Homebrew formula (`brews`) to `ostendorf-cloud/homebrew-tap`, 
   with a build part that is not flagged as one (`v1.0.0+build-1`).
 - A `formula-audit` job in `checks.yaml` runs `brew audit --strict` and `brew style` on the
   stripped snapshot formula in a scratch tap on `ubuntu-latest` and `macos-latest`, like the
-  tap's own `lint-formula` (`task lint:formula-audit`, CI only), so a rejection by the tap
+  tap's own `lint-formula` (`task check:formula-audit`, CI only), so a rejection by the tap
   shows before a release.
 - A manual re-push (`workflow_dispatch`) of `v0.1.0` cannot work from the new `main`: that
   release's formula asset still has its version line, which the skeleton refuses. The tap

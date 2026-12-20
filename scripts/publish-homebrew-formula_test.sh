@@ -135,7 +135,7 @@ normalise() {
 }
 
 # valid_formula tag [version] prints a formula in the shape the release
-# publishes: goreleaser's, as the snapshot build in task test:formula shows,
+# publishes: goreleaser's, as the snapshot build in task check:formula shows,
 # without its version line. With a version it prints the version line too,
 # which is what the tap still holds from before the release stripped it.
 valid_formula() {

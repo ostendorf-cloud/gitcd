@@ -9,6 +9,7 @@ tasks:
     cmds:
       - mise trust
       - mise install
+      - git config core.hooksPath hooks/git
 
   build:
     desc: Build the CLI into bin/
@@ -31,51 +32,55 @@ tasks:
     cmds:
       - ./scripts/generate-git-config-keys.sh
 
-  lint:fmt:
+  check:go-fmt:
     desc: Go format check through golangci-lint
     cmds:
       - golangci-lint fmt --diff
 
-  lint:vet:
+  check:go-vet:
     desc: Go vet
     cmds:
       - go vet ./...
 
-  lint:golangci:
+  # --allow-parallel-runners: check:go-lint and check:site-go-lint run side by side under
+  # "task check", and golangci-lint refuses a second instance on one cache without the flag.
+  check:go-lint:
     desc: Go lint
     cmds:
-      - golangci-lint run
+      - golangci-lint run --allow-parallel-runners
 
-  lint:license:
-    desc: License header check for every Go and shell source file
+  # addlicense cannot check a file without an extension, so hooks/git/commit-msg is covered by
+  # check:license-spdx only.
+  check:license-headers:
+    desc: License header check for every Go, shell and Python source file
     cmds:
       - |
         addlicense -check -c "Simon Ostendorf" -y 2026 -l apache -s=only \
-          $(find . \( -name "*.go" -o -name "*.sh" \) \
+          $(find . \( -name "*.go" -o -name "*.sh" -o -name "*.py" \) \
             -not -path "./.git/*" -not -path "./.claude/*" -not -path "./bin/*" -not -path "./dist/*" \
             -not -path "*/node_modules/*")
 
-  lint:license-spdx:
+  check:license-spdx:
     desc: Every covered source file names the license of LICENSE
     cmds:
       - scripts/check-license-spdx.sh
 
-  lint:markdown:
+  check:markdown-lint:
     desc: Markdown lint
     cmds:
       - markdownlint-cli2 "**/*.md"
 
-  lint:yaml:
+  check:yaml-lint:
     desc: YAML lint
     cmds:
       - yamllint .
 
-  lint:actions:
+  check:actions-lint:
     desc: GitHub Actions workflow lint
     cmds:
       - actionlint
 
-  lint:goreleaser:
+  check:goreleaser:
     desc: goreleaser configuration lint
     cmds:
       # goreleaser check exits 2 for a valid file that uses a deprecated
@@ -88,12 +93,12 @@ tasks:
         out="$(NO_COLOR=1 goreleaser check 2>&1)" || status=$?
         echo "$out" | scripts/check-goreleaser-output.sh "$status"
 
-  lint:shell:
+  check:shell-lint:
     desc: Shell script lint for this repository's own CI scripts
     cmds:
       - shellcheck scripts/*.sh
 
-  lint:docker:
+  check:dockerfile-lint:
     desc: Dockerfile lint
     cmds:
       - hadolint site/Dockerfile
@@ -112,7 +117,7 @@ tasks:
     cmds:
       - helm dependency build charts/gitcd-site
 
-  lint:helm:
+  check:chart-lint:
     desc: Helm chart lint
     deps: [helm:deps]
     vars:
@@ -136,7 +141,7 @@ tasks:
   # -schema-location, after the default one, adds the community CRDs-catalog
   # (https://github.com/datreeio/CRDs-catalog). It reads that catalog over the network,
   # so this target needs one.
-  validate:kubeconform:
+  check:chart-kubeconform:
     desc: Schema validation of the rendered Helm chart
     deps: [helm:deps]
     vars:
@@ -182,7 +187,7 @@ tasks:
       - mkdir -p .task/helm-plugins
       - ln -s "$(mise where 'github:helm-unittest/helm-unittest')" .task/helm-plugins/unittest
 
-  test:helm:
+  check:chart-unittest:
     desc: Helm chart unit tests
     deps: [helm:plugins, helm:deps]
     env:
@@ -190,22 +195,22 @@ tasks:
     cmds:
       - helm unittest charts/gitcd-site
 
-  lint:secrets:
+  check:secrets:
     desc: Secret scan over the git history
     cmds:
       - gitleaks git --no-banner --redact
 
-  test:go:
+  check:go-test:
     desc: Go tests with the race detector
     cmds:
       - go test -race -count=1 ./...
 
-  test:pwsh:
+  check:pwsh:
     desc: Run the "gitcd shell-init pwsh" snippet under a real PowerShell process
     cmds:
       - go test -race -count=1 -run TestShellWrapper_ExecutesInPowerShell ./cmd/gitcd/...
 
-  test:shell:
+  check:shell-test:
     desc: Shell script tests for this repository's own CI scripts
     cmds:
       - scripts/publish-release-assets_test.sh
@@ -218,10 +223,20 @@ tasks:
       - scripts/verify-winget-release_test.sh
       - scripts/submit-winget_test.sh
 
-  test:winget:
-    desc: Render the winget manifest from a snapshot build and check it
+  # One snapshot build for both check:winget and check:formula. Each used to run its own
+  # "goreleaser release --clean", and two of them in parallel would clean and fill dist/ at the
+  # same time.
+  release:snapshot:
+    desc: Build a snapshot release into dist/ for the formula and winget checks
+    internal: true
+    run: once
     cmds:
       - goreleaser release --snapshot --clean --skip=announce,validate,publish,sign
+
+  check:winget:
+    desc: Render the winget manifest from a snapshot build and check it
+    deps: [release:snapshot]
+    cmds:
       - |
         set -- dist/winget/manifests/o/OstendorfCloud/gitcd/*/
         [ "$#" -eq 1 ] && [ -d "$1" ] || { echo "expected exactly one winget version directory" >&2; exit 1; }
@@ -236,10 +251,10 @@ tasks:
         tag="$(grep -m1 -oE 'releases/download/[^/]+' "${dir}/OstendorfCloud.gitcd.installer.yaml" | cut -d/ -f3)"
         scripts/check-winget-manifest.sh "${dir}" "${tag}" "${checksums}" "${version}"
 
-  test:formula:
+  check:formula:
     desc: Render the Homebrew formula from a snapshot build and check it
+    deps: [release:snapshot]
     cmds:
-      - goreleaser release --snapshot --clean --skip=announce,validate,publish,sign
       - |
         f=dist/homebrew/Formula/gitcd.rb
         test -s "$f"
@@ -261,12 +276,12 @@ tasks:
 
   # CI only: not part of "check", because it needs Homebrew and taps a scratch
   # tap named gitcd-ci/audit for the duration of the run, like the tap
-  # repository's own lint:formula. It audits the formula test:formula renders
+  # repository's own lint-formula job. It audits the formula check:formula renders
   # and strips, so a release cannot publish what the tap's audit would reject.
-  lint:formula-audit:
+  check:formula-audit:
     desc: brew audit --strict and brew style on the snapshot formula
     cmds:
-      - task: test:formula
+      - task: check:formula
       - scripts/audit-formula.sh dist/homebrew/Formula/gitcd.rb
 
   # The site at gitcd.ostendorf.cloud, a nested Go module in site/ with a Vue
@@ -289,28 +304,28 @@ tasks:
     cmds:
       - pnpm install --frozen-lockfile
 
-  site:web:lint:
+  check:site-web-lint:
     desc: ESLint over the site's web package
     dir: site/web
     deps: [site:web:install]
     cmds:
       - pnpm run lint
 
-  site:web:format:
+  check:site-web-format:
     desc: Prettier check over the site's web package
     dir: site/web
     deps: [site:web:install]
     cmds:
       - pnpm run format:check
 
-  site:web:types:
+  check:site-web-types:
     desc: Type check the site's web package
     dir: site/web
     deps: [site:docs, site:web:install]
     cmds:
       - pnpm run typecheck
 
-  site:web:test:
+  check:site-web-test:
     desc: Unit tests of the site's web package, including the theme contrast
     dir: site/web
     deps: [site:docs, site:web:install]
@@ -333,25 +348,25 @@ tasks:
       - task: site:web:build
       - pnpm run prerender
 
-  site:lint:fmt:
+  check:site-go-fmt:
     desc: Go format check of the site module through golangci-lint
     dir: site
     cmds:
       - golangci-lint fmt --diff
 
-  site:lint:vet:
+  check:site-go-vet:
     desc: Go vet of the site module
     dir: site
     cmds:
       - go vet ./...
 
-  site:lint:golangci:
+  check:site-go-lint:
     desc: Go lint of the site module
     dir: site
     cmds:
-      - golangci-lint run
+      - golangci-lint run --allow-parallel-runners
 
-  site:test:go:
+  check:site-go-test:
     desc: Go tests of the site module, against the real prerendered build
     dir: site
     cmds:
@@ -365,6 +380,11 @@ tasks:
       - task: site:web:prerender
       - go build -o ../bin/gitcd-site ./cmd/frontend
 
+  check:site-build:
+    desc: The site server builds
+    cmds:
+      - task: site:build
+
   # The build context is the repository root: the image renders README.md and docs/ itself.
   # Both image targets need a container engine, so they stay outside "check", see AGENTS.md.
   site:image:build:
@@ -372,7 +392,7 @@ tasks:
     cmds:
       - docker build --file site/Dockerfile --tag gitcd-site:local .
 
-  site:image:smoke:
+  check:site-image-smoke:
     desc: Build the site image, start it and assert it serves the site
     deps: [site:image:build]
     cmds:
@@ -380,45 +400,90 @@ tasks:
 
   # CI only: not part of "check", because it needs a container engine for kind, like the image
   # targets above. The cluster is deleted on every exit, see scripts/test-chart-install.sh.
-  test:chart-install:
+  check:chart-install:
     desc: Install the chart into a kind cluster with the local site image and probe the pod
     deps: [site:image:build]
     cmds:
       - scripts/test-chart-install.sh gitcd-site:local
 
-  check:
-    desc: Every check, one after another
+  check:go-build:
+    desc: The CLI builds
     cmds:
-      - task: lint:fmt
-      - task: lint:vet
-      - task: lint:golangci
-      - task: lint:license
-      - task: lint:license-spdx
-      - task: lint:markdown
-      - task: lint:yaml
-      - task: lint:actions
-      - task: lint:goreleaser
-      - task: lint:shell
-      - task: lint:docker
-      - task: lint:helm
-      - task: validate:kubeconform
-      - task: lint:secrets
-      - task: test:go
-      - task: test:pwsh
-      - task: test:shell
-      - task: test:formula
-      - task: test:winget
-      - task: test:helm
       - task: build
-      - task: site:lint:fmt
-      - task: site:lint:vet
-      - task: site:lint:golangci
-      - task: site:web:lint
-      - task: site:web:format
-      - task: site:web:types
-      - task: site:web:test
-      - task: site:test:go
-      - task: site:build
+
+  check:commit-signatures:
+    desc: GitHub reports every commit of the pull request as verified. Skipped outside a pull request
+    cmds:
+      - python scripts/check_commit_signatures.py
+
+  check:commit-signoff:
+    desc: Every commit of a range has a Signed-off-by line, by default origin/main to HEAD
+    vars:
+      BASE: '{{.BASE | default "origin/main"}}'
+      HEAD: '{{.HEAD | default "HEAD"}}'
+    cmds:
+      - python scripts/check_commits.py signoff "{{.BASE}}" "{{.HEAD}}"
+
+  check:commit-subjects:
+    desc: Every commit of a range has a Conventional Commit subject, by default origin/main to HEAD
+    vars:
+      BASE: '{{.BASE | default "origin/main"}}'
+      HEAD: '{{.HEAD | default "HEAD"}}'
+    cmds:
+      - python scripts/check_commits.py subjects "{{.BASE}}" "{{.HEAD}}"
+
+  check:scripts-lint:
+    desc: Lint and format check of the Python scripts
+    cmds:
+      - ruff check .
+      - ruff format --check .
+
+  check:scripts-test:
+    desc: Unit tests of the Python scripts
+    cmds:
+      - python -m unittest discover -s tests -p "test_*.py"
+
+  # Every check runs as a dependency, so they run in parallel. CI-only checks stay out because
+  # they need Homebrew or a container engine: check:formula-audit, check:site-image-smoke and
+  # check:chart-install. See AGENTS.md.
+  check:
+    desc: Every check, in parallel
+    deps:
+      - check:actions-lint
+      - check:chart-kubeconform
+      - check:chart-lint
+      - check:chart-unittest
+      - check:commit-signatures
+      - check:commit-signoff
+      - check:commit-subjects
+      - check:dockerfile-lint
+      - check:formula
+      - check:go-build
+      - check:go-fmt
+      - check:go-lint
+      - check:go-test
+      - check:go-vet
+      - check:goreleaser
+      - check:license-headers
+      - check:license-spdx
+      - check:markdown-lint
+      - check:pwsh
+      - check:scripts-lint
+      - check:scripts-test
+      - check:secrets
+      - check:shell-lint
+      - check:shell-test
+      - check:site-build
+      - check:site-go-fmt
+      - check:site-go-lint
+      - check:site-go-test
+      - check:site-go-vet
+      - check:site-web-format
+      - check:site-web-lint
+      - check:site-web-test
+      - check:site-web-types
+      - check:winget
+      - check:yaml-lint
 
   fmt:
     desc: Format Go code

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Table driven tests for check-winget-manifest.sh: one accepted manifest set,
 # in the shape goreleaser generates, and a list of altered sets that must each
-# be rejected. The real snapshot manifests are accepted by "task test:winget",
+# be rejected. The real snapshot manifests are accepted by "task check:winget",
 # which runs the same script on them.
 set -euo pipefail
 

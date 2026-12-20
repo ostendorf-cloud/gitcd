@@ -15,7 +15,7 @@
 # Homebrew's audit flags it as redundant with the version in the URLs. A
 # formula that still has one is rejected.
 #
-# The shapes come from a snapshot build (task test:formula runs this script
+# The shapes come from a snapshot build (task check:formula runs this script
 # on one), so a change to the brews entry that alters the generated lines
 # fails there first and this list is updated with it.
 set -euo pipefail
@@ -211,7 +211,7 @@ fi
 # order and the indentation included, as goreleaser writes it. Ruby ignores
 # indentation, so a reordering of allowed lines (dropping the CPU guards,
 # moving a line into another block) passes every check above and changes what
-# the formula does. "task test:formula" runs this on a snapshot build, so a
+# the formula does. "task check:formula" runs this on a snapshot build, so a
 # change to the brews entry has to update the skeleton below.
 compare_dir="$(mktemp -d "${TMPDIR:-/tmp}/check-homebrew-formula.XXXXXXXX")"
 trap 'rm -rf "${compare_dir}"' EXIT
