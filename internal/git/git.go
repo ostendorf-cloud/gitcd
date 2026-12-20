@@ -41,7 +41,7 @@ func Clone(ctx context.Context, remoteURL, dest string, progress io.Writer) erro
 // "gitcd clone --profile" uses to apply an identity at clone time, rather
 // than relying on the includeIf chain "gitcd apply" renders.
 func CloneWithConfig(ctx context.Context, remoteURL, dest string, config map[string]string, progress io.Writer) error {
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil { //nolint:gosec // a repository's parent directories and the config directory are ordinary user directories, 0755 as git and mkdir create them
 		return fmt.Errorf("git: create %s: %w", filepath.Dir(dest), err)
 	}
 

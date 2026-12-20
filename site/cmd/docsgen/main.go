@@ -62,10 +62,10 @@ func run(args []string) error {
 	if err != nil {
 		return fmt.Errorf("docsgen: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil { //nolint:gosec // build output in the source tree, read by the web build; ordinary 0755/0644
 		return fmt.Errorf("docsgen: %w", err)
 	}
-	if err := os.WriteFile(*out, append(body, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(*out, append(body, '\n'), 0o644); err != nil { //nolint:gosec // build output in the source tree, read by the web build; ordinary 0755/0644
 		return fmt.Errorf("docsgen: %w", err)
 	}
 	return nil

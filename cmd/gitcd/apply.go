@@ -135,7 +135,7 @@ func ensurePrivateDir(dir string) error {
 	if err := os.MkdirAll(dir, managedDirMode); err != nil {
 		return fmt.Errorf("create %s: %w", dir, err)
 	}
-	if err := os.Chmod(dir, managedDirMode); err != nil {
+	if err := os.Chmod(dir, managedDirMode); err != nil { //nolint:gosec // managedDirMode is 0700 on a directory; G302 expects a file mode
 		return fmt.Errorf("set permissions on %s: %w", dir, err)
 	}
 	return nil

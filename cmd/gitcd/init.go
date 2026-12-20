@@ -507,7 +507,7 @@ func moveGlobalIdentity(
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(cfgPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(cfgPath), 0o755); err != nil { //nolint:gosec // a repository's parent directories and the config directory are ordinary user directories, 0755 as git and mkdir create them
 		return fmt.Errorf("create %s: %w", filepath.Dir(cfgPath), err)
 	}
 
