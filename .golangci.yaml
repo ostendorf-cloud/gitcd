@@ -8,16 +8,40 @@ formatters:
 linters:
   default: standard
   enable:
+    - bodyclose
+    - contextcheck
     - errorlint
+    - exhaustive
     - gocritic
+    - gosec
     - govet
     - misspell
     - noctx
     - revive
     - sloglint
+    - sqlclosecheck
     - unconvert
     - unparam
+  exclusions:
+    rules:
+      # The tests build fixture repositories and files under t.TempDir(); G101 hits
+      # there are fake test credentials. Every other linter keeps running on tests.
+      - path: _test\.go
+        linters:
+          - gosec
   settings:
+    exhaustive:
+      # A switch with an explicit default is a deliberate catch-all.
+      default-signifies-exhaustive: true
+    gosec:
+      excludes:
+        # gitcd is a git wrapper: it runs git through exec.CommandContext with separate
+        # arguments and no shell, and the arguments it builds are the point.
+        - G204
+        # Reading paths that come from the user's config, flags or home directory.
+        - G304
+        # Writing paths that come from the user's config, flags or home directory.
+        - G703
     errcheck:
       check-type-assertions: true
       exclude-functions:

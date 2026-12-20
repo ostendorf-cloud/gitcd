@@ -120,6 +120,7 @@ task image:site      # the site image as gitcd-site:local, needs a container eng
   skips on Windows with a reason.
 - Errors wrap with `%w` and name the component.
 - Logging through `log/slog`, configured in `main`, quiet by default, `--verbose` for debug.
+- gosec skips G204, G304, G703 and every `_test.go` file; the reasons are in `.golangci.yaml`.
 - Secrets never reach a log line or an error message gitcd constructs itself.
 - License header first in every `.go` file, a blank line, then the package comment where one
   exists:
@@ -183,3 +184,7 @@ task image:site      # the site image as gitcd-site:local, needs a container eng
   before it uploads anything (`decisions/0004-keyless-signing.md`), and hands each tag's formula
   sha256 to the `homebrew` job as the `formula-hashes` step output. release-me's copy does none
   of these, so a port in either direction must keep or drop those parts deliberately.
+- Two deviations from the `go` skill, kept so the output stays unchanged. Logging uses slog's
+  text handler on stderr, not JSON, because gitcd is an interactive CLI whose stderr a person
+  reads. `version` and `--version` print `gitcd <version> (commit <c>, built <d>)`, one line on
+  stdout, exit 0, where the skill's reference names only the commit.
