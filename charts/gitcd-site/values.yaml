@@ -23,7 +23,7 @@ privacyUrl: ""
 behindTlsProxy: false
 
 # Stateless: more than one replica is harmless, every pod serves the same
-# pages. The page rate limit is per pod, so several replicas weaken it.
+# pages.
 replicaCount: 1
 
 image:

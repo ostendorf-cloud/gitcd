@@ -4,6 +4,7 @@ coverage.out
 .DS_Store
 node_modules/
 apps/*/.output/
+apps/*/dist
 apps/*/.nuxt/
 apps/*/test-results/
 apps/*/playwright-report/

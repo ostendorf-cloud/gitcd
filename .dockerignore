@@ -4,4 +4,5 @@ bin
 dist
 **/node_modules
 apps/*/.output
+apps/*/dist
 apps/*/.nuxt
