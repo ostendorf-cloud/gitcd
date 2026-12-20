@@ -1,7 +1,7 @@
 apiVersion: v2
 name: gitcd-site
 description: >-
-  The landing page and documentation of gitcd: one Go workload serving a prerendered Vue 3 site.
+  The landing page of gitcd: the prerendered Nuxt site, served by static-server.
 type: application
 # version and appVersion are stamped by release-me on every release; see release-me.yaml.
 version: 0.2.0
@@ -14,7 +14,7 @@ maintainers:
     email: github@simon-ostendorf.de
 keywords:
   - website
-  - vue
+  - static-site
 dependencies:
   # The NetworkPolicy helpers, see templates/networkpolicy.yaml. A library chart: it renders no
   # object of its own, so the ServiceMonitor is a copied template. Pinned to an exact version: below

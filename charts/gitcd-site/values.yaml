@@ -1,11 +1,26 @@
 # Default values for gitcd-site.
 # This is a YAML-formatted file.
 #
-# One workload: the prerendered gitcd site, served by govue's frontend package.
-# The image embeds the pages, the documentation and the legal page texts. The
-# operator named in the imprint and the privacy statement is not in the image:
-# it comes from operator below, and the render fails without the five
-# required fields. The values are public page content, not secrets.
+# One workload: the prerendered gitcd landing page, served by the static-server base image. The
+# page is built once. The public address and the links below are written into it when the
+# container starts. None of them is a secret, they are public page content.
+
+# The public address of the site with its path, without a trailing slash, for example
+# https://gitcd.example.org. Canonical links, the sitemap and robots.txt carry it. Empty keeps
+# the default of the image.
+publicUrl: ""
+# The source repository. The page links it in the header, the hero and the footer. Empty removes
+# the links. The image has the public repository as its default, so the chart sets it too.
+repositoryUrl: "https://github.com/ostendorf-cloud/gitcd"
+# The documentation. The header, the hero and the closing section link it. Empty removes the
+# links. The default is the docs folder of the repository.
+docsUrl: "https://github.com/ostendorf-cloud/gitcd/tree/main/docs"
+# The imprint and the privacy policy, hosted by you. The footer links them. Empty removes the link.
+imprintUrl: ""
+privacyUrl: ""
+
+# A proxy ends TLS in front of the server. The server then sends Strict-Transport-Security.
+behindTlsProxy: false
 
 # Stateless: more than one replica is harmless, every pod serves the same
 # pages. The page rate limit is per pod, so several replicas weaken it.
@@ -32,7 +47,7 @@ serviceAccount:
 podAnnotations: {}
 podLabels: {}
 
-# Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532.
+# Matches the static-server base image, uid/gid 65532.
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532
@@ -50,13 +65,13 @@ securityContext:
 
 service:
   type: ClusterIP
-  # Also used as the container port and for the NetworkPolicy: must match the
-  # port the site listens on (LISTEN_ADDR, ":8080" by default, which this chart
-  # never overrides). This is the only port the Ingress or HTTPRoute routes to.
-  port: 8080
-  # govue's admin listener: health, readiness and metrics, never routed by this
-  # chart's own Ingress or HTTPRoute. Must match ADMIN_ADDR (":8081" by default).
-  adminPort: 8081
+  # Also used as the container port and for the NetworkPolicy. The chart sets
+  # STATIC_SERVER_LISTEN_ADDR to it. This is the only port the Ingress or HTTPRoute
+  # routes to, and the one of the health endpoint.
+  port: 3000
+  # The Prometheus endpoint of static-server, never routed by this chart's own
+  # Ingress or HTTPRoute. The chart sets STATIC_SERVER_METRICS_LISTEN_ADDR to it.
+  metricsPort: 9091
 
 resources:
   requests:
@@ -69,8 +84,8 @@ resources:
     memory: 128Mi
 
 startupProbe:
-  # Disabled by default: startup only loads the embedded pages, which is not
-  # expected to be slow enough to need one.
+  # Disabled by default: static-server reads the site once when it starts, which is
+  # not expected to be slow enough to need one.
   enabled: false
   initialDelaySeconds: 0
   periodSeconds: 5
@@ -116,17 +131,6 @@ networkPolicy:
           matchLabels:
             k8s-app: kube-dns
 
-  # Egress to Umami, rendered only while config.umami.url is set, on the port
-  # that URL names: 443 for https, 80 for plain http, or the port in the URL.
-  # Page views are counted on the server, so the pod reports every counted page.
-  # Empty opens that port to any destination. For example Umami outside the
-  # cluster:
-  #   to:
-  #     - ipBlock:
-  #         cidr: 203.0.113.10/32
-  umami:
-    to: []
-
   # Ingress sources, unlike "to" a list of peers that may reach a port.
   #
   # Who may reach the http port. An empty list renders no rule for that port
@@ -138,12 +142,11 @@ networkPolicy:
   ingressController:
     from: []
 
-  # Who may scrape the admin port (health, readiness, metrics), through the
-  # scraperRule helper of the library. The default is every pod of the
-  # namespace monitoring. That namespace and the admin port 8081 are unverified
-  # defaults: check them against the collector of the cluster and override
-  # "from" where they differ. Must not be empty: an empty list fails the render,
-  # because the admin port would open to every source.
+  # Who may scrape the metrics port, through the scraperRule helper of the
+  # library. The default is every pod of the namespace monitoring. That namespace
+  # is an unverified default: check it against the collector of the cluster and
+  # override "from" where it differs. Must not be empty: an empty list fails the
+  # render, because the metrics port would open to every source.
   scraper:
     from:
       - namespaceSelector:
@@ -155,8 +158,8 @@ networkPolicy:
   extraIngress: []
   extraEgress: []
 
-# Scraping of the admin port, the shared metrics contract of the ostendorf-netpol
-# library chart. The ServiceMonitor scrapes the Service port named admin, path
+# Scraping of the metrics port, the shared metrics contract of the ostendorf-netpol
+# library chart. The ServiceMonitor scrapes the Service port named metrics, path
 # /metrics. Whoever scrapes must also pass the NetworkPolicy, see
 # networkPolicy.scraper above.
 metrics:
@@ -182,7 +185,7 @@ ingress:
   className: ""
   annotations: {}
   # Required when enabled. Hosts only: the path is fixed, "/" to the http port,
-  # never the admin port.
+  # never the metrics port.
   hosts: []
   tls: []
 
@@ -210,52 +213,3 @@ httpRoute:
     # Optional: the specific listener to attach to, when the Gateway exposes
     # more than one.
     sectionName: ""
-
-# The operator of the site, named in the imprint and the privacy statement.
-# Rendered as OPERATOR_* variables, which govue's operator package reads at
-# start. name, street, postalCode, city and email are required: the render
-# fails while one is empty, and the site refuses to start without them. The
-# chart carries no default, since a placeholder here would end up on a public
-# legal page. The optional fields are left out of the pages when empty. This
-# key was config.operator before the move to the top level: the render fails
-# while a values file still sets the old key.
-operator:
-  name: ""
-  street: ""
-  postalCode: ""
-  city: ""
-  email: ""
-  country: ""
-  phone: ""
-  representative: ""
-  register: ""
-  vatId: ""
-  contentResponsible: ""
-  # Contact for data protection questions, when it differs from email.
-  dataProtection: ""
-
-# Application settings, rendered as environment variables only when set.
-config:
-  # TRUSTED_PROXIES: comma separated CIDRs of the proxies in front of the
-  # service, whose X-Forwarded-For header is believed. Required while an Ingress
-  # or HTTPRoute is enabled, and a value of only commas and whitespace counts as
-  # empty: with it empty every request comes from the proxy's own address, so
-  # every visitor shares one bucket in each limiter, the page rate limit here,
-  # and page view counting sees only the proxy. No default: the range is the
-  # cluster's. Empty trusts no header. List the pods of the ingress controller or
-  # Gateway, not the whole pod range. values.schema.json refuses a range with the
-  # prefix length 0, such as 0.0.0.0/0 or ::/0.
-  trustedProxyCidrs: ""
-  # SITE_URL: the public origin the site is served from. Empty keeps the
-  # application default.
-  siteUrl: ""
-  # Server side page view counting through Umami. Neither value is a secret: the
-  # URL carries no credentials and the website id is a public identifier.
-  # Counting is off unless both are set, and setting only one fails the render,
-  # as it fails the start.
-  umami:
-    # UMAMI_URL: base URL of the Umami instance, https (or plain http only for a
-    # name inside the cluster).
-    url: ""
-    # UMAMI_WEBSITE_ID: the website's UUID in Umami.
-    websiteId: ""

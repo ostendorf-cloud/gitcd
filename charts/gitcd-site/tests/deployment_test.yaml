@@ -1,8 +1,6 @@
 suite: Deployment
 templates:
   - templates/deployment.yaml
-values:
-  - values/operator.yaml
 tests:
   - it: renders one Deployment named after the release
     asserts:
@@ -39,147 +37,115 @@ tests:
             app.kubernetes.io/name: gitcd-site
             app.kubernetes.io/instance: RELEASE-NAME
 
-  - it: renders only the five required operator variables by default
+  - it: sets the listen address, the metrics address and the links of the page by default
     asserts:
       - equal:
           path: spec.template.spec.containers[0].env
           value:
-            - name: OPERATOR_NAME
-              value: Example Operator
-            - name: OPERATOR_STREET
-              value: Example Street 1
-            - name: OPERATOR_POSTAL_CODE
-              value: "12345"
-            - name: OPERATOR_CITY
-              value: Example City
-            - name: OPERATOR_EMAIL
-              value: contact@example.org
+            - name: STATIC_SERVER_LISTEN_ADDR
+              value: ":3000"
+            - name: STATIC_SERVER_METRICS_LISTEN_ADDR
+              value: "0.0.0.0:9091"
+            - name: STATIC_SERVER_VAR_REPOSITORY_URL
+              value: https://github.com/ostendorf-cloud/gitcd
+            - name: STATIC_SERVER_VAR_DOCS_URL
+              value: https://github.com/ostendorf-cloud/gitcd/tree/main/docs
+            - name: STATIC_SERVER_VAR_IMPRINT_URL
+              value: ""
+            - name: STATIC_SERVER_VAR_PRIVACY_URL
+              value: ""
+            - name: STATIC_SERVER_BEHIND_TLS_PROXY
+              value: "false"
 
-  - it: renders TRUSTED_PROXIES from config.trustedProxyCidrs
+  - it: renders STATIC_SERVER_PUBLIC_URL from publicUrl
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8,fd00::/8
+      publicUrl: https://gitcd.example.org
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
           content:
-            name: TRUSTED_PROXIES
-            value: 10.0.0.0/8,fd00::/8
-
-  - it: renders TRUSTED_PROXIES trimmed of the whitespace around the value
-    set:
-      config:
-        trustedProxyCidrs: "  10.0.0.0/8, fd00::/8 \t"
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: TRUSTED_PROXIES
-            value: 10.0.0.0/8, fd00::/8
-
-  # A value with no entry holds no proxy, so no route is on to refuse it and nothing renders.
-  - it: renders no TRUSTED_PROXIES for a value of only whitespace
-    set:
-      config:
-        trustedProxyCidrs: "  "
-    asserts:
-      - lengthEqual:
-          path: spec.template.spec.containers[0].env
-          count: 5
-
-  - it: renders no TRUSTED_PROXIES for a value of only commas and whitespace
-    set:
-      config:
-        trustedProxyCidrs: " , ,"
-        siteUrl: https://gitcd.example.org
-    asserts:
-      - notContains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: TRUSTED_PROXIES
-          any: true
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: SITE_URL
+            name: STATIC_SERVER_PUBLIC_URL
             value: https://gitcd.example.org
 
-  - it: renders SITE_URL from config.siteUrl
-    set:
-      config:
-        siteUrl: https://gitcd.example.org
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: SITE_URL
-            value: https://gitcd.example.org
-
-  - it: renders both Umami variables together, taken from values
-    set:
-      config:
-        umami:
-          url: https://umami.example.org
-          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: UMAMI_URL
-            value: https://umami.example.org
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: UMAMI_WEBSITE_ID
-            value: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
-
-  - it: never sets a variable the chart does not own
-    set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
-        siteUrl: https://gitcd.example.org
+  - it: renders no STATIC_SERVER_PUBLIC_URL without a publicUrl
     asserts:
       - notContains:
           path: spec.template.spec.containers[0].env
           content:
-            name: LISTEN_ADDR
+            name: STATIC_SERVER_PUBLIC_URL
           any: true
-      - notContains:
+
+  - it: renders the legal addresses from imprintUrl and privacyUrl
+    set:
+      imprintUrl: https://legal.example.org/imprint
+      privacyUrl: https://legal.example.org/privacy
+    asserts:
+      - contains:
           path: spec.template.spec.containers[0].env
           content:
-            name: ALLOW_PLAIN_HTTP
-          any: true
+            name: STATIC_SERVER_VAR_IMPRINT_URL
+            value: https://legal.example.org/imprint
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STATIC_SERVER_VAR_PRIVACY_URL
+            value: https://legal.example.org/privacy
+
+  - it: passes an empty repositoryUrl and docsUrl as empty, so their links are removed
+    set:
+      repositoryUrl: ""
+      docsUrl: ""
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STATIC_SERVER_VAR_REPOSITORY_URL
+            value: ""
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STATIC_SERVER_VAR_DOCS_URL
+            value: ""
+
+  - it: renders the docs address of the values
+    set:
+      docsUrl: https://docs.gitcd.example.org
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STATIC_SERVER_VAR_DOCS_URL
+            value: https://docs.gitcd.example.org
+
+  - it: tells the server a proxy ends TLS when behindTlsProxy is set
+    set:
+      behindTlsProxy: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STATIC_SERVER_BEHIND_TLS_PROXY
+            value: "true"
+
+  - it: follows the configured ports in the listen and metrics addresses
+    set:
+      service:
+        port: 9090
+        metricsPort: 9100
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STATIC_SERVER_LISTEN_ADDR
+            value: ":9090"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STATIC_SERVER_METRICS_LISTEN_ADDR
+            value: "0.0.0.0:9100"
 
   - it: references no Secret, since the site holds none
-    set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
-        siteUrl: https://gitcd.example.org
-        umami:
-          url: https://umami.example.org
-          websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
     asserts:
-      - equal:
-          path: spec.template.spec.containers[0].env
-          value:
-            - name: OPERATOR_NAME
-              value: Example Operator
-            - name: OPERATOR_STREET
-              value: Example Street 1
-            - name: OPERATOR_POSTAL_CODE
-              value: "12345"
-            - name: OPERATOR_CITY
-              value: Example City
-            - name: OPERATOR_EMAIL
-              value: contact@example.org
-            - name: TRUSTED_PROXIES
-              value: 10.0.0.0/8
-            - name: SITE_URL
-              value: https://gitcd.example.org
-            - name: UMAMI_URL
-              value: https://umami.example.org
-            - name: UMAMI_WEBSITE_ID
-              value: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
       - notExists:
           path: spec.template.spec.containers[0].envFrom
       - notExists:
@@ -187,18 +153,36 @@ tests:
       - notExists:
           path: spec.template.spec.containers[0].volumeMounts
 
-  - it: probes the admin port, never the public one
+  - it: leaves out every setting of the old chart
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_NAME
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: UMAMI_URL
+          any: true
+
+  - it: probes the health endpoint on the http port
     asserts:
       - equal:
           path: spec.template.spec.containers[0].livenessProbe.httpGet
           value:
             path: /healthz
-            port: admin
+            port: http
       - equal:
           path: spec.template.spec.containers[0].readinessProbe.httpGet
           value:
-            path: /readyz
-            port: admin
+            path: /healthz
+            port: http
 
   - it: renders no startup probe unless enabled
     asserts:
@@ -214,7 +198,7 @@ tests:
           path: spec.template.spec.containers[0].startupProbe.httpGet
           value:
             path: /healthz
-            port: admin
+            port: http
 
   - it: runs as the non root user of the image, read only, with every capability dropped
     asserts:
@@ -253,11 +237,11 @@ tests:
           path: spec.template.spec.automountServiceAccountToken
           value: false
 
-  - it: exposes the http and admin ports under their configured numbers
+  - it: exposes the http and metrics ports under their configured numbers
     set:
       service:
         port: 9090
-        adminPort: 9091
+        metricsPort: 9091
     asserts:
       - contains:
           path: spec.template.spec.containers[0].ports
@@ -268,6 +252,6 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].ports
           content:
-            name: admin
+            name: metrics
             containerPort: 9091
             protocol: TCP
