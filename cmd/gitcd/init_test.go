@@ -1104,7 +1104,7 @@ func TestRunInit_PreservesConfigModeThroughASymlink(t *testing.T) {
 // TestRunInit_CreatesANewConfigFileWithTheDefaultMode covers the other
 // half of issue 16: a configuration file created where none existed
 // before gets defaultConfigMode, documented in
-// docs/adr/0002-config-write-preserves-file-mode.md, rather than whatever
+// decisions/0002-config-write-preserves-file-mode.md, rather than whatever
 // mode os.CreateTemp or an old hardcoded chmod happened to leave it at.
 func TestRunInit_CreatesANewConfigFileWithTheDefaultMode(t *testing.T) {
 	skipWithoutUnixModes(t)

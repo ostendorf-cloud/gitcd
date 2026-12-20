@@ -14,7 +14,7 @@ gitcd version
   `version` line, Homebrew reads the version from the download URL.
 - The formula installs `git` as a dependency, since the commands that touch repositories shell
   out to git.
-- Why a formula and not a cask: `docs/adr/0003-homebrew-formula-not-cask.md`.
+- Why a formula and not a cask: `decisions/0003-homebrew-formula-not-cask.md`.
 
 ## winget
 
@@ -140,7 +140,7 @@ For maintainers and the infrastructure repository. Keyless signing has no key an
 - Identity: `https://github.com/ostendorf-cloud/gitcd/.github/workflows/release.yaml@refs/heads/main`.
 - Log: the public Rekor instance of Sigstore.
 - Permission: `id-token: write` on the `release` job only.
-- Decision and alternatives: `docs/adr/0004-keyless-signing.md`.
+- Decision and alternatives: `decisions/0004-keyless-signing.md`.
 
 ## Publisher identity for winget
 
@@ -163,8 +163,8 @@ pipeline holds one secret for it.
   the environment, its branch rule and the secret slot
   (<https://github.com/ostendorf-cloud/infrastructure/issues/14>). The token value stays the
   owner's. The manual steps below apply until that change is applied.
-- Decision and alternatives: `docs/adr/0007-winget-submission-from-the-release-pipeline.md`.
-  It supersedes `docs/adr/0005-winget-manifest-semi-automatic.md`.
+- Decision and alternatives: `decisions/0007-winget-submission-from-the-release-pipeline.md`.
+  It supersedes `decisions/0005-winget-manifest-semi-automatic.md`.
 
 ### Create the secret
 

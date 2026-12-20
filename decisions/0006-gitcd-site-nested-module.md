@@ -1,6 +1,10 @@
-# 6. Build the site as a nested Go module in this repository
+---
+status: superseded
+superseded_by: 0008-landing-site-on-static-server
+date: 2026-11-30
+---
 
-Status: proposed
+# 6. Build the site as a nested Go module in this repository
 
 ## Context
 
