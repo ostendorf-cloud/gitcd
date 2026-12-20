@@ -131,8 +131,8 @@ task run -- clone github.com/acme/widget   # run the CLI from source
   sign-off`) although they are plain jobs: the shared reusable workflows they once called are gone.
   `license` runs `task check:license-headers`, `signoff` in `dco.yaml` runs `task check:commit-signoff`.
   `renovate-config` has no local Task target. It runs Renovate's validator through npm, pinned in
-  the job, and needs the network for the shared preset. This repository has no workflow that runs Renovate itself, so
-  the old `renovate.yaml`, which called a reusable workflow, is removed.
+  the job, and needs the network for the shared preset. This repository has no workflow that runs
+  Renovate itself, so the old `renovate.yaml`, which called a reusable workflow, is removed.
 - `.goreleaser.yaml` uses the deprecated `brews` key, a formula instead of a cask, so
   `goreleaser check` exits 2. `task check:goreleaser` accepts that exit only when the `brews`
   notice is the sole deprecation. Facts and the revisit trigger: `docs/adr/0003-homebrew-formula-not-cask.md`.
