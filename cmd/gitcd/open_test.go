@@ -262,3 +262,112 @@ func TestOpenRepo_ReportsALaunchFailure(t *testing.T) {
 		t.Fatalf("openRepo() stderr = %q, want it to name the launcher's error", stderr.String())
 	}
 }
+
+func TestBrowserCommand(t *testing.T) {
+	const plain = "https://github.com/acme/widget"
+	tests := []struct {
+		name     string
+		goos     string
+		url      string
+		wantName string
+		wantArgs []string
+	}{
+		{"windows", "windows", plain, "rundll32", []string{"url.dll,FileProtocolHandler", plain}},
+		{"windows metacharacters", "windows", "https://github.com/acme/a&calc", "rundll32", []string{"url.dll,FileProtocolHandler", "https://github.com/acme/a&calc"}},
+		{"darwin", "darwin", plain, "open", []string{plain}},
+		{"linux", "linux", plain, "xdg-open", []string{plain}},
+		{"freebsd", "freebsd", plain, "xdg-open", []string{plain}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			name, args := browserCommand(tt.goos, tt.url)
+			if name != tt.wantName {
+				t.Fatalf("name = %q, want %q", name, tt.wantName)
+			}
+			if strings.Join(args, "\x00") != strings.Join(tt.wantArgs, "\x00") || len(args) != len(tt.wantArgs) {
+				t.Fatalf("args = %q, want %q", args, tt.wantArgs)
+			}
+			if tt.goos == "windows" {
+				if name == "cmd" {
+					t.Fatal("windows must not launch through cmd")
+				}
+				for _, a := range args[:1] {
+					if a == "cmd" || a == "/c" {
+						t.Fatalf("windows args hold %q", a)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestCheckWebURL(t *testing.T) {
+	ok := []string{
+		"https://github.com/acme/widget",
+		"https://gitlab.com/group/sub/group/widget",
+		"https://dev.azure.com/org/My%20Project/_git/repo",
+		"https://git.example.com:8443/acme/widget",
+	}
+	for _, u := range ok {
+		if err := checkWebURL(u); err != nil {
+			t.Errorf("checkWebURL(%q) = %v, want nil", u, err)
+		}
+	}
+	bad := []string{
+		"https://github.com/acme/a&calc", "https://github.com/acme/a|b", "https://github.com/acme/a^b",
+		"https://github.com/acme/%PATH%&x", `https://github.com/acme/a"b`, "https://github.com/acme/a'b",
+		"https://github.com/acme/a(b", "https://github.com/acme/a!b", "https://github.com/acme/a;b",
+		"https://github.com/acme/a<b", "https://github.com/acme/a>b", "https://github.com/acme/a b",
+		"https://github.com/acme/a\nb", "https://github.com/acme/a\tb", "https://github.com/acme/ä",
+		"http://github.com/acme/widget", "file:///etc/passwd", "",
+	}
+	for _, u := range bad {
+		if err := checkWebURL(u); !errors.Is(err, errUnsafeWebURL) {
+			t.Errorf("checkWebURL(%q) = %v, want errUnsafeWebURL", u, err)
+		}
+	}
+}
+
+func TestOpenRepo_RejectsAnUnsafeWebURL(t *testing.T) {
+	for _, remoteURL := range []string{
+		"https://github.com/acme/widget&calc.git",
+		"https://github.com/acme^/x|y.git",
+	} {
+		t.Run(remoteURL, func(t *testing.T) {
+			home := setupEnv(t)
+			dest := filepath.Join(home, "Code", "github.com", "acme", "widget")
+			initRepository(t, dest)
+			runGit(t, dest, "config", "remote.origin.url", remoteURL)
+
+			cfg, err := config.Load()
+			if err != nil {
+				t.Fatalf("config.Load() returned an unexpected error: %v", err)
+			}
+			raw, err := webURL(context.Background(), cfg, dest)
+			if err != nil {
+				t.Fatalf("webURL() returned an error: %v", err)
+			}
+			if !strings.ContainsAny(raw, "&^|") {
+				t.Fatalf("webURL() = %q, want the raw metacharacters", raw)
+			}
+
+			launched := false
+			fakeLaunch := func(context.Context, string) error { launched = true; return nil }
+			var stdout, stderr bytes.Buffer
+			code := openRepo(context.Background(), &stdout, &stderr, cfg, dest, false, fakeLaunch)
+
+			if code != 1 {
+				t.Fatalf("openRepo() = %d, want 1", code)
+			}
+			if launched {
+				t.Fatal("the launcher was called")
+			}
+			if stdout.Len() != 0 {
+				t.Fatalf("stdout = %q, want empty", stdout.String())
+			}
+			if !strings.Contains(stderr.String(), "does not accept") {
+				t.Fatalf("stderr = %q, want the rejection", stderr.String())
+			}
+		})
+	}
+}

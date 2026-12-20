@@ -132,6 +132,11 @@ func openRepo(
 		return 0
 	}
 
+	if err := checkWebURL(url); err != nil {
+		fmt.Fprintf(stderr, "gitcd open: %v\n", err)
+		return 1
+	}
+
 	if err := launch(ctx, url); err != nil {
 		fmt.Fprintf(stderr, "gitcd open: %v\n", err)
 		return 1
@@ -164,21 +169,59 @@ func webURL(ctx context.Context, cfg config.Config, path string) (string, error)
 	return r.WebURL(), nil
 }
 
-// launchBrowser opens url in the platform's own browser command: "open"
-// on macOS, "xdg-open" on Linux and the other Unix targets, and "start"
-// through "cmd" on Windows. None of these are a dependency gitcd carries;
-// every platform already ships the command that opens a URL.
-func launchBrowser(ctx context.Context, url string) error {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = exec.CommandContext(ctx, "open", url)
-	case "windows":
-		cmd = exec.CommandContext(ctx, "cmd", "/c", "start", "", url)
-	default:
-		cmd = exec.CommandContext(ctx, "xdg-open", url)
+// errUnsafeWebURL is what "open" fails with for a web URL that holds a
+// character a browser launch does not accept.
+var errUnsafeWebURL = errors.New("open: the web URL holds a character a browser launch does not accept")
+
+// checkWebURL fails with errUnsafeWebURL unless url starts with "https://"
+// and every byte is one of A-Z a-z 0-9 - . _ ~ / : %. The percent sign stays
+// allowed because an Azure DevOps project with a space is written as "%20",
+// and the colon because a host may carry a port. It runs on every OS before
+// any launch, since the URL comes from the repository's own origin remote.
+func checkWebURL(url string) error {
+	if !strings.HasPrefix(url, "https://") {
+		return fmt.Errorf("%w: %q is not an https URL", errUnsafeWebURL, url)
 	}
-	if err := cmd.Run(); err != nil {
+	for i := 0; i < len(url); i++ {
+		if !isWebURLByte(url[i]) {
+			return fmt.Errorf("%w: %q in %q", errUnsafeWebURL, string(url[i]), url)
+		}
+	}
+	return nil
+}
+
+func isWebURLByte(c byte) bool {
+	switch {
+	case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9':
+		return true
+	}
+	return strings.IndexByte("-._~/:%", c) >= 0
+}
+
+// browserCommand returns the command that opens url on goos: "open" on
+// macOS, "rundll32 url.dll,FileProtocolHandler" on Windows and "xdg-open"
+// elsewhere. The URL is always one argument of its own.
+func browserCommand(goos, url string) (name string, args []string) {
+	switch goos {
+	case "darwin":
+		return "open", []string{url}
+	case "windows":
+		return "rundll32", []string{"url.dll,FileProtocolHandler", url}
+	default:
+		return "xdg-open", []string{url}
+	}
+}
+
+// launchBrowser opens url in the platform's own browser command: "open"
+// on macOS, "xdg-open" on Linux and the other Unix targets, and
+// "rundll32 url.dll,FileProtocolHandler" on Windows. Windows does not go
+// through "cmd /c start", because cmd.exe would parse the URL as a command
+// line and act on "&", "|", "^" or "%VAR%" in it. No command goes through a
+// shell. None of these are a dependency gitcd carries; every platform
+// already ships the command that opens a URL.
+func launchBrowser(ctx context.Context, url string) error {
+	name, args := browserCommand(runtime.GOOS, url)
+	if err := exec.CommandContext(ctx, name, args...).Run(); err != nil {
 		return fmt.Errorf("open: launch a browser for %s: %w", url, err)
 	}
 	return nil

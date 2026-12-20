@@ -540,8 +540,10 @@ Exit codes:
 ## open
 
 Opens one repository's remote in the platform's own browser command (`open` on macOS, `xdg-open`
-on Linux, `start` through `cmd` on Windows). Nothing it launches is itself a dependency gitcd
-carries. `query`, defaulting to `.`, resolves exactly as `path` resolves one: a literal path or
+on Linux, `rundll32 url.dll,FileProtocolHandler` on Windows). Nothing it launches is itself a
+dependency gitcd carries. Before launching, `open` checks that the URL is `https://` and holds
+only letters, digits and `- . _ ~ / : %`, and fails with exit code 1 otherwise. `--print` is not
+checked. `query`, defaulting to `.`, resolves exactly as `path` resolves one: a literal path or
 `.` is used as given, a query holding a `/` is a `host/owner/repo` shorthand that must already
 be cloned, and anything else is an exact repository name search, a linked worktree included.
 
@@ -558,9 +560,10 @@ Exit codes:
 
 - `0`: the URL was opened (or printed, with `--print`).
 - `1`: the query could not be resolved to a cloned repository, its remote could not be read or
-  parsed, or launching the browser failed. A repository with no `origin` remote, and any linked
-  worktree of one, still resolves like every other repository, so `open` then fails with an
-  error saying the repository has no remote to open.
+  parsed, the web URL holds a character a browser launch does not accept, or launching the
+  browser failed. A repository with no `origin` remote, and any linked worktree of one, still
+  resolves like every other repository, so `open` then fails with an error saying the
+  repository has no remote to open.
 - `2`: more than one argument was given.
 
 ## doctor
