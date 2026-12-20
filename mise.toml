@@ -28,13 +28,16 @@ hadolint = "2"
 # deliberate bump.
 helm = "4.3.3"
 kubeconform = "0.8.0"
-# kind and kubectl serve test:chart-install, a CI only target that needs a container engine.
+# kind and kubectl serve check:chart-install, a CI only target that needs a container engine.
 # Pinned to the patch, so the node image kind starts and the kubectl skew move deliberately.
 kind = "0.33.0"
 kubectl = "1.38.0"
 # Used only to execute the "gitcd shell-init pwsh" snippet in its own
 # test; not needed to build gitcd itself.
 powershell = "7.7.1"
+# Serve the commit checks, the scripts checks and the commit-msg hook.
+python = "3.15.3"
+ruff = "0.17.7"
 
 # helm-unittest is not in the mise registry, so it comes through the generic github backend.
 # helm plugin install <url> is forbidden by the baseline. The postinstall copies the unpacked

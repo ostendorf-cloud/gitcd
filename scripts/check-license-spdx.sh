@@ -8,7 +8,7 @@
 # no license text detector, and conftest parses no source comments.
 #
 # Usage: check-license-spdx.sh [repository root, default .]
-# The covered files are the ones "task lint:license" and the CI license job check.
+# The covered files are the ones "task check:license-headers" and the CI license job check.
 set -eu
 
 cd "${1:-.}"
@@ -24,11 +24,13 @@ case "${text}" in
 	;;
 esac
 
-files=$(find . \( -name "*.go" -o -name "*.sh" \) \
+# hooks/git/commit-msg has no extension, which addlicense cannot check, so this script is the
+# only check that covers it and names it by path.
+files=$(find . \( -name "*.go" -o -name "*.sh" -o -name "*.py" -o -path "./hooks/git/commit-msg" \) \
 	-not -path "./.git/*" -not -path "./.claude/*" -not -path "./bin/*" -not -path "./dist/*" \
 	-not -path "*/node_modules/*")
 if [ -z "${files}" ]; then
-	echo "no .go or .sh file found under $(pwd): nothing was checked" >&2
+	echo "no covered source file found under $(pwd): nothing was checked" >&2
 	exit 1
 fi
 

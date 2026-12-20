@@ -14,3 +14,7 @@ site/web/src/generated/
 charts/*/charts/
 charts/*/Chart.lock
 .claude/.cc-writes/
+
+# Python
+__pycache__/
+.ruff_cache/
