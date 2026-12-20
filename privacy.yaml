@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# The processing of personal data by this site, in one place. The shared legal pages read it.
+# The site has no API, no accounts, no forms, no analytics and loads nothing from another origin.
+# A change to what the site stores, logs or loads changes this file in the same pull request.
+hosting:
+  provider: own cluster
+  country: DE
+logs:
+  # The ingress controller and static-server log each request.
+  fields: [timestamp, ip_address, method, path, status, user_agent, referrer]
+  retention_days: 30
+forms: []
+third_parties: []
+storage:
+  # Cookie, set by the language module of the site, on a choice of the visitor.
+  - key: gitcd_locale
+    purpose: Remembers the language that the visitor chose, so that the root page leads to it.
+    duration: one year
+    necessary: true
+  # localStorage, set by the theme control of the site, on a choice of the visitor.
+  - key: ui-color-mode
+    purpose: Remembers the theme that the visitor chose (light, dark or system).
+    duration: until the visitor clears the site data
+    necessary: true

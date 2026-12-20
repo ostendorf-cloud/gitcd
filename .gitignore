@@ -1,13 +1,12 @@
 bin/
 dist/
-!site/cmd/frontend/dist/
-site/cmd/frontend/dist/*
-!site/cmd/frontend/dist/.gitkeep
 coverage.out
 .DS_Store
-site/web/node_modules/
-site/web/.prerender-ssr/
-site/web/src/generated/
+node_modules/
+apps/*/.output/
+apps/*/.nuxt/
+apps/*/test-results/
+apps/*/playwright-report/
 .claude/worktrees/
 .task/
 # Built by helm dependency build from the OCI reference in Chart.yaml. No lock file is tracked.
