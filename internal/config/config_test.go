@@ -60,7 +60,7 @@ func TestLoad(t *testing.T) {
 
 		azure, ok := got.Hosts["dev.azure.com"]
 		if !ok {
-			t.Fatalf("Load().Hosts has no entry for dev.azure.com, but remote.Parse recognises it unconditionally: %+v", got.Hosts)
+			t.Fatalf("Load().Hosts has no entry for dev.azure.com, but remote.Parse recognizes it unconditionally: %+v", got.Hosts)
 		}
 		if azure.Layout != "{host}/{org}/{project}/{repo}" {
 			t.Fatalf("default dev.azure.com layout = %q, want the four segment layout carrying the project", azure.Layout)
@@ -406,7 +406,7 @@ defaultProfile: private
 		}
 	})
 
-	t.Run("useConfigOnly false is honoured", func(t *testing.T) {
+	t.Run("useConfigOnly false is honored", func(t *testing.T) {
 		home := withHome(t)
 		writeFile(t, filepath.Join(home, ".gitcd.yaml"), "useConfigOnly: false\n")
 

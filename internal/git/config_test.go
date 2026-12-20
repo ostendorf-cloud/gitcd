@@ -575,7 +575,7 @@ func TestConfigUnsetGlobal(t *testing.T) {
 
 		// A second unset of the same key now wraps ErrConfigKeyNotSet,
 		// which only happens once git itself reports no value left: the
-		// behavioural proof that the first call actually removed it.
+		// behavioral proof that the first call actually removed it.
 		if err := git.ConfigUnsetGlobal(context.Background(), "user.signingkey"); !errors.Is(err, git.ErrConfigKeyNotSet) {
 			t.Fatalf("ConfigUnsetGlobal() after removal, error = %v, want it to wrap ErrConfigKeyNotSet", err)
 		}

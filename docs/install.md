@@ -151,7 +151,7 @@ pipeline holds one secret for it.
 - Publisher name: `Ostendorf Cloud`. The identifier and the folder
   `manifests/o/OstendorfCloud/gitcd/` in `microsoft/winget-pkgs` are claimed by the first merged
   pull request.
-- Submitter: the owner's personal GitHub account. No organisation account or app exists.
+- Submitter: the owner's personal GitHub account. No organization account or app exists.
 - Secret: `WINGET_PKGS_TOKEN`, a classic personal access token of the owner with the scope
   `public_repo`, stored as a secret of the environment `winget-submission`. Only the
   `winget-submit` job reads it, and only its last step.
@@ -324,7 +324,7 @@ The release is public and has no formula yet, and the run is red.
   changes nothing.
 - Never use "Re-run all jobs". `release-me` then finds nothing left to release, `tags` is empty
   and the `homebrew` job is skipped, so the run ends green with no formula.
-- The `homebrew` job also runs, and ends red, when the `release` job failed or was cancelled
+- The `homebrew` job also runs, and ends red, when the `release` job failed or was canceled
   after it published. If the tap push failed as well, "Re-run failed jobs" reruns the `release`
   job too. It finds nothing to release, `tags` is empty and the `homebrew` job is skipped, so the
   run ends green with no formula. Use the manual run below in that case.

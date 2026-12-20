@@ -68,7 +68,7 @@ import (
 // construction, and it compares portably by "/" regardless of the host
 // path separator. Because a linked worktree's own repoName is always
 // either an unrelated name or an extension of its main checkout's own
-// repoName with a "/" appended (such as this organisation's own
+// repoName with a "/" appended (such as this organization's own
 // "<repo>/.claude/worktrees/<branch>" convention), a plain string sort
 // always places that worktree immediately after its main checkout and
 // before any sibling repository whose name sorts later, never scattered
@@ -150,7 +150,7 @@ func keepInspectable(results []scan.Result, logger *slog.Logger) []scan.Result {
 // repoName renders path as the name "status", "sync", "path", "open" and
 // "doctor" report it under: path relative to root, "/" separated
 // regardless of platform, so a long host/owner/repo path still reads as
-// one recognisable unit rather than an ambiguous bare repository name two
+// one recognizable unit rather than an ambiguous bare repository name two
 // different owners could both carry. A path outside root, a worktree in
 // its configured worktreeDir, has no such relative name, so it is reported
 // by its absolute path, "/" separated like the rest.

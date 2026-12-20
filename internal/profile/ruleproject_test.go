@@ -42,13 +42,13 @@ func TestResolve_Project(t *testing.T) {
 			wantProject: "billing",
 		},
 		{
-			name:        "another project of the same organisation gets the owner rule",
+			name:        "another project of the same organization gets the owner rule",
 			rules:       projectRules(),
 			remote:      remote.Remote{Host: "dev.azure.com", Owner: "acme", Project: "ops", Repo: "gadget"},
 			wantProfile: "owner",
 		},
 		{
-			name:        "another organisation gets the host rule",
+			name:        "another organization gets the host rule",
 			rules:       projectRules(),
 			remote:      remote.Remote{Host: "dev.azure.com", Owner: "zeta", Project: "billing", Repo: "gadget"},
 			wantProfile: "host",

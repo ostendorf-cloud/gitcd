@@ -345,7 +345,7 @@ func TestWriteBackup_RefusesAnExistingPath(t *testing.T) {
 		path string
 		// anyErrorOnWindows accepts any failure on Windows: opening a
 		// directory for writing there fails with "is a directory", not
-		// with fs.ErrExist. The documented behaviour is only that the
+		// with fs.ErrExist. The documented behavior is only that the
 		// backup stops, and nothing is written.
 		anyErrorOnWindows bool
 	}{
@@ -1128,7 +1128,7 @@ func TestRunInit_CreatesANewConfigFileWithTheDefaultMode(t *testing.T) {
 
 func TestRunInit_NeverWritesToTheRealHomeDirectory(t *testing.T) {
 	// A sanity check on this test file's own isolation, not gitcd's
-	// behaviour: every init test above must run with os.UserHomeDir()
+	// behavior: every init test above must run with os.UserHomeDir()
 	// resolving to the isolated, temporary HOME setupEnv sets, never the
 	// machine's real home directory, so "init" can never reach the real
 	// "~/.gitconfig".

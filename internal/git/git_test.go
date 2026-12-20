@@ -610,7 +610,7 @@ func TestFetch_WithholdsOutputForAQueryInTheConfiguration(t *testing.T) {
 
 // TestClone_AzureDevOpsUserinfo clones the Azure DevOps HTTPS forms. Git's
 // output is streamed and kept only for the documented form, whose user is
-// the organisation. Every form with a token withholds it and shows "***".
+// the organization. Every form with a token withholds it and shows "***".
 func TestClone_AzureDevOpsUserinfo(t *testing.T) {
 	const token = "TOKEN-PLACEHOLDER-123"
 	tests := []struct {

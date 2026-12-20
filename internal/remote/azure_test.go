@@ -26,7 +26,7 @@ func TestParse_AzureDevOpsTokenForms(t *testing.T) {
 		shown string
 	}{
 		{
-			name:  "documented form, the organisation as user",
+			name:  "documented form, the organization as user",
 			input: "https://ORG@dev.azure.com/ORG/PROJECT/_git/REPO",
 			shown: "https://ORG@dev.azure.com/ORG/PROJECT/_git/REPO",
 		},
@@ -95,7 +95,7 @@ func TestParse_AzureDevOpsTokenFormErrorsDoNotQuoteTheToken(t *testing.T) {
 
 // TestRedact_AzureDevOpsExemption tries to smuggle a token through the one
 // exemption: the https URL on dev.azure.com whose user, with no password,
-// equals the organisation segment of the path.
+// equals the organization segment of the path.
 func TestRedact_AzureDevOpsExemption(t *testing.T) {
 	t.Parallel()
 
@@ -109,30 +109,30 @@ func TestRedact_AzureDevOpsExemption(t *testing.T) {
 		{name: "documented form", input: "https://ORG@dev.azure.com/ORG" + tail, want: "https://ORG@dev.azure.com/ORG" + tail},
 		{name: "case differs", input: "https://org@dev.azure.com/ORG" + tail, want: "https://org@dev.azure.com/ORG" + tail},
 		{name: "host in upper case", input: "https://ORG@DEV.AZURE.COM/ORG" + tail, want: "https://ORG@DEV.AZURE.COM/ORG" + tail},
-		{name: "escaped user decodes to the organisation", input: "https://%4FRG@dev.azure.com/ORG" + tail, want: "https://%4FRG@dev.azure.com/ORG" + tail},
-		{name: "escaped organisation segment", input: "https://ORG@dev.azure.com/%4FRG" + tail, want: "https://ORG@dev.azure.com/%4FRG" + tail},
-		{name: "hyphen and dot in the organisation", input: "https://my-org.x@dev.azure.com/my-org.x" + tail, want: "https://my-org.x@dev.azure.com/my-org.x" + tail},
+		{name: "escaped user decodes to the organization", input: "https://%4FRG@dev.azure.com/ORG" + tail, want: "https://%4FRG@dev.azure.com/ORG" + tail},
+		{name: "escaped organization segment", input: "https://ORG@dev.azure.com/%4FRG" + tail, want: "https://ORG@dev.azure.com/%4FRG" + tail},
+		{name: "hyphen and dot in the organization", input: "https://my-org.x@dev.azure.com/my-org.x" + tail, want: "https://my-org.x@dev.azure.com/my-org.x" + tail},
 		{
 			name:  "inside git's error text",
 			input: "fatal: unable to access 'https://ORG@dev.azure.com/ORG" + tail + "/': refused",
 			want:  "fatal: unable to access 'https://ORG@dev.azure.com/ORG" + tail + "/': refused",
 		},
 		// Everything else stays redacted.
-		{name: "user equal to the organisation with a password", input: "https://ORG:" + azureToken + "@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
-		{name: "user equal to the organisation with an empty password", input: "https://ORG:@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
+		{name: "user equal to the organization with a password", input: "https://ORG:" + azureToken + "@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
+		{name: "user equal to the organization with an empty password", input: "https://ORG:@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
 		{name: "empty user with a password", input: "https://:" + azureToken + "@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
 		{name: "empty user", input: "https://@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
 		{name: "token in the user slot", input: "https://" + azureToken + "@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
-		{name: "user differs from the organisation", input: "https://USER@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
-		{name: "user is a prefix of the organisation", input: "https://OR@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
-		{name: "organisation is a prefix of the user", input: "https://ORGX@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
-		{name: "escaped colon after the organisation", input: "https://ORG%3A" + azureToken + "@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
-		{name: "escaped slash after the organisation", input: "https://ORG%2F" + azureToken + "@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
+		{name: "user differs from the organization", input: "https://USER@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
+		{name: "user is a prefix of the organization", input: "https://OR@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
+		{name: "organization is a prefix of the user", input: "https://ORGX@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
+		{name: "escaped colon after the organization", input: "https://ORG%3A" + azureToken + "@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
+		{name: "escaped slash after the organization", input: "https://ORG%2F" + azureToken + "@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
 		{name: "bad escape in the user", input: "https://ORG%zz@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
 		{name: "user only in a later path segment", input: "https://" + azureToken + "@dev.azure.com/ORG/" + azureToken + "/_git/REPO", want: "https://***@dev.azure.com/ORG/" + azureToken + "/_git/REPO"},
 		{name: "user as a prefix of the first segment", input: "https://ORG@dev.azure.com/ORG" + azureToken + tail, want: "https://***@dev.azure.com/ORG" + azureToken + tail},
-		{name: "no organisation segment", input: "https://ORG@dev.azure.com", want: "https://***@dev.azure.com"},
-		{name: "empty organisation segment", input: "https://ORG@dev.azure.com//ORG" + tail, want: "https://***@dev.azure.com//ORG" + tail},
+		{name: "no organization segment", input: "https://ORG@dev.azure.com", want: "https://***@dev.azure.com"},
+		{name: "empty organization segment", input: "https://ORG@dev.azure.com//ORG" + tail, want: "https://***@dev.azure.com//ORG" + tail},
 		{name: "ssh host", input: "https://ORG@ssh.dev.azure.com/ORG" + tail, want: "https://***@ssh.dev.azure.com/ORG" + tail},
 		{name: "legacy visual studio host", input: "https://ORG@vs-ssh.visualstudio.com/ORG" + tail, want: "https://***@vs-ssh.visualstudio.com/ORG" + tail},
 		{name: "visual studio host", input: "https://ORG@ORG.visualstudio.com/ORG" + tail, want: "https://***@ORG.visualstudio.com/ORG" + tail},
@@ -144,15 +144,15 @@ func TestRedact_AzureDevOpsExemption(t *testing.T) {
 		{name: "query after the host", input: "https://ORG@dev.azure.com?x=/ORG" + tail, want: "https://***@dev.azure.com?***"},
 		{name: "query after the path", input: "https://ORG@dev.azure.com/ORG" + tail + "?access_token=" + azureToken, want: "https://***@dev.azure.com/ORG" + tail + "?***"},
 		{name: "fragment after the path", input: "https://ORG@dev.azure.com/ORG" + tail + "#" + azureToken, want: "https://***@dev.azure.com/ORG" + tail + "#***"},
-		{name: "query after the organisation segment", input: "https://ORG@dev.azure.com/ORG?t=" + azureToken + "/PROJECT/_git/REPO", want: "https://***@dev.azure.com/ORG?***"},
-		{name: "query holding the organisation name", input: "https://ORG@dev.azure.com/ORG" + tail + "?x=ORG", want: "https://***@dev.azure.com/ORG" + tail + "?***"},
+		{name: "query after the organization segment", input: "https://ORG@dev.azure.com/ORG?t=" + azureToken + "/PROJECT/_git/REPO", want: "https://***@dev.azure.com/ORG?***"},
+		{name: "query holding the organization name", input: "https://ORG@dev.azure.com/ORG" + tail + "?x=ORG", want: "https://***@dev.azure.com/ORG" + tail + "?***"},
 		{name: "query inside git's error text", input: "fatal: unable to access 'https://ORG@dev.azure.com/ORG" + tail + "?k=" + azureToken + "/'", want: "fatal: unable to access 'https://***@dev.azure.com/ORG" + tail + "?***'"},
 		// Encoded, they are path text for git: still exempt in a later
-		// segment, redacted in the organisation segment.
+		// segment, redacted in the organization segment.
 		{name: "encoded question mark in a later segment", input: "https://ORG@dev.azure.com/ORG/PROJECT%3Fx/_git/REPO", want: "https://ORG@dev.azure.com/ORG/PROJECT%3Fx/_git/REPO"},
 		{name: "encoded number sign in a later segment", input: "https://ORG@dev.azure.com/ORG/PROJECT%23x/_git/REPO", want: "https://ORG@dev.azure.com/ORG/PROJECT%23x/_git/REPO"},
 		{name: "encoded question mark in the user", input: "https://ORG%3Fx@dev.azure.com/ORG" + tail, want: "https://***@dev.azure.com/ORG" + tail},
-		{name: "encoded number sign in the organisation segment", input: "https://ORG@dev.azure.com/ORG%23x" + tail, want: "https://***@dev.azure.com/ORG%23x" + tail},
+		{name: "encoded number sign in the organization segment", input: "https://ORG@dev.azure.com/ORG%23x" + tail, want: "https://***@dev.azure.com/ORG%23x" + tail},
 		{
 			name:  "an at sign later in the text moves the end of the userinfo",
 			input: "https://ORG@dev.azure.com/ORG" + tail + "?e=" + azureToken + "@x",

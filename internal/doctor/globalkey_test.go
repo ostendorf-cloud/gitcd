@@ -15,7 +15,7 @@ import (
 )
 
 // The phrases each part of a global identity key finding must carry. Each
-// one describes a behaviour the cases below observe in git itself.
+// one describes a behavior the cases below observe in git itself.
 const (
 	phraseCannotSuppress = `"user.useConfigOnly" cannot suppress it`
 	phraseProfileWins    = "A profile that sets this key overrides it when the gitcd include comes after it"

@@ -87,7 +87,7 @@ tasks:
       # property, and 1 for an invalid one. The brews deprecation is a
       # decision (decisions/0003-homebrew-formula-not-cask.md), so exit 2 passes
       # only for exactly this output, see scripts/check-goreleaser-output.sh.
-      # NO_COLOR is a second measure: that script strips colours itself.
+      # NO_COLOR is a second measure: that script strips colors itself.
       - |
         status=0
         out="$(NO_COLOR=1 goreleaser check 2>&1)" || status=$?
@@ -426,6 +426,21 @@ tasks:
     cmds:
       - python -m unittest discover -s tests -p "test_*.py"
 
+  check:spelling:
+    desc: >-
+      English text uses American spelling. A line with spelling-ok and a reason is exempt, the paths in
+      scripts/check_spelling.py are not read
+    cmds:
+      - python scripts/check_spelling.py
+
+  check:wording:
+    desc: >-
+      Markdown and locale files have none of the patterns of generated prose that a script finds, in
+      English and German. A line with wording-ok and a reason is exempt, the paths in
+      scripts/check_wording.py are not read
+    cmds:
+      - python scripts/check_wording.py
+
   # Every check runs as a dependency, so they run in parallel. CI-only checks stay out because
   # they need Homebrew or a container engine: check:formula-audit, check:site-image-smoke and
   # check:chart-install. See AGENTS.md.
@@ -462,7 +477,9 @@ tasks:
       - check:site-lint
       - check:site-test
       - check:site-typecheck
+      - check:spelling
       - check:winget
+      - check:wording
       - check:yaml-lint
 
   fmt:

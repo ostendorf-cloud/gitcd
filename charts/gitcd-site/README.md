@@ -92,7 +92,7 @@ the `Service` port named `metrics`, path `/metrics`.
 
 `ingress.enabled` and `httpRoute.enabled` both default to `false`. They are mutually exclusive:
 turning both on fails the render, naming which one to turn off. Both route every path to the
-public port. The host and the path are values; the chart names none.
+public port. The host and the path are values, and the chart names none.
 
 ### Ingress
 
@@ -104,7 +104,7 @@ directly on the object.
 Set `httpRoute.enabled`, `httpRoute.hostnames`, `httpRoute.parentRefs.name` and
 `httpRoute.parentRefs.namespace`. The namespace has no default: a `Gateway` usually lives outside
 the release's namespace. The `Gateway`'s own `allowedRoutes` decides whether the reference is
-honoured.
+honored.
 
 While a route is on, `networkPolicy.enabled` must stay true and
 `networkPolicy.ingressController.from` must name the controller or Gateway, so the public port
@@ -113,7 +113,7 @@ admits that source only. The chart refuses to render the combination without a s
 ## NetworkPolicy
 
 The policy is rendered by the `ostendorf-netpol` library chart, a dependency of this chart,
-and follows the shared values contract of the organisation's charts. `networkPolicy.enabled`
+and follows the shared values contract of the organization's charts. `networkPolicy.enabled`
 defaults to `true`. The site holds no secret and reaches almost nothing, so a deny by default
 costs nothing, and a default that leaves a public pod open is the wrong way round.
 

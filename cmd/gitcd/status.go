@@ -171,7 +171,7 @@ func branchColumn(r repoStatus) string {
 }
 
 // stateColumn renders a repository's dirty and unborn state as one short
-// word, favouring "unborn", since nothing else about the tree is settled
+// word, favoring "unborn", since nothing else about the tree is settled
 // yet, over whatever dirty flags an empty working tree happens to carry.
 func stateColumn(r repoStatus) string {
 	if r.Error != "" {

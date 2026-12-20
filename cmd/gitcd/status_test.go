@@ -73,7 +73,7 @@ func TestRunStatus_RendersEveryRepositoryState(t *testing.T) {
 }
 
 // TestRunStatus_UnbornHEADRendersAsAStateNotACrash guards the reported
-// and re-probed behaviour that a freshly cloned empty repository leaves
+// and re-probed behavior that a freshly cloned empty repository leaves
 // an unborn HEAD, with no "branch.ab" line at all: status must still
 // print a row for it, never fail the whole command.
 func TestRunStatus_UnbornHEADRendersAsAStateNotACrash(t *testing.T) {
@@ -102,7 +102,7 @@ func TestRunStatus_UnbornHEADRendersAsAStateNotACrash(t *testing.T) {
 }
 
 // TestRunStatus_BranchWithNoUpstreamRendersAsAState guards the second
-// reported behaviour: a branch with no upstream at all also omits a
+// reported behavior: a branch with no upstream at all also omits a
 // porcelain line status must not mistake for "up to date".
 func TestRunStatus_BranchWithNoUpstreamRendersAsAState(t *testing.T) {
 	home := setupEnv(t)
@@ -181,7 +181,7 @@ func TestRunStatus_StrictExitsNonZeroWhenAnyRepositoryIsDirty(t *testing.T) {
 // visibility rule status settles on: a linked worktree carries its own
 // branch and its own dirty state, distinct from its main checkout's, so
 // it always gets its own row, even nested at the
-// "<repo>/.claude/worktrees/<branch>" layout this organisation's own
+// "<repo>/.claude/worktrees/<branch>" layout this organization's own
 // worktree convention produces, the one shape "status" could not see
 // before this command moved onto internal/scan.
 func TestRunStatus_IncludesALinkedWorktreeAsItsOwnRow(t *testing.T) {

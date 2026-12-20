@@ -19,7 +19,7 @@
 # not verify against the identity of release.yaml on the main branch, so a
 # failure leaves the draft release as it was, for a rerun.
 #
-# The formula for the organisation's Homebrew tap is rendered by the same
+# The formula for the organization's Homebrew tap is rendered by the same
 # goreleaser run (skip_upload, see .goreleaser.yaml) and uploaded as one more
 # asset. Pushing it to the tap is publish-homebrew-formula.sh's job, in its
 # own release.yaml job after this script published the release.

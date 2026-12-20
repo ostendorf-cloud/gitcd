@@ -28,11 +28,11 @@
 
 - Not a general git porcelain: no wrapping of `commit`, `push`, `merge` or any command git
   already does well.
-- No fuzzy discovery of remotes that were never cloned through gitcd; it manages what it put
+- No fuzzy discovery of remotes that were never cloned through gitcd. It manages what it put
   somewhere, plus what a user explicitly adopts.
-- No secret or token storage; gitcd writes paths and git config keys only.
+- No secret or token storage. gitcd writes paths and git config keys only.
 - No GPG-specific code: signing is SSH signing, a plain git config key gitcd already writes.
-- No daemon or background process; every command runs once and exits.
+- No daemon or background process. Every command runs once and exits.
 
 ## Approach
 
@@ -43,16 +43,16 @@
 - `internal/config` loads `~/.gitcd.yaml`, the file a person edits, separate from
   `~/.config/gitcd/`, the directory gitcd owns and regenerates. A write to it, `init
   --move-identity` today, keeps the file's existing mode, created `0o600` the first time it
-  does not exist yet; see `decisions/0002-config-write-preserves-file-mode.md`.
+  does not exist yet. See `decisions/0002-config-write-preserves-file-mode.md`.
 - `internal/git` shells out to the git CLI for clone, fetch, status and config reads and
   writes, rather than linking a git implementation.
-- `internal/gitconfig` renders the managed config files gitcd writes; `internal/profile`
+- `internal/gitconfig` renders the managed config files gitcd writes, and `internal/profile`
   resolves which profile and rule apply to a repository. Two independent mechanisms apply an
   identity: a generated `includeIf` config for the common case, and a pinned local config
   write for the explicit override, so a repository always has one clear, inspectable reason
   for the identity it carries.
 - `user.useConfigOnly` only stops git from guessing `user.name` and `user.email` from the
-  account's username and hostname; it never suppresses a value that is already configured,
+  account's username and hostname. It never suppresses a value that is already configured,
   from any source. `apply` writes it twice for that reason: unconditionally at the top of the
   generated include file, so a repository no rule matches and no `defaultProfile` covers still
   refuses to commit, and again inside every profile file, redundant for a matched repository
@@ -70,7 +70,7 @@
   boundary, so a linked worktree is never descended into by mistake.
 - `internal/shell` renders the per shell snippet that wraps the binary, so `clone`, `path` and
   `cd` change the shell's directory instead of only printing it.
-- Every command runs locally, reads its configuration once, and performs its own writes; the
+- Every command runs locally, reads its configuration once, and performs its own writes. The
   core packages themselves never write anything, only render what the command layer writes.
 
 ## Alternatives
@@ -93,7 +93,7 @@
 - Should `cd` prefer an installed `fzf` over the built in picker. Next step: deferred until the
   built in picker has seen real use.
 - Does a profile need a per host `core.sshCommand` to pin an identity file, or do SSH host
-  aliases already cover it. Open since the profile resolver shipped in issue #2; nothing has
+  aliases already cover it. Open since the profile resolver shipped in issue #2, and nothing has
   revisited it.
 - Should gitcd manage an allowed signers file for SSH signature verification. Next step: open an
   issue if a user asks for verification, not before.

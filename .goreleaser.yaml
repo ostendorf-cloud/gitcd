@@ -106,4 +106,4 @@ winget:
 # checksums built here with "gh release upload" and publishes with
 # "gh release edit --draft=false" instead. See
 # docs/adr/0001-draft-releases-until-assets-attach.md in release-me's own
-# repository, the organisation's precedent for this shape.
+# repository, the organization's precedent for this shape.
