@@ -20,7 +20,7 @@ trap 'rm -rf "${work}"; if [ "${finished}" != yes ]; then if [ "${failures:-0}" 
 fake_bin="${work}/fake-bin"
 mkdir -p "${fake_bin}"
 
-# The fake gh is steered by environment variables, one per behaviour:
+# The fake gh is steered by environment variables, one per behavior:
 #   FAKE_DRAFT          false (default), true (a draft the token can see) or
 #                       hidden (what a read-only token gets for a draft: 404)
 #   FAKE_PRERELEASE     the isPrerelease answer (default false)
@@ -129,8 +129,8 @@ export TAP_TOKEN="tap-token"
 
 failures=0
 
-# The download directory is random, so it is normalised in the log.
-normalise() {
+# The download directory is random, so it is normalized in the log.
+normalize() {
   sed -E 's#--dir [^ ]+#--dir <dir>#'
 }
 
@@ -233,7 +233,7 @@ reset_fakes() {
 }
 
 # run_case name tags want_status want_stderr_substring want_calls
-# The remaining behaviour comes from the FAKE_* variables the caller sets.
+# The remaining behavior comes from the FAKE_* variables the caller sets.
 run_case() {
   local case_name="$1" tags="$2" want_status="$3" want_stderr="$4" want_calls="$5"
 
@@ -264,7 +264,7 @@ run_case() {
     return
   fi
   local got_calls
-  got_calls="$(normalise <"${CALL_LOG}")"
+  got_calls="$(normalize <"${CALL_LOG}")"
   if [ "${got_calls}" != "${want_calls}" ]; then
     echo "FAIL ${case_name}: calls:"
     echo "${got_calls}"

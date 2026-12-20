@@ -50,7 +50,7 @@ func writeFile(t *testing.T, path, content string) {
 
 // commitFile adds and commits name with content, in dir, with a
 // Conventional Commits subject so the test repository itself stays
-// consistent with the organisation's own commit convention.
+// consistent with the organization's own commit convention.
 func commitFile(t *testing.T, dir, name, content string) {
 	t.Helper()
 	writeFile(t, filepath.Join(dir, name), content)
@@ -78,12 +78,12 @@ func TestInspect_UnbornHEADRendersAsAState(t *testing.T) {
 		t.Fatal("HasUpstreamComparison = true, want false: an unborn HEAD has no commit to compare")
 	}
 	if got.Dirty() {
-		t.Fatal("Dirty() = true, want false for a freshly initialised repository")
+		t.Fatal("Dirty() = true, want false for a freshly initialized repository")
 	}
 }
 
 // TestInspect_ClonedEmptyRepositoryCarriesAnUpstreamButNoComparison guards
-// the reported and re-probed behaviour that cloning an empty remote
+// the reported and re-probed behavior that cloning an empty remote
 // leaves the clone's HEAD unborn while "branch.upstream" is still
 // printed: a caller must read that as "cannot compare yet", not as "in
 // sync" and not as a missing upstream.

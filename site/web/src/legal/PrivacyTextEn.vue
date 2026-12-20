@@ -20,7 +20,7 @@ defineProps<{ operator: Operator | null }>()
 
     <p class="text-text-muted">
       In short: this website sets no cookies and therefore shows no cookie banner. If you change the
-      colour scheme, your browser keeps that choice in its local storage on your device. Your
+      color scheme, your browser keeps that choice in its local storage on your device. Your
       browser loads no third-party services and all content comes from our own server only. We use
       no advertising services. Our server counts page views with our own Umami, which we run on our
       own hardware in Germany, without any script in your browser (see "Visitor statistics with
@@ -308,7 +308,7 @@ defineProps<{ operator: Operator | null }>()
         <h3 class="text-lg font-semibold text-text">SSL or TLS encryption</h3>
         <p>
           For security reasons and to protect the transmission, for example of your browser's
-          requests to us, this site uses SSL or TLS encryption. You recognise an encrypted
+          requests to us, this site uses SSL or TLS encryption. You recognize an encrypted
           connection by the browser's address bar changing from "http://" to "https://" and by the
           lock symbol in your browser bar.
         </p>
@@ -346,9 +346,9 @@ defineProps<{ operator: Operator | null }>()
       </div>
 
       <div class="flex flex-col gap-3">
-        <h3 class="text-lg font-semibold text-text">Local storage (colour scheme)</h3>
+        <h3 class="text-lg font-semibold text-text">Local storage (color scheme)</h3>
         <p>
-          When you choose the colour scheme with the switch in the header (light, dark or like the
+          When you choose the color scheme with the switch in the header (light, dark or like the
           system), your browser keeps this choice in local storage (localStorage) on your device,
           under the key "{{ STORAGE.themeKey }}". On your next visit, your browser reads the choice
           from there. The choice is not sent to our server. You can delete it in your browser
@@ -407,9 +407,9 @@ defineProps<{ operator: Operator | null }>()
         <p>
           This data is collected on the basis of Art. 6(1)(f) GDPR. The website operator has a
           legitimate interest in the technically error-free presentation, the security and the
-          optimisation of its website and in defending against abuse - for this the server log files
+          optimization of its website and in defending against abuse - for this the server log files
           must be recorded. We process the log data to ensure the operation of the website, to
-          analyse errors and to defend against abuse. We have weighed this interest against your
+          analyze errors and to defend against abuse. We have weighed this interest against your
           rights and interests; the data is limited to what is necessary for this.
         </p>
         <p>

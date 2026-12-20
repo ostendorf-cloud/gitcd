@@ -31,14 +31,14 @@ const DefaultLayout = "{host}/{owner}/{repo}"
 
 // defaultAzureLayout is dev.azure.com's own built in layout, carrying the
 // project segment DefaultLayout has no placeholder for. remote.Parse
-// recognises Azure DevOps unconditionally, so Default ships a matching
+// recognizes Azure DevOps unconditionally, so Default ships a matching
 // entry: without one, a host with no configuration file falls back to
 // DefaultLayout, which drops the project and renders the SSH and HTTPS
 // forms of one repository into two different paths.
 const defaultAzureLayout = "{host}/{org}/{project}/{repo}"
 
 // ErrUnknownKey is wrapped into the error Load returns when the
-// configuration file carries a key this package does not recognise.
+// configuration file carries a key this package does not recognize.
 var ErrUnknownKey = errors.New("config: unknown key")
 
 // ErrInvalidProfile is wrapped into the error Load returns when a profile,
@@ -61,7 +61,7 @@ var (
 	// match.
 	ErrProjectHost = errors.New("config: rule project on a host without projects")
 	// ErrOwnerHoldsProject is a dev.azure.com rule whose owner holds a "/".
-	// An owner there is the organisation alone, the project is its own
+	// An owner there is the organization alone, the project is its own
 	// field, and the owner "acme/billing" never matched anything.
 	ErrOwnerHoldsProject = errors.New("config: rule owner holds a project")
 )

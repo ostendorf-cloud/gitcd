@@ -206,7 +206,7 @@ describe('the privacy statement', () => {
         'Storage period',
         'SSL or TLS encryption',
         'Cookies',
-        'Local storage (colour scheme)',
+        'Local storage (color scheme)',
         'Server log files',
         'Rate limiting',
         'Visitor statistics with Umami',

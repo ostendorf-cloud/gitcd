@@ -61,7 +61,7 @@ const urlBoundary = " \t\r\n'\"<>()[]{},;="
 // "user%3aSECRET" counts as a password. The scp style "git@host:path"
 // carries no scheme and is left alone for the same reason. The second and
 // last exemption is the Azure DevOps clone URL whose user is the
-// organisation, see isAzureOrganisationUser.
+// organization, see isAzureOrganizationUser.
 func Redact(s string) string {
 	return redact(s, false)
 }
@@ -130,7 +130,7 @@ func redact(s string, whole bool) string {
 			scheme := s[loc[0] : loc[1]-len("://")]
 			userinfo := s[start : start+at]
 			exempt := strings.EqualFold(scheme, "ssh") && isPlainUser(userinfo)
-			if !exempt && !isAzureOrganisationUser(scheme, userinfo, s[start+at+1:end]) {
+			if !exempt && !isAzureOrganizationUser(scheme, userinfo, s[start+at+1:end]) {
 				b.WriteString(s[pos:loc[0]])
 				b.WriteString(scheme + "://" + redacted + "@")
 				pos = start + at + 1
@@ -189,9 +189,9 @@ func maskScpQuery(s string) string {
 	return s
 }
 
-// isAzureOrganisationUser reports whether "scheme://userinfo@rest" is the
+// isAzureOrganizationUser reports whether "scheme://userinfo@rest" is the
 // clone URL Azure DevOps itself hands out, "https://ORG@dev.azure.com/ORG/...",
-// whose user is the organisation and no secret. It is the one exemption from
+// whose user is the organization and no secret. It is the one exemption from
 // redaction beside a plain ssh user, and the only place that decides it:
 // Redact calls it, and the withholding of git's output asks Redact, so the
 // two cannot disagree. All of these must hold, else the userinfo stays
@@ -204,13 +204,13 @@ func maskScpQuery(s string) string {
 //   - nothing after the host contains a "?" or a "#", so a URL with a query
 //     or a fragment, where a secret may sit, is never exempt. A percent
 //     encoded %3F or %23 is path text for git, not a query: it does not
-//     stop the exemption, except in the organisation segment, where the
+//     stop the exemption, except in the organization segment, where the
 //     decoded name no longer equals a plain user.
 //
 // rest is the text after the "@", up to the end of the region Redact looks
 // at. A token in the user slot passes only if the path repeats it as its
 // first segment, where it is visible in the URL anyway.
-func isAzureOrganisationUser(scheme, userinfo, rest string) bool {
+func isAzureOrganizationUser(scheme, userinfo, rest string) bool {
 	if !strings.EqualFold(scheme, "https") {
 		return false
 	}
@@ -227,7 +227,7 @@ func isAzureOrganisationUser(scheme, userinfo, rest string) bool {
 	if !ok || !strings.EqualFold(host, azureHost) {
 		return false
 	}
-	// The organisation segment ends at the next separator or at any
+	// The organization segment ends at the next separator or at any
 	// character that cannot be part of a URL.
 	org, _, _ := strings.Cut(path, "/")
 	if i := strings.IndexAny(org, urlBoundary+"?#"); i >= 0 {

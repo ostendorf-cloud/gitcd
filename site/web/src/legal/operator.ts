@@ -5,7 +5,7 @@ import { LANGUAGE_STORAGE_KEY, THEME_STORAGE_KEY } from '@ostendorf-cloud/govue'
 
 /** The names govue uses, so a rename in govue changes the privacy text with it. */
 export const STORAGE = {
-  /** The key under which the browser keeps the colour scheme, named in the privacy text. */
+  /** The key under which the browser keeps the color scheme, named in the privacy text. */
   themeKey: THEME_STORAGE_KEY,
   /**
    * The cookie the server reads, when a browser sends it, to pick the language of a redirect.

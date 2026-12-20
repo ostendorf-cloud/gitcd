@@ -187,7 +187,7 @@ func TestWalk_ReportsALinkedWorktreeWithoutDescendingIntoIt(t *testing.T) {
 // shape TestWalk_ReportsALinkedWorktreeWithoutDescendingIntoIt does not: a
 // linked worktree placed inside its own repository's working tree, at
 // "<repo>/.claude/worktrees/<branch>", exactly the layout this
-// organisation's own worktree convention produces. The repository
+// organization's own worktree convention produces. The repository
 // boundary rule's "filepath.SkipDir" means Walk's own directory walk never
 // looks inside the main checkout to find it, so Walk must surface it some
 // other way, not by walking.

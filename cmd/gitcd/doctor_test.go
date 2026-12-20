@@ -770,7 +770,7 @@ func TestRunDoctor_FixPrintsTheSharedAncestorRenameExactlyOnce(t *testing.T) {
 	// Two repositories share one mis-cased owner ancestor, and both
 	// remotes agree it should read lowercase: renameCaseOnly's own call
 	// for "widget" renames the shared ancestor; its call for "gadget"
-	// must recognise that ancestor is already correctly spelled and
+	// must recognize that ancestor is already correctly spelled and
 	// print nothing a second time, on every filesystem alike, including
 	// a case insensitive but case preserving one (APFS, the macOS
 	// default), where "os.Stat" alone cannot tell "ACME" and "acme"

@@ -2,7 +2,7 @@
 # Copyright 2026 Simon Ostendorf
 # SPDX-License-Identifier: Apache-2.0
 # Tests for check-goreleaser-output.sh with the output of "goreleaser check",
-# plain and with the colour escape sequences it prints on a CI runner.
+# plain and with the color escape sequences it prints on a CI runner.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,11 +22,11 @@ plain_summary='  • .goreleaser.yaml                                 error=conf
 plain_failed='  ⨯ check failed                                     error=1 out of 1 configuration file(s) have issues'
 
 # The same lines with the escape sequences of the CI log.
-colour_checking="${e}[1;94m  •${e}[m ${e}[1mchecking${e}[m                                  ${e}[34mpath${e}[m=.goreleaser.yaml"
-colour_brews="${e}[1;93m  •${e}[m ${e}[1;93mDEPRECATED: ${e}[40m ${e}[m${e}[94;40mbrews${e}[m${e}[40m ${e}[m should not be used anymore, check ${e}[33mhttps://goreleaser.com/deprecations#brews${e}[m for more info${e}[m"
-colour_summary="${e}[1;93m  •${e}[m .goreleaser.yaml                                 ${e}[1;93merror${e}[m=configuration is valid, but uses deprecated properties"
-colour_failed="${e}[1;91m  ⨯${e}[m ${e}[1;91mcheck failed${e}[m                                     ${e}[1;91merror${e}[m=1 out of 1 configuration file(s) have issues"
-colour_other="${e}[1;93m  •${e}[m ${e}[1;93mDEPRECATED: ${e}[m archives.format should not be used anymore"
+color_checking="${e}[1;94m  •${e}[m ${e}[1mchecking${e}[m                                  ${e}[34mpath${e}[m=.goreleaser.yaml"
+color_brews="${e}[1;93m  •${e}[m ${e}[1;93mDEPRECATED: ${e}[40m ${e}[m${e}[94;40mbrews${e}[m${e}[40m ${e}[m should not be used anymore, check ${e}[33mhttps://goreleaser.com/deprecations#brews${e}[m for more info${e}[m"
+color_summary="${e}[1;93m  •${e}[m .goreleaser.yaml                                 ${e}[1;93merror${e}[m=configuration is valid, but uses deprecated properties"
+color_failed="${e}[1;91m  ⨯${e}[m ${e}[1;91mcheck failed${e}[m                                     ${e}[1;91merror${e}[m=1 out of 1 configuration file(s) have issues"
+color_other="${e}[1;93m  •${e}[m ${e}[1;93mDEPRECATED: ${e}[m archives.format should not be used anymore"
 
 # check name want status output
 check() {
@@ -47,13 +47,13 @@ check() {
 
 nl=$'\n'
 plain="${plain_checking}${nl}${plain_brews}${nl}${plain_summary}${nl}${plain_failed}"
-colour="${colour_checking}${nl}${colour_brews}${nl}${colour_summary}${nl}${colour_failed}"
+color="${color_checking}${nl}${color_brews}${nl}${color_summary}${nl}${color_failed}"
 
 check "a clean check is accepted" accept 0 "${plain_checking}"
 check "the brews deprecation is accepted" accept 2 "${plain}"
-check "the brews deprecation with colours is accepted" accept 2 "${colour}"
+check "the brews deprecation with colors is accepted" accept 2 "${color}"
 check "a second deprecation is rejected" reject 2 "${plain_checking}${nl}${plain_brews}${nl}  • DEPRECATED: archives.format should not be used anymore${nl}${plain_summary}"
-check "a second deprecation with colours is rejected" reject 2 "${colour_checking}${nl}${colour_brews}${nl}${colour_other}${nl}${colour_summary}"
+check "a second deprecation with colors is rejected" reject 2 "${color_checking}${nl}${color_brews}${nl}${color_other}${nl}${color_summary}"
 check "an invalid file is rejected" reject 1 "${plain_checking}${nl}  ⨯ command failed"
 check "the notice without its summary line is rejected" reject 2 "${plain_checking}${nl}${plain_brews}"
 check "another wording of the notice is rejected" reject 2 "${plain_checking}${nl}  • DEPRECATED: brews should not be used, see the docs${nl}${plain_summary}"

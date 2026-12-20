@@ -238,7 +238,7 @@ func gitConfigOrigin(t *testing.T, dir, key string) string {
 // quietly refusing ordinary settings. A gate is only useful if what it
 // lets through still works, and a refusal that has to be opted back in
 // to set a boolean is as much a defect as an acceptance, so this is the
-// half of the gate's behaviour that needs pinning down end to end.
+// half of the gate's behavior that needs pinning down end to end.
 func TestRunApply_AppliesARepresentativeProfile(t *testing.T) {
 	keys := map[string]string{
 		"user.name":                "Simon Ostendorf",

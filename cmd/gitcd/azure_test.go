@@ -13,7 +13,7 @@ import (
 )
 
 // The Azure DevOps clone dialog hands out an HTTPS URL that carries the
-// organisation as the URL user, no secret. People also put a token into the
+// organization as the URL user, no secret. People also put a token into the
 // URL in other ways. gitcd shows the documented form as it is and treats
 // every other userinfo as a credential. These tests pin both sides.
 const (
@@ -52,12 +52,12 @@ func TestAzureDevOpsDocumentedRemote(t *testing.T) {
 		noStderr   string
 	}{
 		{
-			name:       "profile show keeps the organisation",
+			name:       "profile show keeps the organization",
 			args:       []string{"profile", "show", repo},
 			wantStdout: "remote: " + azureHTTPSWithUser,
 		},
 		{
-			name:       "list keeps the organisation",
+			name:       "list keeps the organization",
 			args:       []string{"list", "--json"},
 			wantStdout: `"remote": "` + azureHTTPSWithUser + `"`,
 		},
@@ -121,7 +121,7 @@ func TestAzureDevOpsClone_KeepsGitOutputOnlyForTheDocumentedForm(t *testing.T) {
 		{name: "user and token", url: "https://USER:" + azureToken + "@dev.azure.com/ORG/PROJECT/_git/REPO", wantWithheld: true},
 		{name: "token in the user slot", url: "https://" + azureToken + "@dev.azure.com/ORG/PROJECT/_git/REPO", wantWithheld: true},
 		{name: "empty user and token", url: "https://:" + azureToken + "@dev.azure.com/ORG/PROJECT/_git/REPO", wantWithheld: true},
-		{name: "organisation and token", url: "https://ORG:" + azureToken + "@dev.azure.com/ORG/PROJECT/_git/REPO", wantWithheld: true},
+		{name: "organization and token", url: "https://ORG:" + azureToken + "@dev.azure.com/ORG/PROJECT/_git/REPO", wantWithheld: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -153,7 +153,7 @@ func TestAzureDevOpsTokenForms_NoCommandPrintsTheToken(t *testing.T) {
 		{name: "user and token", url: "https://USER:" + azureToken + "@dev.azure.com/ORG/PROJECT/_git/REPO"},
 		{name: "token in the user slot", url: "https://" + azureToken + "@dev.azure.com/ORG/PROJECT/_git/REPO"},
 		{name: "empty user and token", url: "https://:" + azureToken + "@dev.azure.com/ORG/PROJECT/_git/REPO"},
-		{name: "organisation and token", url: "https://ORG:" + azureToken + "@dev.azure.com/ORG/PROJECT/_git/REPO"},
+		{name: "organization and token", url: "https://ORG:" + azureToken + "@dev.azure.com/ORG/PROJECT/_git/REPO"},
 	}
 	for _, tt := range forms {
 		t.Run(tt.name, func(t *testing.T) {

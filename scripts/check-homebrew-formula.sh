@@ -33,7 +33,7 @@ if [ ! -s "${formula}" ]; then
   exit 1
 fi
 
-# Defence in depth, behind the line allowlist below: the bash this runs on
+# Defense in depth, behind the line allowlist below: the bash this runs on
 # may drop a NUL byte on read (3.2 does) or cut the line at it, so the file
 # is compared with a copy that has none.
 size="$(wc -c <"${formula}" | tr -d ' ')"
@@ -43,7 +43,7 @@ if [ "${size}" != "${without_nul}" ]; then
   exit 1
 fi
 
-# Also defence in depth behind the line allowlist, which rejects these lines
+# Also defense in depth behind the line allowlist, which rejects these lines
 # on its own. Printable ASCII and newlines only: a tab, a carriage return, a control
 # character, a byte order mark or any non-ASCII look-alike is refused before
 # the line shapes are compared.

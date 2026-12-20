@@ -11,7 +11,7 @@
 # deprecation, the notice and the summary, and both match whole. Any other
 # exit status, wording or deprecation fails.
 #
-# goreleaser colours its output on a CI runner, so the ANSI escape sequences
+# goreleaser colors its output on a CI runner, so the ANSI escape sequences
 # are removed first. The escape byte comes from printf, since BSD sed does
 # not know \x1b.
 set -euo pipefail

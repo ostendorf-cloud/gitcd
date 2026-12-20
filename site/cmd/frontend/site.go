@@ -21,7 +21,7 @@ import (
 	"github.com/ostendorf-cloud/gitcd/site/internal/frontendconfig"
 )
 
-// The browser bar colours, the two ends of the theme's --color-bg in
+// The browser bar colors, the two ends of the theme's --color-bg in
 // web/src/theme/gitcd.css: light first, dark second. govue writes one
 // theme-color tag per mode from them. site_test.go reads both back out of the
 // theme, so they cannot drift.

@@ -63,7 +63,7 @@
   up the prerendered pages and the shared components, and it adds request time work.
 - A Markdown renderer in TypeScript during the prerender. It matches the stack, but it adds a
   package to the lockfile, and the Go tool already reads the same files with a library the
-  organisation uses.
+  organization uses.
 
 ## Open questions
 
