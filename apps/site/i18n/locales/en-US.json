@@ -1,0 +1,112 @@
+{
+  "app": {
+    "name": "gitcd"
+  },
+  "meta": {
+    "title": "gitcd: one path layout and one git identity per remote",
+    "description": "gitcd clones repositories into a predictable path layout, applies a git identity per remote and jumps to any of them from the shell. For Linux, macOS and Windows.",
+    "imageAlt": "The name gitcd and the line: Every clone in a predictable place, with the right identity"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "gitcd, to the top of the page",
+    "docs": "Documentation",
+    "repository": "Source code on GitHub"
+  },
+  "preferences": {
+    "languageCurrent": "Language: {name}",
+    "theme": "Theme"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "a11y": {
+    "skip": "Skip to the content"
+  },
+  "hero": {
+    "title": "Every clone in a predictable place, with the right identity",
+    "lead": "gitcd clones repositories into a predictable path layout, applies a git identity per remote and jumps to any of them from the shell.",
+    "docs": "Read the documentation",
+    "repository": "View the source",
+    "screenshotAlt": "A terminal window. gitcd clone puts two repositories under the root, gitcd list names them and gitcd status shows their branch and state."
+  },
+  "install": {
+    "label": "Ways to install",
+    "homebrew": "Homebrew",
+    "winget": "winget",
+    "source": "From source",
+    "homebrewNote": "macOS and Linux",
+    "wingetNote": "Windows",
+    "sourceNote": "With mise installed, in a checkout of the repository",
+    "archives": "Release archives and the signature check are in the {link}.",
+    "archivesLink": "install guide"
+  },
+  "features": {
+    "title": "What gitcd does",
+    "layout": {
+      "title": "One path layout",
+      "text": "clone puts a remote at a path rendered from a template, ~/Code/github.com/owner/repo by default, and does nothing when it is already there."
+    },
+    "jump": {
+      "title": "Jump by a partial name",
+      "text": "cd, path and open resolve a partial repository name to its path. A shell function turns that into a cd."
+    },
+    "profiles": {
+      "title": "An identity per remote",
+      "text": "A profile names user.name, user.email and a signing key. Rules pick the profile per remote, apply writes it and doctor reports drift."
+    },
+    "overview": {
+      "title": "Every clone at a glance",
+      "text": "list, status and sync work on every repository under the root, and adopt moves an existing clone into the layout."
+    },
+    "systems": {
+      "title": "Your system, your shell",
+      "text": "gitcd runs on Linux, macOS and Windows, and prints its shell integration for bash, zsh, fish and PowerShell."
+    }
+  },
+  "steps": {
+    "title": "How it works",
+    "shellLabel": "Shells",
+    "shellNote": "Add this line to {file} once.",
+    "install": {
+      "title": "Install gitcd",
+      "text": "Pick the way that fits your system, above."
+    },
+    "shell": {
+      "title": "Add the shell integration",
+      "text": "One line in the startup file of your shell defines the gitcd function that changes the directory."
+    },
+    "clone": {
+      "title": "Clone a repository",
+      "text": "gitcd clones it into the layout and moves you there."
+    },
+    "jump": {
+      "title": "Jump to it later",
+      "text": "From anywhere, by a partial name."
+    }
+  },
+  "license": {
+    "title": "Open source, nothing to host",
+    "text": "gitcd is licensed under Apache-2.0. It is a command line tool that runs on your machine, so there is no service to host.",
+    "security": "gitcd runs git and writes only its own managed files and the clones. Releases are signed keyless with cosign, so you can verify a download."
+  },
+  "cta": {
+    "title": "Install gitcd"
+  },
+  "footer": {
+    "label": "Footer",
+    "copyright": "© {year} Simon Ostendorf",
+    "repository": "Source code",
+    "legalLabel": "Legal",
+    "imprint": "Imprint",
+    "privacy": "Privacy",
+    "newTab": "(opens in a new tab)"
+  },
+  "error": {
+    "title": "Page not found",
+    "text": "The page you were looking for does not exist.",
+    "home": "Back to the home page"
+  }
+}

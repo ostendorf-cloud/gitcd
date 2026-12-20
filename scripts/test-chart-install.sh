@@ -27,8 +27,8 @@ release="gitcd-site"
 chart="charts/gitcd-site"
 install_timeout="180s"
 ready_timeout=30
-base_url="http://127.0.0.1:18080"
-admin_url="http://127.0.0.1:18081"
+base_url="http://127.0.0.1:13000"
+metrics_url="http://127.0.0.1:19091"
 fail=0
 
 workdir="$(mktemp -d "${TMPDIR:-/tmp}/gitcd-chart-install.XXXXXX")"
@@ -61,22 +61,17 @@ helm dependency build "$chart"
 kind create cluster --name "$cluster" --wait 120s
 kind load docker-image "$image" --name "$cluster"
 
-# The default values plus the operator, no route and no Umami: the documented
-# plain install, with the NetworkPolicy on. The operator has no default and the
-# render fails without it: invented values on a reserved example domain, as
-# strings so the postal code stays one. The image comes from the local load, so
-# only its repository and tag are set besides.
-operator_email="contact@example.org"
+# The values of the documented plain install: no route, the NetworkPolicy on, the public address
+# and an imprint address. The image comes from the local load, so only its repository and tag
+# are set besides.
+imprint_url="https://legal.example.org/imprint"
 helm install "$release" "$chart" \
   --namespace "$namespace" \
   --create-namespace \
   --set "image.repository=${repository}" \
   --set "image.tag=${tag}" \
-  --set-string "operator.name=Example Operator" \
-  --set-string "operator.street=Example Street 1" \
-  --set-string "operator.postalCode=12345" \
-  --set-string "operator.city=Example City" \
-  --set-string "operator.email=${operator_email}" \
+  --set "publicUrl=${base_url}" \
+  --set "imprintUrl=${imprint_url}" \
   --wait \
   --timeout "$install_timeout"
 
@@ -88,9 +83,9 @@ if [[ $deployed != "$release" ]]; then
 fi
 
 # The Service carries both ports, so one forward reaches the public and the
-# admin listener. The forward starts after the install, whose --wait has
+# metrics listener. The forward starts after the install, whose --wait has
 # already seen the pod ready.
-kubectl --namespace "$namespace" port-forward "service/${release}" 18080:8080 18081:8081 \
+kubectl --namespace "$namespace" port-forward "service/${release}" 13000:3000 19091:9091 \
   >"${workdir}/port-forward.log" 2>&1 &
 forward_pid=$!
 
@@ -104,7 +99,7 @@ wait_for_health() {
       cat "${workdir}/port-forward.log" >&2
       return 1
     fi
-    if curl --fail --silent --show-error --max-time 2 "${admin_url}/healthz" >/dev/null 2>&1; then
+    if curl --fail --silent --show-error --max-time 2 "${base_url}/healthz" >/dev/null 2>&1; then
       return 0
     fi
     sleep 1
@@ -137,9 +132,8 @@ assert_contains() {
   fi
 }
 
-assert_status "/healthz" "200" "$admin_url"
-assert_status "/readyz" "200" "$admin_url"
-assert_status "/metrics" "200" "$admin_url"
+assert_status "/healthz" "200"
+assert_status "/metrics" "200" "$metrics_url"
 assert_status "/metrics" "404"
 
 # assert_not_contains is the counterpart of assert_contains.
@@ -152,24 +146,18 @@ assert_not_contains() {
   fi
 }
 
-# <h1 is structural markup of a prerendered page, never in the empty SPA shell,
-# so it proves the pages survived into the image the chart runs.
-assert_status "/en/" "200"
-assert_contains "/en/" "<h1"
-assert_status "/de/" "200"
-assert_contains "/de/" "<h1"
-assert_status "/en/docs/install" "200"
-assert_status "/de/imprint" "200"
-assert_status "/en/privacy" "200"
-# The chart's OPERATOR_* variables reach the legal pages, and no other page.
-for page in /de/imprint /en/imprint /de/privacy /en/privacy; do
-  assert_contains "$page" "$operator_email"
-  assert_not_contains "$page" "__GITCD_OPERATOR__"
+# <h1 is structural markup of a prerendered page, so it proves the pages survived into the
+# image the chart runs. The chart's variables reach the pages.
+for code in en-US de-DE; do
+  assert_status "/${code}/" "200"
+  assert_contains "/${code}/" "<h1"
+  assert_contains "/${code}/" "rel=\"canonical\" href=\"${base_url}/${code}\""
+  assert_contains "/${code}/" "href=\"${imprint_url}\""
+  assert_not_contains "/${code}/" "__ss_"
 done
-assert_not_contains "/en/" "$operator_email"
 assert_status "/robots.txt" "200"
 assert_status "/sitemap.xml" "200"
-assert_status "/en/nope" "404"
+assert_status "/en-US/nope" "404"
 
 if [[ $fail -ne 0 ]]; then
   echo "chart install test failed" >&2

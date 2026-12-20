@@ -38,7 +38,7 @@ const defaultMovedProfileName = "global"
 // identity, name, email and signing key identifier rather than a secret,
 // still personal enough that a conservative, owner only default beats a
 // world readable one. Documented alongside the preservation behavior in
-// docs/adr/0002-config-write-preserves-file-mode.md. Every later write
+// decisions/0002-config-write-preserves-file-mode.md. Every later write
 // instead keeps whatever mode the file already had; see moveGlobalIdentity.
 const defaultConfigMode = 0o600
 

@@ -7,7 +7,7 @@
 # Decides whether the output of "goreleaser check" is acceptable. Exit
 # status 0 is. Exit status 2, a valid file that uses a deprecated property,
 # is accepted only for exactly the brews deprecation of
-# docs/adr/0003-homebrew-formula-not-cask.md: two lines mention a
+# decisions/0003-homebrew-formula-not-cask.md: two lines mention a
 # deprecation, the notice and the summary, and both match whole. Any other
 # exit status, wording or deprecation fails.
 #
@@ -37,7 +37,7 @@ if [ "${status}" -eq 2 ] &&
   [ "$(echo "${out}" | grep -ci deprecat)" -eq 2 ] &&
   grep -Fxq -- "${brews}" <<<"${out}" &&
   grep -Eq -- "${summary}" <<<"${out}"; then
-  echo "accepted: the brews deprecation, see docs/adr/0003-homebrew-formula-not-cask.md"
+  echo "accepted: the brews deprecation, see decisions/0003-homebrew-formula-not-cask.md"
   exit 0
 fi
 

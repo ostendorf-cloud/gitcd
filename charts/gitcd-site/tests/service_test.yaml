@@ -3,7 +3,7 @@ templates:
   - templates/service.yaml
   - templates/serviceaccount.yaml
 tests:
-  - it: renders a ClusterIP Service with the http and admin ports
+  - it: renders a ClusterIP Service with the http and metrics ports
     template: templates/service.yaml
     asserts:
       - isKind:
@@ -14,14 +14,14 @@ tests:
       - equal:
           path: spec.ports
           value:
-            - port: 8080
+            - port: 3000
               targetPort: http
               protocol: TCP
               name: http
-            - port: 8081
-              targetPort: admin
+            - port: 9091
+              targetPort: metrics
               protocol: TCP
-              name: admin
+              name: metrics
       - equal:
           path: spec.selector
           value:

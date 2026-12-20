@@ -1,0 +1,14 @@
+gitcd-site {{ .Chart.AppVersion }} is installed as {{ include "gitcd-site.fullname" . }}.
+{{- if or .Values.ingress.enabled .Values.httpRoute.enabled }}
+{{- if not .Values.publicUrl }}
+
+publicUrl is empty: the canonical links, the sitemap and robots.txt carry the default of the image. Set publicUrl to the address of the site.
+{{- end }}
+{{- else }}
+
+No Ingress and no HTTPRoute is enabled: the site is reachable only from inside the cluster, on port {{ .Values.service.port }}.
+{{- end }}
+{{- if or (not .Values.imprintUrl) (not .Values.privacyUrl) }}
+
+imprintUrl or privacyUrl is empty: the footer has no link to it.
+{{- end }}

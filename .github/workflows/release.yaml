@@ -33,7 +33,7 @@ jobs:
       contents: write
       pull-requests: write
       # cosign signs the checksums keyless with this run's OIDC token, see
-      # docs/adr/0004-keyless-signing.md. Only this job gets it.
+      # decisions/0004-keyless-signing.md. Only this job gets it.
       id-token: write
     # The tags this run released and the sha256 of the formula built for each,
     # for the homebrew job below. Empty when nothing was released.
@@ -103,7 +103,7 @@ jobs:
   # The formula comes from the release itself (see
   # scripts/publish-homebrew-formula.sh) and is verified against the hash the
   # release job recorded, so a rerun never rebuilds the archives. See
-  # docs/adr/0003-homebrew-formula-not-cask.md.
+  # decisions/0003-homebrew-formula-not-cask.md.
   #
   # always() keeps the job running when the release job failed or was
   # canceled after it published: the job then still pushes what was
@@ -173,7 +173,7 @@ jobs:
   # a real install, the gitcd exit codes and the uninstall. It runs for every
   # tag. For a pre-release it is the whole rehearsal: no job after it submits
   # anything and none of its steps holds a credential for microsoft/winget-pkgs.
-  # See docs/adr/0007-winget-submission-from-the-release-pipeline.md.
+  # See decisions/0007-winget-submission-from-the-release-pipeline.md.
   #
   # Only after a green release job, and only on the push run: the label runs
   # never publish a release, and a manual run is the homebrew job's alone. One

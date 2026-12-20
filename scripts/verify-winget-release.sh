@@ -11,7 +11,7 @@
 #   1. the release is published, not a draft. With REQUIRE_STABLE=true it must
 #      not carry the pre-release flag either;
 #   2. the checksums file verifies against its cosign bundle and the identity of
-#      release.yaml on the main branch (docs/adr/0004-keyless-signing.md);
+#      release.yaml on the main branch (decisions/0004-keyless-signing.md);
 #   3. scripts/check-winget-manifest.sh accepts the three manifest files against
 #      the tag and that verified checksums file.
 #

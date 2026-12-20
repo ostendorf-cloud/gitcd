@@ -33,7 +33,13 @@ not repeated here.
   under the root and, on request, those in the configured `worktreeDir`.
 - `internal/shell/`: the per shell init snippet `shell-init` prints, including the `cd` tab
   completion registered for zsh and fish.
+- `apps/site/`: the landing site, a prerendered Nuxt 4 app in the pnpm workspace at the root.
+  Details in `apps/site/AGENTS.md`.
+- `build/site/`: the `Containerfile` of the site image on the `static-server` base, its
+  `static-server.yaml` manifest and `build.env`, the placeholders of the one build.
 - `charts/gitcd-site/`: the Helm chart of the site image. Details in `charts/AGENTS.md`.
+- `decisions/`: the decision records of this repository, `NNNN-<slug>.md`.
+- `privacy.yaml`: what the site stores, logs and loads. Details in `apps/site/AGENTS.md`.
 - `hooks/git/`: the git hooks `task setup` activates through `core.hooksPath`. `commit-msg` is a thin
   Python wrapper around `scripts/commit_msg.py`.
 - `tests/`: the unit tests of the Python scripts, run by `check:scripts-test`.
@@ -60,12 +66,15 @@ task setup           # mise install, and git config core.hooksPath hooks/git
 task check           # every check, in parallel
 task --list          # one target per check: check:*, plus build and the helpers
 task run -- clone github.com/acme/widget   # run the CLI from source
+task install:web     # the packages of the site, from pnpm-lock.yaml
+task dev             # the site with reload on 127.0.0.1:3000
+task image:site      # the site image as gitcd-site:local, needs a container engine
 ```
 
 - One task target per check, named `check:<name>`, and one CI job per target. `check` lists them
   all as `deps`, so they run in parallel, and holds no command of its own. CI calls the small
   targets, never `check`. Three targets stay outside it: `check:formula-audit`,
-  `check:site-image-smoke`, `check:chart-install`. See Deviations, `site/AGENTS.md`.
+  `check:site-image-smoke`, `check:chart-install`. See `apps/site/AGENTS.md`.
 - Two checks that share an output directory must not clean it in parallel. `check:formula` and
   `check:winget` both read the snapshot build in `dist/`, so both depend on the internal task
   `release:snapshot`, which runs goreleaser once.
@@ -76,6 +85,9 @@ task run -- clone github.com/acme/widget   # run the CLI from source
   and `check:commit-signoff` (a range of commits, `BASE` and `HEAD` default to `origin/main` and
   `HEAD`) and `check:commit-signatures` (asks GitHub whether it verified every commit of a pull
   request, and does nothing outside one).
+- Six checks cover the site: `check:site-lint`, `check:site-typecheck`, `check:site-test`,
+  `check:site-i18n`, `check:site-build` and `check:site-e2e`. `check:dockerfile-lint` lints
+  `build/site/Containerfile`. The Go checks do not see the site: it holds no Go.
 - Two checks cover the English text: `check:spelling` (`scripts/check_spelling.py`, American
   spelling, `spelling-ok: <reason>` exempts a line) and `check:wording`
   (`scripts/check_wording.py`, patterns of generated prose in Markdown and locale files,
@@ -113,7 +125,7 @@ task run -- clone github.com/acme/widget   # run the CLI from source
   skips on Windows with a reason.
 - Errors wrap with `%w` and name the component.
 - Logging through `log/slog`, configured in `main`, quiet by default, `--verbose` for debug.
-- gosec skips G204, G304, G703 and every `_test.go` file; the reasons are in `.golangci.yaml`.
+- gosec skips G204, G304, G703 and every `_test.go` file. The reasons are in `.golangci.yaml`.
 - Secrets never reach a log line or an error message gitcd constructs itself.
 - License header first in every `.go` file, a blank line, then the package comment where one
   exists:
@@ -142,7 +154,7 @@ task run -- clone github.com/acme/widget   # run the CLI from source
   Renovate itself, so the old `renovate.yaml`, which called a reusable workflow, is removed.
 - `.goreleaser.yaml` uses the deprecated `brews` key, a formula instead of a cask, so
   `goreleaser check` exits 2. `task check:goreleaser` accepts that exit only when the `brews`
-  notice is the sole deprecation. Facts and the revisit trigger: `docs/adr/0003-homebrew-formula-not-cask.md`.
+  notice is the sole deprecation. Facts and the revisit trigger: `decisions/0003-homebrew-formula-not-cask.md`.
   The release verifies the generated formula against a skeleton stored in
   `scripts/check-homebrew-formula.sh`. `task check:formula` runs that check on a snapshot build,
   so a change to the `brews` entry fails there until the skeleton is updated with it. The
@@ -175,7 +187,7 @@ task run -- clone github.com/acme/widget   # run the CLI from source
   shared repository. This copy differs on purpose: it also uploads the Homebrew formula and
   the three winget manifest files goreleaser renders, refuses an incomplete manifest set,
   verifies the cosign bundle of the checksums against the identity of `release.yaml` on `main`
-  before it uploads anything (`docs/adr/0004-keyless-signing.md`), and hands each tag's formula
+  before it uploads anything (`decisions/0004-keyless-signing.md`), and hands each tag's formula
   sha256 to the `homebrew` job as the `formula-hashes` step output. release-me's copy does none
   of these, so a port in either direction must keep or drop those parts deliberately.
 - Two deviations from the `go` skill, kept so the output stays unchanged. Logging uses slog's

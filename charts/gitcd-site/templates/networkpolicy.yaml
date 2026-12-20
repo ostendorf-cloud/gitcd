@@ -7,7 +7,7 @@ Ingress is always a policy type, because the chart passes an ingress list, empty
 empty list denies all ingress. Both ingress sources list the peers that may reach a port, unlike
 a target's "to", which opens its port to every destination. An empty ingressController renders
 no http rule, and the guard in templates/deployment.yaml requires it while a route is enabled.
-The admin port is always admitted to networkPolicy.scraper.from, by default the namespace
+The metrics port is always admitted to networkPolicy.scraper.from, by default the namespace
 monitoring, and an empty list fails the render through the scraperRule helper.
 
 No rule admits kubelet probe traffic, and none is needed: per the Kubernetes documentation
@@ -18,19 +18,14 @@ from the node where a Pod is running is always allowed.
 {{- if or (not (hasKey $np "enabled")) $np.enabled -}}
 {{- $ic := $np.ingressController | default dict -}}
 {{- $scraper := $np.scraper | default dict -}}
-{{- $umami := $np.umami | default dict -}}
 {{- $ingress := list -}}
 {{- if $ic.from -}}
 {{- /* The http port from the ingress controller (or Gateway) only. */ -}}
 {{- $ingress = append $ingress (include "ostendorf-netpol.ingressRule" (dict "from" $ic.from "port" .Values.service.port) | fromYaml) -}}
 {{- end -}}
-{{- /* The admin port (health, readiness, metrics) from the metrics scraper only. An empty list fails the render. */ -}}
-{{- $ingress = append $ingress (include "ostendorf-netpol.scraperRule" (dict "from" $scraper.from "port" .Values.service.adminPort) | fromYaml) -}}
+{{- /* The metrics port from the metrics scraper only. An empty list fails the render. */ -}}
+{{- $ingress = append $ingress (include "ostendorf-netpol.scraperRule" (dict "from" $scraper.from "port" .Values.service.metricsPort) | fromYaml) -}}
 {{- $egress := list -}}
-{{- if .Values.config.umami.url -}}
-{{- /* Page views are counted on the server, so the pod reports every counted page to Umami. */ -}}
-{{- $egress = append $egress (include "ostendorf-netpol.egressRule" (dict "to" $umami.to "port" (include "gitcd-site.umamiPort" .)) | fromYaml) -}}
-{{- end -}}
 {{- include "ostendorf-netpol.policy" (dict
   "context" .
   "name" (include "gitcd-site.fullname" .)

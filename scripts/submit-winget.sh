@@ -7,7 +7,7 @@
 # Opens the pull request at microsoft/winget-pkgs for one stable release, from
 # the manifest set verify-winget-release.sh left in <work dir>/manifest. The
 # files are submitted as the release attached them, never rebuilt: their
-# checksums are the signed ones (docs/adr/0007-winget-submission-from-the-release-pipeline.md).
+# checksums are the signed ones (decisions/0007-winget-submission-from-the-release-pipeline.md).
 #
 # Nothing is cloned: the repository is several gigabytes. The branch lives on
 # the owner's fork, created from the upstream head, and the three files go in

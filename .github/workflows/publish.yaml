@@ -31,8 +31,8 @@ jobs:
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
-    # The Vue build and the Go build run inside the Dockerfile, then the
-    # image is pushed by digest: the slowest job in this workflow.
+    # The site build runs inside the Containerfile, then the image is pushed
+    # by digest: the slowest job in this workflow.
     timeout-minutes: 20
     permissions:
       contents: read
@@ -40,8 +40,8 @@ jobs:
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/gitcd-site
     steps:
-      # The release tag, not the default branch: the image carries the
-      # documentation of the release it is published for.
+      # The release tag, not the default branch: the image is the site of the
+      # release it is published for.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.event.release.tag_name }}
@@ -66,7 +66,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
-          file: site/Dockerfile
+          file: build/site/Containerfile
           platforms: ${{ matrix.platform }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true,oci-mediatypes=true

@@ -6,7 +6,7 @@ nothing while metrics.serviceMonitor.enabled is false, and the chart needs the S
 only while it is true.
 
 The ServiceMonitor selects the Service of this chart by its selector labels and scrapes the
-Service port named admin, path /metrics. The scraper must also pass the NetworkPolicy, which
+Service port named metrics, path /metrics. The scraper must also pass the NetworkPolicy, which
 templates/networkpolicy.yaml admits through the scraperRule helper.
 */ -}}
 {{- if .Values.metrics.serviceMonitor.enabled }}
@@ -24,7 +24,7 @@ spec:
     matchLabels:
       {{- include "gitcd-site.selectorLabels" . | nindent 6 }}
   endpoints:
-    - port: admin
+    - port: metrics
       path: /metrics
       {{- with $sm.interval }}
       interval: {{ . | quote }}

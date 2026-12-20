@@ -27,7 +27,7 @@
 # The winget manifest set (version, installer and default locale file) comes
 # out of the same run and is uploaded too. Submitting it to
 # microsoft/winget-pkgs is the winget-submit job's work after this script
-# published the release (docs/adr/0007-winget-submission-from-the-release-pipeline.md),
+# published the release (decisions/0007-winget-submission-from-the-release-pipeline.md),
 # nothing here touches that repository. The script refuses an incomplete set
 # before it attaches or publishes anything.
 #
@@ -150,7 +150,7 @@ while IFS= read -r tag; do
     # redundant with the version in the URLs. The step removes it, and only
     # when the URLs carry the same version. It runs before the hash below is
     # taken, so the file that is hashed, uploaded and later verified and
-    # pushed is the stripped one. See docs/adr/0003-homebrew-formula-not-cask.md.
+    # pushed is the stripped one. See decisions/0003-homebrew-formula-not-cask.md.
     #
     # Only a plain vMAJOR.MINOR.PATCH tag is stripped. For a tag with a
     # pre-release or build part, Homebrew would scan another version out of

@@ -1,0 +1,107 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Apache-2.0
+
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { cdCommand, cloneCommand, installWays, shells } from '../shared/content'
+import { locales } from '../shared/settings'
+
+// The content of the page: the texts in both languages and the commands, which must be the ones
+// of the README and of docs/install.md.
+const localeDir = new URL('../i18n/locales/', import.meta.url).pathname
+const messages = (locale: string) => JSON.parse(readFileSync(join(localeDir, `${locale}.json`), 'utf8'))
+const repoFile = (name: string) => readFileSync(new URL(`../../../${name}`, import.meta.url), 'utf8')
+const readme = repoFile('README.md')
+const install = repoFile('docs/install.md')
+
+/** The text of the first fenced block below a heading of a Markdown file. */
+function blockUnder(markdown: string, heading: string): string {
+  const start = markdown.indexOf(`\n${heading}\n`)
+  expect(start, `heading ${heading}`).toBeGreaterThan(-1)
+  const open = markdown.indexOf('```', start)
+  const from = markdown.indexOf('\n', open) + 1
+  return markdown.slice(from, markdown.indexOf('```', from))
+}
+
+describe('the install commands', () => {
+  const lines = (name: string) => install.split('\n').map((line) => line.trim()).filter((line) => line === name)
+
+  it('map every tab to a way in docs/install.md', () => {
+    const ids = installWays.map((way) => way.id)
+    expect(ids).toEqual(['homebrew', 'winget', 'source'])
+    for (const heading of ['## Homebrew', '## winget', '## From source']) {
+      expect(install).toContain(`\n${heading}\n`)
+    }
+  })
+
+  it('equal the lines of docs/install.md and of the README', () => {
+    const [homebrew, winget, source] = installWays
+    expect(lines(homebrew.command)).toHaveLength(1)
+    expect(lines(winget.command)).toHaveLength(1)
+    expect(readme).toContain(homebrew.command)
+    expect(readme).toContain(winget.command)
+    expect(blockUnder(install, '## From source').trim()).toBe(source.command)
+  })
+})
+
+describe('the shell commands', () => {
+  it('equal the lines of docs/commands.md and docs/examples.md', () => {
+    const docs = repoFile('docs/commands.md') + repoFile('docs/examples.md')
+    for (const shell of shells) {
+      if (shell.id === 'bash') {
+        // docs/examples.md names bash with zsh: "# ~/.zshrc or ~/.bashrc".
+        expect(docs).toContain('~/.zshrc or ~/.bashrc')
+        expect(docs).toContain(shell.command.replace('bash', 'zsh'))
+      } else {
+        expect(docs).toContain(shell.command)
+      }
+    }
+  })
+
+  it('equal the quick start of the README', () => {
+    expect(readme).toContain(cloneCommand)
+    expect(readme).toContain(cdCommand)
+    expect(readme).toContain('eval "$(gitcd shell-init zsh)"')
+  })
+})
+
+describe('the message files', () => {
+  it('have a file for every locale of the site', () => {
+    const files = readdirSync(localeDir)
+      .map((name) => name.replace(/\.json$/, ''))
+      .sort()
+    expect(files).toEqual([...locales].sort())
+  })
+
+  it('carry the tagline of the README in the lead', () => {
+    expect(readme.toLowerCase()).toContain(
+      'clones repositories into a predictable path layout, applies a git identity per remote and jumps to any of them from the shell',
+    )
+    expect(messages('en-US').hero.lead.toLowerCase()).toContain(
+      'clones repositories into a predictable path layout, applies a git identity per remote and jumps to any of them from the shell',
+    )
+  })
+
+  it('have no comparison section: the docs page for it does not exist yet', () => {
+    for (const locale of locales) {
+      expect(Object.keys(messages(locale))).not.toContain('comparison')
+    }
+  })
+
+  it('speak to the reader as du in German', () => {
+    expect(messages('de-DE').steps.install.text).toMatch(/Wähle/)
+    expect(JSON.stringify(messages('de-DE'))).not.toMatch(/\bSie\b|\bIhr(e|en)?\b/)
+  })
+
+  it('have the texts of the page for an unknown address', () => {
+    expect(messages('en-US').error.title).toBe('Page not found')
+    expect(messages('de-DE').error.title).toBe('Seite nicht gefunden')
+  })
+
+  it('have the copyright line with the year as a placeholder', () => {
+    for (const locale of locales) {
+      expect(messages(locale).footer.copyright).toBe('© {year} Simon Ostendorf')
+    }
+  })
+})

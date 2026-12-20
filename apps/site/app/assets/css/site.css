@@ -1,0 +1,119 @@
+/*
+ * The brand of gitcd: a slate neutral (#4a5560, oklch 0.44 0.023 248) and the teal #00656e of the
+ * badges in the README (oklch 0.463 0.079 205). The tokens below override those of the UI library.
+ * The neutrals keep the hue of the neutral seed. The accent keeps the hue of the teal and moves in
+ * lightness until the text on it reaches 4.5:1 in each theme.
+ * This is the only place of the site with color values.
+ *
+ * Contrast of the pairs, computed from the oklch values:
+ *   light: foreground on background 17.0, muted-foreground on background 7.0, on muted 6.4,
+ *          primary on background 6.7, primary-foreground on primary 6.6, input border 3.6
+ *   dark:  foreground on background 16.7, muted-foreground on background 8.2, on muted 6.7,
+ *          primary on background 9.7, primary-foreground on primary 9.4, input border 4.0
+ */
+:root {
+  --radius: 0.5rem;
+
+  --background: oklch(0.995 0.002 248);
+  --foreground: oklch(0.22 0.02 248);
+  --card: oklch(0.995 0.002 248);
+  --card-foreground: oklch(0.22 0.02 248);
+  --popover: oklch(0.995 0.002 248);
+  --popover-foreground: oklch(0.22 0.02 248);
+
+  --primary: oklch(0.463 0.079 205);
+  --primary-foreground: oklch(0.99 0 248);
+  --secondary: oklch(0.965 0.006 248);
+  --secondary-foreground: oklch(0.27 0.02 248);
+  --muted: oklch(0.965 0.006 248);
+  --muted-foreground: oklch(0.46 0.033 248);
+  --accent: oklch(0.945 0.01 248);
+  --accent-foreground: oklch(0.22 0.02 248);
+  --destructive: oklch(0.5 0.19 27);
+
+  --border: oklch(0.91 0.008 248);
+  --input: oklch(0.62 0.02 248);
+  --ring: oklch(0.463 0.079 205);
+
+  --sidebar: oklch(0.985 0.004 248);
+  --sidebar-foreground: oklch(0.27 0.02 248);
+  --sidebar-primary: oklch(0.463 0.079 205);
+  --sidebar-primary-foreground: oklch(0.99 0 248);
+  --sidebar-accent: oklch(0.945 0.01 248);
+  --sidebar-accent-foreground: oklch(0.22 0.02 248);
+  --sidebar-border: oklch(0.91 0.008 248);
+  --sidebar-ring: oklch(0.463 0.079 205);
+}
+
+.dark {
+  --background: oklch(0.18 0.012 248);
+  --foreground: oklch(0.96 0.005 248);
+  --card: oklch(0.21 0.013 248);
+  --card-foreground: oklch(0.96 0.005 248);
+  --popover: oklch(0.23 0.014 248);
+  --popover-foreground: oklch(0.96 0.005 248);
+
+  --primary: oklch(0.78 0.1 205);
+  --primary-foreground: oklch(0.2 0.02 248);
+  --secondary: oklch(0.26 0.014 248);
+  --secondary-foreground: oklch(0.96 0.005 248);
+  --muted: oklch(0.26 0.014 248);
+  --muted-foreground: oklch(0.74 0.02 248);
+  --accent: oklch(0.3 0.016 248);
+  --accent-foreground: oklch(0.96 0.005 248);
+  --destructive: oklch(0.7 0.16 25);
+
+  --border: oklch(0.3 0.014 248);
+  --input: oklch(0.56 0.02 248);
+  --ring: oklch(0.78 0.1 205);
+
+  --sidebar: oklch(0.21 0.013 248);
+  --sidebar-foreground: oklch(0.96 0.005 248);
+  --sidebar-primary: oklch(0.78 0.1 205);
+  --sidebar-primary-foreground: oklch(0.2 0.02 248);
+  --sidebar-accent: oklch(0.3 0.016 248);
+  --sidebar-accent-foreground: oklch(0.96 0.005 248);
+  --sidebar-border: oklch(0.3 0.014 248);
+  --sidebar-ring: oklch(0.78 0.1 205);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* The background of the hero: a grid that fades out and a glow of the accent. Pure CSS, no image. */
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 28rem at 15% -10%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%),
+    linear-gradient(to right, color-mix(in oklab, var(--border) 70%, transparent) 1px, transparent 1px) 0 0 / 3rem 3rem,
+    linear-gradient(to bottom, color-mix(in oklab, var(--border) 70%, transparent) 1px, transparent 1px) 0 0 / 3rem 3rem;
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+}
+
+/* The window frame of the terminal. Its colors are fixed: a terminal is dark in both themes. */
+.terminal {
+  --terminal-bg: oklch(0.2 0.012 248);
+  --terminal-fg: oklch(0.93 0.006 248);
+  --terminal-muted: oklch(0.74 0.02 248);
+  --terminal-accent: oklch(0.78 0.1 205);
+  background: var(--terminal-bg);
+  color: var(--terminal-fg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-backdrop {
+    animation: backdrop-in 600ms ease-out both;
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
