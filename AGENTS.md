@@ -34,6 +34,9 @@ not repeated here.
 - `internal/shell/`: the per shell init snippet `shell-init` prints, including the `cd` tab
   completion registered for zsh and fish.
 - `charts/gitcd-site/`: the Helm chart of the site image. Details in `charts/AGENTS.md`.
+- `hooks/git/`: the git hooks `task setup` activates through `core.hooksPath`. `commit-msg` is a thin
+  Python wrapper around `scripts/commit_msg.py`.
+- `tests/`: the unit tests of the Python scripts, run by `check:scripts-test`.
 - `scripts/`: CI glue specific to this repository's own workflows, such as attaching and
   publishing release assets after `release.yaml` drafts a release, pushing the Homebrew
   formula to the tap once the release is public, and checking the generated winget manifest.
@@ -53,27 +56,39 @@ repository's worktrees directly, so it finds every one, wherever it lies.
 ## Commands
 
 ```sh
-task setup           # mise install
-task check           # every check, one after another
-task --list          # one target per check: lint:*, test:*, build
+task setup           # mise install, and git config core.hooksPath hooks/git
+task check           # every check, in parallel
+task --list          # one target per check: check:*, plus build and the helpers
 task run -- clone github.com/acme/widget   # run the CLI from source
 ```
 
-- One task target per check and one CI job per target. `check` aggregates them and holds no
-  command of its own. CI calls the small targets, never `check`. Three targets stay outside it:
-  `lint:formula-audit`, `site:image:smoke`, `test:chart-install`. See Deviations, `site/AGENTS.md`.
+- One task target per check, named `check:<name>`, and one CI job per target. `check` lists them
+  all as `deps`, so they run in parallel, and holds no command of its own. CI calls the small
+  targets, never `check`. Three targets stay outside it: `check:formula-audit`,
+  `check:site-image-smoke`, `check:chart-install`. See Deviations, `site/AGENTS.md`.
+- Two checks that share an output directory must not clean it in parallel. `check:formula` and
+  `check:winget` both read the snapshot build in `dist/`, so both depend on the internal task
+  `release:snapshot`, which runs goreleaser once.
+- Python 3.15 and ruff come from `mise.toml` and serve the scripts in `scripts/*.py`, their tests
+  in `tests/` and the commit hook. `ruff.toml` holds the configuration.
+- Five checks cover the scripts and the commits: `check:scripts-lint` (`ruff check` and
+  `ruff format --check`), `check:scripts-test` (`unittest` over `tests/`), `check:commit-subjects`
+  and `check:commit-signoff` (a range of commits, `BASE` and `HEAD` default to `origin/main` and
+  `HEAD`) and `check:commit-signatures` (asks GitHub whether it verified every commit of a pull
+  request, and does nothing outside one).
 - Supported systems: Linux, macOS and Windows. The `test` job in `checks.yaml` runs
-  `task test:go` on all three. Every other job runs on Linux only.
+  `task check:go-test` on all three. Every other job runs on Linux only.
 - Two license checks, both in `check`:
-  - `lint:license` runs `addlicense -check` over every `.go` and `.sh` file, the generated
+  - `check:license-headers` runs `addlicense -check` over every `.go`, `.sh` and `.py` file, the generated
     `internal/config/gitkeys.go` included, since its generator writes the header. It catches a
     missing or malformed header. It cannot catch a header that names another license.
-  - `lint:license-spdx` runs `scripts/check-license-spdx.sh` over the same files. It compares
+  - `check:license-spdx` runs `scripts/check-license-spdx.sh` over the same files. It compares
     every SPDX identifier line in each file's first 10 lines with the license `LICENSE` holds,
     so a wrong or contradicting identifier or a swapped `LICENSE` fails, and so does a tree
-    with no `.go` or `.sh` file. It cannot catch a missing header, `lint:license` does that, and it
-    reads only the first 10 lines. It knows Apache-2.0, Elastic-2.0 and MIT. Another `LICENSE`
-    fails it until the script learns the new one.
+    with no covered file. It also covers `hooks/git/commit-msg` by its path: addlicense cannot
+    check a file without an extension. It cannot catch a missing header, `check:license-headers`
+    does that, and it reads only the first 10 lines. It knows Apache-2.0, Elastic-2.0 and MIT.
+    Another `LICENSE` fails it until the script learns the new one.
 
 ## Constraints
 
@@ -104,35 +119,42 @@ task run -- clone github.com/acme/widget   # run the CLI from source
 
 ## Deviations
 
+- The CI job keys and names of `checks.yaml` do not follow the check names. The ruleset `main` in the
+  infrastructure repository requires them by name (`fmt`, `golangci`, `shelltest`, `test (...)` and
+  the others), so a rename would leave a required context that never reports. Each job runs
+  `task check:<name>`, and the new jobs `commit-subjects`, `commit-signoff`, `commit-signatures`,
+  `scripts-lint` and `scripts-test` sit next to them. Changing the required list, and renaming the
+  jobs with it, is a task in the infrastructure repository. The `signoff` job of `dco.yaml` and the
+  `license` job stay until then.
 - The `license` job in `checks.yaml` calls `ostendorf-cloud/workflows`' `reusable-license.yaml`
-  instead of `task lint:license`. The shared workflow pins addlicense itself. `task
-  lint:license` stays and runs the same tool, flags and files locally.
+  instead of `task check:license-headers`. The shared workflow pins addlicense itself. `task
+  check:license-headers` stays and runs the same tool, flags and files locally.
 - The `renovate-config` job in `checks.yaml` calls `reusable-renovate-config.yaml` and has no
   local Task target. The shared workflow runs Renovate through npm and needs the network, so a
   local copy would add a second pin to keep in step. Only CI validates `renovate.json`.
 - `.goreleaser.yaml` uses the deprecated `brews` key, a formula instead of a cask, so
-  `goreleaser check` exits 2. `task lint:goreleaser` accepts that exit only when the `brews`
+  `goreleaser check` exits 2. `task check:goreleaser` accepts that exit only when the `brews`
   notice is the sole deprecation. Facts and the revisit trigger: `docs/adr/0003-homebrew-formula-not-cask.md`.
   The release verifies the generated formula against a skeleton stored in
-  `scripts/check-homebrew-formula.sh`. `task test:formula` runs that check on a snapshot build,
+  `scripts/check-homebrew-formula.sh`. `task check:formula` runs that check on a snapshot build,
   so a change to the `brews` entry fails there until the skeleton is updated with it. The
   skeleton has no `version` line: goreleaser always writes one and Homebrew's audit flags it as
   redundant, so `scripts/strip-formula-version.sh` removes it right after the build, in
-  `publish-release-assets.sh` before the formula is hashed and in `task test:formula`. It
+  `publish-release-assets.sh` before the formula is hashed and in `task check:formula`. It
   refuses unless the URLs carry the same version. Only a plain `vMAJOR.MINOR.PATCH` tag is
   stripped: the formula of a pre-release keeps its version line as rendered and is never
   pushed, the homebrew job skips it.
-- `task lint:formula-audit` and the `formula-audit` job in `checks.yaml` run `brew audit
+- `task check:formula-audit` and the `formula-audit` job in `checks.yaml` run `brew audit
   --strict` and `brew style` on that snapshot formula through `scripts/audit-formula.sh`, in a
   scratch tap, on Linux and macOS runners. It needs Homebrew, so it is CI only and not part of
-  `check`, like the tap repository's own `lint:formula`.
+  `check`, like the tap repository's own formula lint.
 - The `winget` entry of `.goreleaser.yaml` only renders the manifest (`skip_upload: true`). Its
   `repository` block is required by goreleaser and never contacted. The `winget-test` and
   `winget-submit` jobs of `release.yaml` test and submit it, the only token for
   `microsoft/winget-pkgs` sits in the environment `winget-submission` (`docs/install.md`, ADR
   0007). The release verifies the generated files against skeletons stored in
   `scripts/check-winget-manifest.sh`, with the tag and the checksums file of its own run, before
-  it attaches anything. `task test:winget` runs that check on a snapshot build, so a change to
+  it attaches anything. `task check:winget` runs that check on a snapshot build, so a change to
   the entry fails there until the skeletons are updated with it. The check accepts the two
   installer entries in either order, since goreleaser's order follows the parallel archive builds.
 - yamllint's line-length limit is 140, not the default 120. The license `find` command in

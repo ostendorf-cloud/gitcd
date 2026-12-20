@@ -1,7 +1,6 @@
 # Configuration reference
 
-Full reference for every `~/.gitcd.yaml` key. See the [README](../README.md#configuration) for
-the quick example.
+Full reference for every `~/.gitcd.yaml` key, after a short example and an overview of the keys.
 
 gitcd reads the first of `~/.gitcd.yaml` and `$XDG_CONFIG_HOME/gitcd/config.yaml`
 (`~/.config/gitcd/config.yaml` when `XDG_CONFIG_HOME` is unset) that exists. Neither existing
@@ -31,6 +30,52 @@ Which modes change on an existing installation:
 - This configuration file is not changed by either command.
 - On Windows the private modes do not apply: access to the managed directory is governed by the
   ACLs it inherits from the user profile.
+
+## Example
+
+Every key is optional.
+
+```yaml
+root: ~/Code
+
+layout:
+  default: "{host}/{owner}/{repo}"
+
+hosts:
+  github.com:
+    aliases: [github-work]
+    protocol: ssh
+
+profiles:
+  private:
+    user.name: Jane Doe
+    user.email: jane@example.com
+  work:
+    user.name: Jane Doe
+    user.email: jane@acme.example
+
+rules:
+  - host: github.com
+    owner: acme
+    profile: work
+
+defaultProfile: private
+```
+
+## Keys
+
+| Key | Purpose | Default |
+| --- | --- | --- |
+| `root` | Directory every repository is cloned under. | `~/Code` |
+| `layout.default` | Path template for a host without its own. | `{host}/{owner}/{repo}` |
+| `hosts.<host>.layout` | This host's own path template. | `layout.default`, `{host}/{org}/{project}/{repo}` for `dev.azure.com` |
+| `hosts.<host>.aliases` | Further host names, an SSH host alias included. | none, `ssh.dev.azure.com` and `vs-ssh.visualstudio.com` for `dev.azure.com` |
+| `hosts.<host>.protocol` | Protocol `clone` builds for a shorthand: `ssh` or `https`. | `https` |
+| `profiles.<name>` | Git config keys the profile sets. | none |
+| `rules` | Maps `host`, `owner`, `project` (Azure DevOps) and `repo` to a profile. The most specific rule wins. | none |
+| `defaultProfile` | Profile for a remote no rule matches. | none |
+| `useConfigOnly` | Writes `user.useConfigOnly = true` into the generated files. | `true` |
+| `allowUnsafeKeys` | Profile keys that run a command or decide what git trusts, opted in by name. | none |
 
 ## `root`
 

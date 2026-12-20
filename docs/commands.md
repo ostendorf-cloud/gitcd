@@ -1,7 +1,6 @@
 # Commands
 
-Full reference for every `gitcd` command beyond the one-line descriptions in the
-[README](../README.md#use).
+Full reference for every `gitcd` command, after an overview of all of them.
 
 Every command uses the same three exit codes: `0` success, `1` a runtime failure the error
 message names, and `2` a usage error, a bad flag or the wrong number of arguments, printed
@@ -20,6 +19,36 @@ warning on stderr, the number skipped and a pointer to `--verbose`, not one line
 `--verbose`, every skipped repository and its reason is logged at debug level. A scan that skips
 nothing logs nothing. `list` and `doctor` skip such a repository. `status`, `sync`, `cd`, `path`
 and `open` keep it, since they need only its path, and so log no warning for it.
+
+## Overview
+
+| Command | Does |
+| --- | --- |
+| `clone <remote>` | Clones into the rendered path and prints it. A second run prints the path again. |
+| `path <query>` | Prints the path of one cloned repository. |
+| `cd <query>` | Matches a partial name and prints the path. |
+| `worktree [filter]` | Picks a worktree of the current repository and prints its path. `wt` is the short spelling. `worktree add <branch>` creates one. |
+| `list` | Prints every repository under the root. `--json` and `--worktrees` change the output. |
+| `status` | Prints one row per repository. `--strict` exits non zero when any is dirty. |
+| `sync` | Fetches every repository. It never pulls, rebases or merges. |
+| `open [query]` | Opens the remote in a browser. `--print` prints the URL. |
+| `init` | Adds the include line to the global git configuration. |
+| `apply` | Renders the profile files and the include file. |
+| `profile set\|unset\|show` | Pins, removes or inspects the profile of one repository. |
+| `doctor` | Reports identity and layout drift. `--fix` repairs what is mechanical. |
+| `adopt <path>` | Moves an existing clone into the layout. |
+| `shell-init <shell>` | Prints the shell integration snippet. |
+| `version` | Prints the version. `gitcd --version` does the same. |
+
+`gitcd status` prints one row per repository:
+
+```console
+$ gitcd status
+NAME                    BRANCH  STATE  SYNC
+github.com/acme/widget  main    clean  no upstream
+```
+
+`--dry-run` previews a command that writes.
 
 ## Remotes
 
