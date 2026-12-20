@@ -71,7 +71,7 @@ func Inspect(ctx context.Context, path string) (State, error) {
 }
 
 // parse reads porcelain v2 output into a State. A line this package does
-// not recognise is skipped rather than failing the whole parse: a future
+// not recognize is skipped rather than failing the whole parse: a future
 // git version adding a new line kind must never turn a readable status
 // into a crash.
 func parse(path, out string) State {

@@ -19,7 +19,7 @@ import (
 
 var placeholderPattern = regexp.MustCompile(`\{(\w+)\}`)
 
-// fieldName normalises a template placeholder to the Remote field it reads:
+// fieldName normalizes a template placeholder to the Remote field it reads:
 // "org" is accepted as a synonym for "owner", because the Azure DevOps
 // layout in the design reads more naturally with "{org}".
 func fieldName(name string) string {

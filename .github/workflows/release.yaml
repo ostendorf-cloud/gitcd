@@ -71,7 +71,7 @@ jobs:
       # second, webhook-triggered workflow would never run. See
       # .goreleaser.yaml and release-me's own
       # docs/adr/0001-draft-releases-until-assets-attach.md, the
-      # organisation's precedent for this shape.
+      # organization's precedent for this shape.
       - name: Tag and draft a release for every merged release pull request
         id: release-me
         uses: ostendorf-cloud/release-me/action@31ce7e6832baa796d74fba552dac7b66f48915ad  # v0.5.3
@@ -106,14 +106,14 @@ jobs:
   # docs/adr/0003-homebrew-formula-not-cask.md.
   #
   # always() keeps the job running when the release job failed or was
-  # cancelled after it published: the job then still pushes what was
+  # canceled after it published: the job then still pushes what was
   # published, and ends red through its last step either way. A manual run
   # (workflow_dispatch) skips the release job and verifies the formula against
   # the release's checksums file instead, from the default branch only.
   homebrew:
     needs: release
-    # A cancelled run still starts this job. That is deliberate, for a run
-    # cancelled after the release was published. The script refuses a release
+    # A canceled run still starts this job. That is deliberate, for a run
+    # canceled after the release was published. The script refuses a release
     # that is still a draft.
     if: >-
       always() && (
@@ -154,7 +154,7 @@ jobs:
           ALLOW_DOWNGRADE: ${{ github.event_name == 'workflow_dispatch' && inputs.allow-downgrade || 'false' }}
         run: ./scripts/publish-homebrew-formula.sh
 
-      # A release job that failed or was cancelled leaves this job red even
+      # A release job that failed or was canceled leaves this job red even
       # when the formula was pushed, so the run is not mistaken for a good one.
       - name: Fail when the release job did not succeed
         if: always() && github.event_name != 'workflow_dispatch' && needs.release.result != 'success'
@@ -264,7 +264,7 @@ jobs:
 
       # A red job names the step that failed, in the annotations and in the
       # summary, so nobody has to read the log to learn where it stopped.
-      - name: Summarise the run
+      - name: Summarize the run
         if: always()
         shell: bash
         env:
@@ -354,7 +354,7 @@ jobs:
           WORK_DIR: ${{ runner.temp }}/winget
         run: ./scripts/submit-winget.sh "${TAG}" "${WORK_DIR}"
 
-      - name: Summarise the run
+      - name: Summarize the run
         if: always()
         env:
           TAG: ${{ needs.release.outputs.tags }}

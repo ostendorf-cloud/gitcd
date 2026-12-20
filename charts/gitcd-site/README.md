@@ -67,7 +67,7 @@ The optional fields are `country`, `phone`, `representative`, `register`, `vatId
 `contentResponsible` and `dataProtection`. An empty one renders no variable and no line.
 
 Upgrade note: the operator moved from `config.operator` to the top level key `operator`, as in
-every other site chart of the organisation. Rename the key in your values file. A values file
+every other site chart of the organization. Rename the key in your values file. A values file
 that still sets `config.operator` fails the render with a message that names the rename.
 
 ## Health, readiness and metrics
@@ -107,7 +107,7 @@ the certificate configuration directly on the object.
 Set `httpRoute.enabled`, `httpRoute.hostnames`, `httpRoute.parentRefs.name`,
 `httpRoute.parentRefs.namespace` and `config.trustedProxyCidrs`. The namespace has no default:
 a `Gateway` usually lives outside the release's namespace. The `Gateway`'s own `allowedRoutes`
-decides whether the reference is honoured.
+decides whether the reference is honored.
 
 ### Trusted proxies
 
@@ -132,7 +132,7 @@ admits that source only. The chart refuses to render the combination without a s
 ## NetworkPolicy
 
 The policy is rendered by the `ostendorf-netpol` library chart, a dependency of this chart,
-and follows the shared values contract of the organisation's charts. `networkPolicy.enabled`
+and follows the shared values contract of the organization's charts. `networkPolicy.enabled`
 defaults to `true`. The site holds no secret and reaches almost nothing, so a deny by default
 costs nothing, and a default that leaves a public pod open is the wrong way round.
 

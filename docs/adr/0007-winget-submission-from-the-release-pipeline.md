@@ -16,7 +16,7 @@ Status: accepted
   (ADR 0004), which `scripts/check-winget-manifest.sh` verifies.
 - Only a stable release goes in. The policy of `microsoft/winget-pkgs` for pre-release versions
   was not looked up.
-- The winget client runs on Windows only. The runner session there is elevated, and
+- The winget client runs on Windows only. The runner session there is an administrator session, and
   `winget settings --enable LocalManifestFiles` needs that.
 
 ## Decision

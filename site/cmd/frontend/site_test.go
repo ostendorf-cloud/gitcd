@@ -349,7 +349,7 @@ func TestFrontendHoldsNoSecret(t *testing.T) {
 	}
 }
 
-// TestThemeColorsMatchTheTheme proves the two browser bar colours are the two
+// TestThemeColorsMatchTheTheme proves the two browser bar colors are the two
 // ends of --color-bg in the theme and that the pages carry both tags.
 func TestThemeColorsMatchTheTheme(t *testing.T) {
 	css, err := os.ReadFile("../../web/src/theme/gitcd.css")
@@ -361,7 +361,7 @@ func TestThemeColorsMatchTheTheme(t *testing.T) {
 		t.Fatal("gitcd.css declares no --color-bg as light-dark(<hex>, <hex>)")
 	}
 	if string(m[1]) != themeColorLight || string(m[2]) != themeColorDark {
-		t.Errorf("theme colours %s/%s, want the theme's %s/%s", themeColorLight, themeColorDark, m[1], m[2])
+		t.Errorf("theme colors %s/%s, want the theme's %s/%s", themeColorLight, themeColorDark, m[1], m[2])
 	}
 	page := visit(t, server(t, nil, options{}).Handler(), "/de/", nil).Body.String()
 	for _, tag := range []string{

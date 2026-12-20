@@ -135,7 +135,7 @@ func TestShellWrapper_ExecutesInPowerShell(t *testing.T) {
 // snippet, not shipped code: unlike the snippet constants in
 // internal/shell, it interpolates cloneURL, a constant this test itself
 // controls rather than anything user supplied, to drive the function
-// through every behaviour the acceptance criteria name. Each step prints
+// through every behavior the acceptance criteria name. Each step prints
 // a "KEY=value" marker parseMarkers reads back.
 func pwshHarness(cloneURL, worktreePath string) string {
 	return fmt.Sprintf(`

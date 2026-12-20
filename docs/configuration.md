@@ -80,7 +80,7 @@ defaultProfile: private
 ## `root`
 
 The clone root every rendered path sits under, default `~/Code`. A leading `~` is expanded
-against the loading user's home directory; any other value is used as written.
+against the loading user's home directory. Any other value is used as written.
 
 ```yaml
 root: ~/Code
@@ -169,14 +169,14 @@ A template is a `/` separated list of literal segments and placeholders: `{host}
 interchangeable, and a template may use either, which is why `dev.azure.com`'s own built in
 layout, `{host}/{org}/{project}/{repo}`, reads more naturally with `{org}` than `{owner}` would.
 
-`{project}` is set only for a remote whose path actually carries one, Azure DevOps today; a
+`{project}` is set only for a remote whose path actually carries one, Azure DevOps today. A
 template rendered against a remote with no project value fails if it uses `{project}`, and a
 template with no `{project}` placeholder fails against a remote that does carry one, rather than
 silently dropping it, which is how two different remotes could end up sharing one path. Every
 other placeholder fails the same way when the field it names is empty on the remote being
 rendered.
 
-An owner may hold more than one `/` separated component, for a GitLab subgroup; every other
+An owner may hold more than one `/` separated component, for a GitLab subgroup. Every other
 field must be the one path component it names. A rendered value can never hold `..`, an
 absolute path, a reserved character, or anything else that would stop it naming exactly one
 predictable directory under `root`.
@@ -209,7 +209,7 @@ Further host names, lowercased, that resolve to this canonical host: an SSH conf
 bound to a distinct identity file, most commonly.
 
 The map is not optional in practice, even though the key itself is. One forge account is reached
-through one SSH key; a second account on the same forge needs a second key, which only a
+through one SSH key. A second account on the same forge needs a second key, which only a
 distinct SSH host alias in `~/.ssh/config` can select, since the forge itself is reached at the
 same hostname either way. gitcd's own remote parser resolves that alias back to the canonical
 host before anything else runs, so a rule written against `github.com` still matches a remote
@@ -234,7 +234,7 @@ gitcd clone github-work/acme/widget
 ```
 
 An alias list given at all, even `aliases: []`, replaces the host's default aliases outright
-rather than adding to them; a left out `aliases` key keeps whatever default aliases that host
+rather than adding to them. A left out `aliases` key keeps whatever default aliases that host
 already carries, `dev.azure.com`'s built in two among them.
 
 ### `hosts.<host>.protocol`
@@ -246,7 +246,7 @@ only consults it to build a URL out of a shorthand input in the first place.
 ## `profiles`
 
 Named identities. Each key under a profile name is a git config key in `section.key` or
-`section.subsection.key` form, mapped to the string value it should carry; a boolean is written
+`section.subsection.key` form, mapped to the string value it should carry. A boolean is written
 as the string `"true"` or `"false"`, exactly as it will appear in the rendered file.
 
 ```yaml
@@ -515,18 +515,18 @@ furthest, every time.
 
 The same ranking decides the order gitcd renders the generated `includeIf` blocks in, from least
 to most specific, because a later block in that generated file wins over an earlier one, by
-git's own behaviour. Rule order in the YAML file never affects this rendering order either.
+git's own behavior. Rule order in the YAML file never affects this rendering order either.
 
 ### What a rule field may be
 
-A rule's `host`, `owner`, `project` and `repo` are written literally into the conditions of the
+A rule's `host`, `owner`, `project` and `repo` are written as given into the conditions of the
 generated include file. The character class differs per field:
 
 - `host` holds letters, digits, `.` and `-`, and begins and ends with a letter or a digit. An
   underscore is refused, unlike in a host alias.
 - `owner` holds letters, digits, `.`, `-` and `_`, with `/` between segments so a group and
   subgroup can be named as one. No segment is empty, `.` or `..`. On `dev.azure.com` the owner is
-  the organisation alone: an owner with a `/` there is refused, and the message names `project`.
+  the organization alone: an owner with a `/` there is refused, and the message names `project`.
 - `project` holds letters, combining marks, digits and `. - _ ( ) & ! @ ^ ~`, in words joined by
   single spaces, since an Azure DevOps project name may hold a space and these characters. It
   has no leading, trailing or doubled space. It does not start with `_` or `.`, does not end with
@@ -547,8 +547,8 @@ repositories it does not name.
 
 ### Naming an Azure DevOps project
 
-An Azure DevOps remote carries an organisation, a project and a repository, and `owner` is the
-organisation. A project is its own field:
+An Azure DevOps remote carries an organization, a project and a repository, and `owner` is the
+organization. A project is its own field:
 
 ```yaml
 rules:
@@ -563,7 +563,7 @@ rules:
 ```
 
 `owner: acme/billing` for `dev.azure.com` never matched a remote, since gitcd reads the
-organisation `acme` from it. It is refused now, with a message that names `project`, so a
+organization `acme` from it. It is refused now, with a message that names `project`, so a
 configuration file that holds such a rule fails to load until the rule is split into `owner` and
 `project`. A GitLab style owner with a `/`, a group and a subgroup, stays valid on every other
 host.
@@ -589,7 +589,7 @@ host.
 
 gitcd reads every spelling back as one project, in the HTTPS, the SSH and the bare
 `host/owner/project/repo` form. A percent escape in an SSH path or in the bare form is decoded,
-so a clone placed at a path that holds the escape literally, as `my%20project`, shows up as a
+so a clone placed at a path that holds the escape as typed, as `my%20project`, shows up as a
 `path-mismatch` in `gitcd doctor`. Which spelling Azure DevOps itself writes into the SSH URL of
 a project with a space or a non ASCII character, and with which hex case, is not verified, so
 all of them match. `gitcd clone` builds the SSH and HTTPS URL of a shorthand with the project
@@ -598,7 +598,7 @@ percent encoded.
 ### Case of owner, project and repo
 
 Owner, project and repo match by exact case, in every command and in the `hasconfig`
-conditions, even though Azure DevOps treats organisation and project names as case insensitive.
+conditions, even though Azure DevOps treats organization and project names as case insensitive.
 The `gitdir/i` path condition ignores case. A rule that matches a repository except for the case
 of one of these fields is never applied by gitcd, so `profile show` and `doctor` expect another
 profile. Inside the layout path git may still apply it through the path condition. `gitcd doctor`
@@ -635,7 +635,7 @@ default carried. That merge needs a way to tell "this key was left out, keep the
 from "this key was set to its empty value, on purpose", which is why the two are written
 differently:
 
-- `layout: ""` under a host clears that host's own default layout; the host then falls back to
+- `layout: ""` under a host clears that host's own default layout. The host then falls back to
   `layout.default` exactly as a host with no `layout` key at all already does. Leaving the
   `layout` key out entirely keeps the default layout that host already carries.
 - `aliases: []` under a host clears that host's own default aliases outright. Leaving the
@@ -665,9 +665,9 @@ Two independent mechanisms apply an identity, and `apply` renders both every tim
 
 `user.useConfigOnly` is where people get the mechanism wrong. It only stops git from guessing a
 default `user.name` and `user.email` from the account's own username and the machine's
-hostname; it never suppresses a value that is already configured, from any source, including one
+hostname. It never suppresses a value that is already configured, from any source, including one
 set directly in the user's global git configuration rather than through either mechanism above.
-That is why `apply` writes `user.useConfigOnly = true` twice: once, unconditionally, at the very
+That is why `apply` writes `user.useConfigOnly = true` twice: once, unconditionally, at the
 top of the generated include file, so a repository no rule matches and no `defaultProfile`
 covers still refuses to guess, and again inside every profile file, redundant for a repository
 the include chain already reaches, but load bearing wherever a profile file is read on its own,

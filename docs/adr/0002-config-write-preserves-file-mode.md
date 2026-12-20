@@ -21,9 +21,9 @@ chmods the temporary file to that mode, whatever it is, before the rename carrie
 
 - A target that exists keeps its nine permission bits, preserved silently, including a mode
   wider than gitcd would have chosen itself. The fix exists to stop gitcd silently overriding a
-  choice the user made about their own file; flagging that same choice as "surprising"
+  choice the user made about their own file. Flagging that same choice as "surprising"
   afterwards would reintroduce the same kind of silent judgment call in a milder form. A command
-  run with `--verbose` already logs the path written; `ls -l` tells the rest.
+  run with `--verbose` already logs the path written, and `ls -l` tells the rest.
 - The setuid, setgid and sticky bits are not carried across. On a regular, non executable
   configuration file none of them changes how the file is read or written, and macOS refuses
   setuid and setgid on such a file before gitcd ever sees it. A sticky bit set on one is
@@ -35,10 +35,10 @@ chmods the temporary file to that mode, whatever it is, before the rename carrie
   one case where "the file keeps its mode" reads as more than it means.
 - A target that does not exist yet, the first run on a machine with no configuration file at
   all, is created `0o600`. The file holds personal identity data, not a secret, but still
-  specific enough to one person that an owner only default beats a world readable one; a user
+  specific enough to one person that an owner only default beats a world readable one. A user
   who wants it wider sets that themselves, the same way any other mode decision stays theirs.
 - Ownership is not preserved separately from mode. The file gitcd writes through this path is
-  the invoking user's own dotfile; the renamed-in file already carries that same user's uid
+  the invoking user's own dotfile. The renamed-in file already carries that same user's uid
   and gid because the process that created it does, with no extra code needed. Changing
   ownership to a different user would need privilege this process does not run with, and
   the one scenario where that would matter, a config file owned by someone other than the

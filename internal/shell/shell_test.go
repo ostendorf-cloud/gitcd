@@ -361,7 +361,7 @@ _gitcd
 // zsh completion function the Zsh snippet defines, with "compadd" and
 // "compdef" stubbed out since neither is available outside a terminal
 // completion session, and a fake "gitcd" on PATH standing in for the real
-// binary "gitcd list --worktrees" shells out to. It is a behavioural test,
+// binary "gitcd list --worktrees" shells out to. It is a behavioral test,
 // not a string match: it would still pass if the function's body were
 // replaced by anything else that called compadd with the right names, and
 // would fail if "_gitcd" stopped reducing each path to its final segment,

@@ -243,7 +243,7 @@ var placeholderPattern = regexp.MustCompile(`\{(\w+)\}`)
 //
 // It returns "" when the rule pins a project and the layout has no
 // "{project}" placeholder: no path condition can name the project then, and
-// one without it would match every project of the organisation.
+// one without it would match every project of the organization.
 func renderGitdirGlob(cfg config.Config, rule config.Rule, root string) string {
 	tmpl := cfg.LayoutFor(rule.Host)
 	hasProject := false

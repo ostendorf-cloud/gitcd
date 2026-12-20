@@ -17,7 +17,7 @@ import (
 )
 
 // syncPoolSize is how many fetches "gitcd sync" runs at once. The issue
-// considered serialising the first SSH connection per host, to avoid an
+// considered serializing the first SSH connection per host, to avoid an
 // agent prompt storm, and rejected it: the SSH agent and ControlMaster
 // already coalesce that, so a fixed pool of four is all this needs.
 const syncPoolSize = 4

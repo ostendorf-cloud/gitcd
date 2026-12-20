@@ -7,8 +7,8 @@ not repeated here.
 ## Layout
 
 - `cmd/gitcd/`: the entry point, flags and command dispatch only.
-- `internal/config/`: loads `~/.gitcd.yaml` or its XDG fallback, unknown keys rejected; also the
-  identity profiles, rules and default profile the file carries.
+- `internal/config/`: loads `~/.gitcd.yaml` or its XDG fallback, unknown keys rejected. It also holds
+  the identity profiles, rules and default profile.
 - `internal/remote/`: parses a git remote into host, owner, project and repository, host
   aliases resolved.
 - `internal/layout/`: renders a path template against a remote and maps a path back to one.
@@ -16,16 +16,16 @@ not repeated here.
   identity related git config read and write.
 - `internal/profile/`: resolves a remote to the profile its rules expect, and inspects a
   repository on disk for the profile it actually carries.
-- `internal/gitconfig/`: renders the profile files and the include file `apply` writes; it
+- `internal/gitconfig/`: renders the profile files and the include file `apply` writes. It
   never writes a file itself.
 - `internal/status/`: reads one repository's branch, dirty and ahead or behind state out of
   `git status --porcelain=v2 --branch`, an unborn HEAD and a branch with no upstream rendered
   as an explicit state rather than a missing field.
-- `internal/gitsync/`: fetches a set of repositories through a bounded pool of workers; never
+- `internal/gitsync/`: fetches a set of repositories through a bounded pool of workers. It never
   pulls, rebases or merges. Named apart from `sync` so no caller shadows the standard library
   package of that name.
 - `internal/doctor/`: detects identity drift, a repository at a path the layout would not
-  render, a missing or stale managed file and a global identity key. Detection only; the
+  render, a missing or stale managed file and a global identity key. Detection only. The
   command layer writes.
 - `internal/scan/`: the one walk over the configured root every command that takes a
   repository query consumes, stopping at a repository boundary, a `.git` entry, file or
@@ -43,9 +43,9 @@ not repeated here.
 
 Whether a linked worktree counts as one of the repositories a command reports is a single,
 stated rule, not a separate choice per command: `cmd/gitcd/repos.go`'s `scanRepositories` doc
-comment names it. `list` hides a worktree unless `--worktrees` is given; `cd`, `path` and
-`open` resolve a query to one just as readily as to its main checkout; `status` gives one its
-own row, since its branch and dirty state are its own; `sync` and `doctor` skip one, since it
+comment names it. `list` hides a worktree unless `--worktrees` is given. `cd`, `path` and
+`open` resolve a query to one just as readily as to its main checkout. `status` gives one its
+own row, since its branch and dirty state are its own. `sync` and `doctor` skip one, since it
 shares its main checkout's remote and git configuration and checking or fetching it again
 would only repeat that pass. `scan.Walk` keeps a worktree under the root, and with
 `scan.WithOutsideWorktrees` also one outside it that lies in the repository's `worktreeDir` and
@@ -76,6 +76,11 @@ task run -- clone github.com/acme/widget   # run the CLI from source
   and `check:commit-signoff` (a range of commits, `BASE` and `HEAD` default to `origin/main` and
   `HEAD`) and `check:commit-signatures` (asks GitHub whether it verified every commit of a pull
   request, and does nothing outside one).
+- Two checks cover the English text: `check:spelling` (`scripts/check_spelling.py`, American
+  spelling, `spelling-ok: <reason>` exempts a line) and `check:wording`
+  (`scripts/check_wording.py`, patterns of generated prose in Markdown and locale files,
+  `wording-ok: <reason>` exempts a line). Both come unchanged from the shared scripts except for
+  `EXEMPT_PATHS`.
 - Supported systems: Linux, macOS and Windows. The `test` job in `checks.yaml` runs
   `task check:go-test` on all three. Every other job runs on Linux only.
 - Two license checks, both in `check`:
@@ -95,7 +100,7 @@ task run -- clone github.com/acme/widget   # run the CLI from source
 - Standard library plus `gopkg.in/yaml.v3`, the parser `release-me` already uses. Every other
   dependency needs a reason in the pull request.
 - No CLI framework. `flag` and hand written dispatch, as in `release-me`.
-- A command writes nothing but its result to stdout; everything else, including every log
+- A command writes nothing but its result to stdout. Everything else, including every log
   line, goes to stderr. `clone`, `path`, `cd` and `worktree` print the resolved path on stdout,
   so a shell function can wrap them.
 - Every command that writes supports `--dry-run`.
@@ -124,8 +129,9 @@ task run -- clone github.com/acme/widget   # run the CLI from source
   infrastructure repository requires them by name (`fmt`, `golangci`, `shelltest`, `test (...)` and
   the others), so a rename would leave a required context that never reports. Each job runs
   `task check:<name>`, and the new jobs `commit-subjects`, `commit-signoff`, `commit-signatures`,
-  `scripts-lint` and `scripts-test` sit next to them. Changing the required list, and renaming the
-  jobs with it, is a task in the infrastructure repository. The `signoff` job of `dco.yaml` and the
+  `scripts-lint`, `scripts-test`, `spelling` and `wording` sit next to
+  them. Changing the required list, and renaming the jobs with it, is a task in the infrastructure
+  repository. The `signoff` job of `dco.yaml` and the
   `license` job stay until then.
 - The `license`, `renovate-config` and `signoff` jobs carry the names of the ruleset (`license / License
   headers`, `renovate-config / Renovate configuration is valid`, `signoff / Every commit carries a DCO
@@ -161,11 +167,11 @@ task run -- clone github.com/acme/widget   # run the CLI from source
   installer entries in either order, since goreleaser's order follows the parallel archive builds.
 - yamllint's line-length limit is 140, not the default 120. The license `find` command in
   `checks.yaml`, two lines of `release.yaml` and two shell lines of `Taskfile.yaml` run past
-  120. Most of the organisation's repositories already run at 140.
+  120. Most of the organization's repositories already run at 140.
 - `scripts/publish-release-assets.sh` is adapted from release-me's script of the same name and
   stays in this repository instead of the shared scripts repository: a release path must not
   fetch a script from another repository at release time, where a failure burns a version
-  number permanently. Keep it in step with release-me's copy; a third consumer moves it to the
+  number permanently. Keep it in step with release-me's copy. A third consumer moves it to the
   shared repository. This copy differs on purpose: it also uploads the Homebrew formula and
   the three winget manifest files goreleaser renders, refuses an incomplete manifest set,
   verifies the cosign bundle of the checksums against the identity of `release.yaml` on `main`

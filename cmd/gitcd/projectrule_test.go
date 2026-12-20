@@ -15,7 +15,7 @@ import (
 )
 
 // projectRulesConfig holds a host rule, a rule for one project of one
-// organisation and a rule for a project whose name carries a space. Every
+// organization and a rule for a project whose name carries a space. Every
 // profile sets only user.email, which is what git is asked for.
 const projectRulesConfig = `
 profiles:
@@ -99,7 +99,7 @@ func TestProjectRule_GitResolvesTheProjectProfile(t *testing.T) {
 			wantRule:    `host="dev.azure.com" owner="acme" project="billing"`,
 		},
 		{
-			name:        "https remote with the organisation as user, in the layout path",
+			name:        "https remote with the organization as user, in the layout path",
 			layoutPath:  "dev.azure.com/acme/billing/widget",
 			remote:      "https://acme@dev.azure.com/acme/billing/_git/widget",
 			wantProfile: "billing",
@@ -132,14 +132,14 @@ func TestProjectRule_GitResolvesTheProjectProfile(t *testing.T) {
 			wantRule:    `project="billing"`,
 		},
 		{
-			name:        "another project of the same organisation gets the host rule, in the layout path",
+			name:        "another project of the same organization gets the host rule, in the layout path",
 			layoutPath:  "dev.azure.com/acme/ops/widget",
 			remote:      "https://dev.azure.com/acme/ops/_git/widget",
 			wantProfile: "host-wide",
 			wantRule:    `(rule: host="dev.azure.com")`,
 		},
 		{
-			name:        "another project of the same organisation gets the host rule, ssh, outside the layout path",
+			name:        "another project of the same organization gets the host rule, ssh, outside the layout path",
 			remote:      "git@ssh.dev.azure.com:v3/acme/ops/widget",
 			wantProfile: "host-wide",
 			wantRule:    `(rule: host="dev.azure.com")`,
@@ -152,14 +152,14 @@ func TestProjectRule_GitResolvesTheProjectProfile(t *testing.T) {
 			wantRule:    `(rule: host="dev.azure.com")`,
 		},
 		{
-			name:        "the same project name in another organisation gets the host rule, in the layout path",
+			name:        "the same project name in another organization gets the host rule, in the layout path",
 			layoutPath:  "dev.azure.com/zeta/billing/widget",
 			remote:      "https://dev.azure.com/zeta/billing/_git/widget",
 			wantProfile: "host-wide",
 			wantRule:    `(rule: host="dev.azure.com")`,
 		},
 		{
-			name:        "the same project name in another organisation gets the host rule, ssh, outside the layout path",
+			name:        "the same project name in another organization gets the host rule, ssh, outside the layout path",
 			remote:      "git@ssh.dev.azure.com:v3/zeta/billing/widget",
 			wantProfile: "host-wide",
 			wantRule:    `(rule: host="dev.azure.com")`,
@@ -349,7 +349,7 @@ func TestProjectRule_GitResolvesTheProjectProfile(t *testing.T) {
 }
 
 // TestProjectRule_DoctorReportsNoDriftForEitherRepository puts a repository
-// of the rule's project and one of another project of the organisation under
+// of the rule's project and one of another project of the organization under
 // one root, the case issue 85 reported: doctor flagged the first one.
 func TestProjectRule_DoctorReportsNoDriftForEitherRepository(t *testing.T) {
 	home := setupEnv(t)

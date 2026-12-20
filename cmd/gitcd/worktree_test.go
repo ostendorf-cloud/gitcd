@@ -18,7 +18,7 @@ import (
 )
 
 // worktreeFixture is a managed repository with two linked worktrees in the
-// organisation's own ".claude/worktrees/<branch>" layout.
+// organization's own ".claude/worktrees/<branch>" layout.
 type worktreeFixture struct {
 	home  string
 	main  string

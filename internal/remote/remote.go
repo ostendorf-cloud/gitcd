@@ -16,10 +16,10 @@ import (
 	"strings"
 )
 
-// Azure DevOps host spellings the parser recognises on sight, independent
+// Azure DevOps host spellings the parser recognizes on sight, independent
 // of any configured alias: the canonical host, its SSH host and the legacy
 // Visual Studio SSH host. A configured alias mapping a further spelling to
-// azureHost is honoured too, through isAzureDevOps's first check.
+// azureHost is honored too, through isAzureDevOps's first check.
 const (
 	azureHost             = "dev.azure.com"
 	azureSSHHost          = "ssh.dev.azure.com"
@@ -200,7 +200,7 @@ func classify(input string) (host, path string, err error) {
 	}
 
 	if slash == -1 {
-		return "", "", fmt.Errorf("remote: not a recognised remote")
+		return "", "", fmt.Errorf("remote: not a recognized remote")
 	}
 	return input[:slash], input[slash+1:], nil
 }
@@ -263,7 +263,7 @@ func unescapeSegment(segment string) string {
 func parseAzure(host string, segments []string, sshForm, shorthand bool) (Remote, error) {
 	if sshForm {
 		if len(segments) != 3 {
-			return Remote{}, fmt.Errorf("remote: not a recognised Azure DevOps SSH path")
+			return Remote{}, fmt.Errorf("remote: not a recognized Azure DevOps SSH path")
 		}
 		// net/url decodes the HTTPS path, the scp style path is raw, and the
 		// Azure DevOps SSH URL can carry a name with a space written as %20.
@@ -280,7 +280,7 @@ func parseAzure(host string, segments []string, sshForm, shorthand bool) (Remote
 		}, nil
 	}
 	if len(segments) != 4 || segments[2] != "_git" {
-		return Remote{}, fmt.Errorf("remote: not a recognised Azure DevOps HTTPS path")
+		return Remote{}, fmt.Errorf("remote: not a recognized Azure DevOps HTTPS path")
 	}
 	return Remote{Host: host, Owner: segments[0], Project: segments[1], Repo: segments[3]}, nil
 }
