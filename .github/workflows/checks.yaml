@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task lint:fmt
+      - run: task check:go-fmt
 
   vet:
     runs-on: ubuntu-latest
@@ -48,7 +48,7 @@ jobs:
             ${{ runner.os }}-test-
             ${{ runner.os }}-pwsh-
             ${{ runner.os }}-build-
-      - run: task lint:vet
+      - run: task check:go-vet
 
   golangci:
     runs-on: ubuntu-latest
@@ -82,7 +82,7 @@ jobs:
             ${{ runner.os }}-test-
             ${{ runner.os }}-pwsh-
             ${{ runner.os }}-build-
-      - run: task lint:golangci
+      - run: task check:go-lint
 
   markdownlint:
     runs-on: ubuntu-latest
@@ -90,7 +90,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task lint:markdown
+      - run: task check:markdown-lint
 
   yamllint:
     runs-on: ubuntu-latest
@@ -98,7 +98,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task lint:yaml
+      - run: task check:yaml-lint
 
   actionlint:
     runs-on: ubuntu-latest
@@ -106,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task lint:actions
+      - run: task check:actions-lint
 
   goreleaser:
     runs-on: ubuntu-latest
@@ -114,7 +114,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task lint:goreleaser
+      - run: task check:goreleaser
 
   shellcheck:
     runs-on: ubuntu-latest
@@ -122,14 +122,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task lint:shell
+      - run: task check:shell-lint
 
   # The one header check CI does not run through its Task target: the shared
   # workflow pins addlicense itself, so the check runs on a known version
-  # even in a checkout whose mise.toml has drifted. "task lint:license"
+  # even in a checkout whose mise.toml has drifted. "task check:license-headers"
   # stays for local use and runs the same tool, flags and files.
   #
-  # Covered: every .go and .sh file, the generated internal/config/gitkeys.go
+  # Covered: every .go, .sh and .py file, the generated internal/config/gitkeys.go
   # included, since its generator writes the header. Not covered: .claude/
   # (agent worktrees), .git/, bin/ and dist/ (build output) and any
   # node_modules/ (installed packages). Keep this find in step with the one
@@ -143,7 +143,7 @@ jobs:
       # A folded scalar: the reusable workflow runs one find per line, so the
       # lines below join into one command.
       find-commands: >-
-        find . \( -name "*.go" -o -name "*.sh" \) -not -path "./.git/*" -not -path "./.claude/*"
+        find . \( -name "*.go" -o -name "*.sh" -o -name "*.py" \) -not -path "./.git/*" -not -path "./.claude/*"
         -not -path "./bin/*" -not -path "./dist/*" -not -path "*/node_modules/*"
 
   # addlicense only proves a header exists. This compares the SPDX identifier
@@ -154,7 +154,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task lint:license-spdx
+      - run: task check:license-spdx
 
   # Validates renovate.json through the shared reusable workflow, which pins
   # Renovate itself. There is no local Task target, see AGENTS.md.
@@ -169,7 +169,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task lint:secrets
+      - run: task check:secrets
 
   # The Go tests run on every system the README names as supported. The
   # job name carries the system, so a failure names it. fail-fast is off so
@@ -214,7 +214,7 @@ jobs:
             ${{ runner.os }}-vet-
             ${{ runner.os }}-pwsh-
             ${{ runner.os }}-build-
-      - run: task test:go
+      - run: task check:go-test
 
   pwsh:
     runs-on: ubuntu-latest
@@ -223,7 +223,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
       - name: Cache Go modules and build output
-        # test:pwsh is a go test run too, scoped to one test name, and
+        # check:pwsh is a go test run too, scoped to one test name, and
         # needs the same module and build cache as the other Go jobs.
         #
         # Own key, since vet, test and build each cache a different module
@@ -240,7 +240,7 @@ jobs:
             ${{ runner.os }}-vet-
             ${{ runner.os }}-test-
             ${{ runner.os }}-build-
-      - run: task test:pwsh
+      - run: task check:pwsh
 
   shelltest:
     runs-on: ubuntu-latest
@@ -248,7 +248,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task test:shell
+      - run: task check:shell-test
 
   # Renders the Homebrew formula from a snapshot build and checks its URLs
   # and checksums against the archives built in the same run, so a goreleaser
@@ -261,7 +261,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task test:formula
+      - run: task check:formula
 
   # Runs the tap's own audit, brew audit --strict and brew style, on the
   # formula a snapshot build renders and strips of its version line, so a
@@ -283,7 +283,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task lint:formula-audit
+      - run: task check:formula-audit
 
   # Renders the winget manifest from a snapshot build and checks it against
   # the archives and checksums built in the same run, so a goreleaser change
@@ -296,7 +296,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task test:winget
+      - run: task check:winget
 
   build:
     runs-on: ubuntu-latest
@@ -322,7 +322,7 @@ jobs:
             ${{ runner.os }}-vet-
             ${{ runner.os }}-test-
             ${{ runner.os }}-pwsh-
-      - run: task build
+      - run: task check:go-build
 
   # The site in site/, a nested module with a web package, see
   # docs/adr/0006-gitcd-site-nested-module.md. One job per Task target, like
@@ -333,7 +333,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task site:lint:fmt
+      - run: task check:site-go-fmt
 
   site-vet:
     runs-on: ubuntu-latest
@@ -341,7 +341,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task site:lint:vet
+      - run: task check:site-go-vet
 
   site-golangci:
     runs-on: ubuntu-latest
@@ -349,7 +349,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task site:lint:golangci
+      - run: task check:site-go-lint
 
   site-web-lint:
     runs-on: ubuntu-latest
@@ -357,7 +357,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task site:web:lint
+      - run: task check:site-web-lint
 
   site-web-format:
     runs-on: ubuntu-latest
@@ -365,7 +365,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task site:web:format
+      - run: task check:site-web-format
 
   site-web-types:
     runs-on: ubuntu-latest
@@ -373,7 +373,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task site:web:types
+      - run: task check:site-web-types
 
   site-web-test:
     runs-on: ubuntu-latest
@@ -381,7 +381,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task site:web:test
+      - run: task check:site-web-test
 
   # Builds and prerenders the pages first, since the Go tests read the real
   # embedded build.
@@ -391,7 +391,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task site:test:go
+      - run: task check:site-go-test
 
   site-build:
     runs-on: ubuntu-latest
@@ -399,7 +399,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task site:build
+      - run: task check:site-build
 
   hadolint:
     runs-on: ubuntu-latest
@@ -407,7 +407,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task lint:docker
+      - run: task check:dockerfile-lint
 
   helm-lint:
     runs-on: ubuntu-latest
@@ -415,7 +415,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task lint:helm
+      - run: task check:chart-lint
 
   kubeconform:
     runs-on: ubuntu-latest
@@ -423,7 +423,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task validate:kubeconform
+      - run: task check:chart-kubeconform
 
   helm-unittest:
     runs-on: ubuntu-latest
@@ -431,11 +431,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task test:helm
+      - run: task check:chart-unittest
 
   # The site image, built natively on both platforms and smoke tested right
   # after the build. It builds through build-push-action instead of
-  # "task site:image:smoke", so each platform runs on its own native runner and
+  # "task check:site-image-smoke", so each platform runs on its own native runner and
   # uses the Docker layer cache. The build context is the repository root.
   docker-build:
     strategy:
@@ -476,4 +476,74 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
-      - run: task test:chart-install
+      - run: task check:chart-install
+
+  # GitHub reports every commit of the pull request as verified. The job asks the API, so it
+  # needs no history. On a push to the default branch the script passes without a request.
+  commit-signatures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - run: task check:commit-signatures
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # Every commit of the pull request has a Signed-off-by line. The job reads the range from the
+  # checkout, so it needs the whole history and no token.
+  commit-signoff:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - run: task check:commit-signoff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
+  # Every commit of the pull request has a Conventional Commit subject. Same checkout as above.
+  commit-subjects:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - run: task check:commit-subjects
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
+  scripts-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - run: task check:scripts-lint
+
+  scripts-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - run: task check:scripts-test

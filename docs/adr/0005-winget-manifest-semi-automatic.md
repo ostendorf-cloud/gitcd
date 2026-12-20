@@ -45,7 +45,7 @@ The release pipeline generates the winget manifest and attaches it. A human subm
   shell out to git.
 - `scripts/check-winget-manifest.sh` verifies every generated line against a skeleton, the
   URLs against this repository's release downloads and the sha256 values against the checksums
-  file. `task test:winget` runs it on a snapshot build, and CI runs that target as its own job.
+  file. `task check:winget` runs it on a snapshot build, and CI runs that target as its own job.
 - No token for `microsoft/winget-pkgs` and no fork push exist in the pipeline. No workflow step
   contacts that repository.
 - The `repository` block of the `winget` entry names `microsoft/winget-pkgs` because

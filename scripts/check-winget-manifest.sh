@@ -22,7 +22,7 @@
 #     The entries are put in one order before the skeleton comparison, each
 #     architecture still has to appear exactly once.
 #
-# The shapes come from a snapshot build (task test:winget runs this script on
+# The shapes come from a snapshot build (task check:winget runs this script on
 # one), so a change to the winget entry that alters the generated lines fails
 # there first and the skeletons below are updated with it.
 set -euo pipefail

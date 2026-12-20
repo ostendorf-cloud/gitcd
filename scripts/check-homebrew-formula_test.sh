@@ -4,7 +4,7 @@
 # Table driven tests for check-homebrew-formula.sh: one accepted formula, in
 # the shape goreleaser generates, and a list of altered formulas that must
 # each be rejected. The real snapshot formula is accepted by
-# "task test:formula", which runs the same script on it.
+# "task check:formula", which runs the same script on it.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
