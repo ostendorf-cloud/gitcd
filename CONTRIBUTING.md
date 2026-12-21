@@ -36,7 +36,7 @@ task install:web   # the packages, from pnpm-lock.yaml
 task dev           # the site with reload on http://127.0.0.1:3000
 ```
 
-`apps/site/AGENTS.md` names the settings, the screenshot task and the privacy rule.
+`apps/site/AGENTS.md` names the settings and the screenshot task.
 
 ## Checks
 
