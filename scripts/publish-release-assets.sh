@@ -224,7 +224,7 @@ while IFS= read -r tag; do
       exit 1
     fi
 
-    # Verify the bundle against the identity docs/install.md tells readers to
+    # Verify the bundle against the identity docs/01.getting-started/1.install.md tells readers to
     # use, before anything is attached or published. The identity is built
     # from the repository and the fixed workflow path and branch, never from
     # GITHUB_WORKFLOW_REF: that would accept whatever identity this very run
@@ -254,7 +254,7 @@ while IFS= read -r tag; do
     # job, without rebuilding anything. The signature bundle of the checksums
     # file rides along too, and so do the three winget manifest files: their
     # installer checksums are those of the archives uploaded here, and the
-    # owner submits them to microsoft/winget-pkgs by hand, see docs/install.md.
+    # owner submits them to microsoft/winget-pkgs by hand, see docs/01.getting-started/1.install.md.
     # Nothing here pushes to that repository.
     gh release upload "${tag}" dist/*.tar.gz dist/*.zip "${checksums_file}" "${signature_file}" dist/homebrew/Formula/*.rb \
       "${winget_files[@]}" --clobber

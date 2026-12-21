@@ -1,7 +1,18 @@
 {
   // .task holds Task's scratch output, including the helm-unittest plugin
   // `task test:helm` symlinks in. Its own README is not ours to lint.
-  "ignores": ["**/node_modules/**", "**/CHANGELOG.md", "**/CLAUDE.md", ".task/**", ".claude/worktrees/**"],
+  // apps/docs/.nuxt, .output and dist hold what the duxt build writes, among them a Markdown copy of
+  // every page that is not ours to lint. The pages themselves live in docs/.
+  "ignores": [
+    "**/node_modules/**",
+    "**/CHANGELOG.md",
+    "**/CLAUDE.md",
+    ".task/**",
+    ".claude/worktrees/**",
+    "apps/docs/.nuxt/**",
+    "apps/docs/.output/**",
+    "apps/docs/dist/**"
+  ],
   "config": {
     "MD013": {
       "line_length": 100,

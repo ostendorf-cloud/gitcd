@@ -6,6 +6,7 @@ node_modules/
 apps/*/.output/
 apps/*/dist
 apps/*/.nuxt/
+apps/*/.data/
 apps/*/test-results/
 apps/*/playwright-report/
 .claude/worktrees/

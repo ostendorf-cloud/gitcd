@@ -2,6 +2,7 @@
 packages:
   - apps/*
 minimumReleaseAgeExclude:
+  - '@kirchdev/duxt@0.27.1'
   - '@volar/language-core@2.4.34'
   - '@volar/language-service@2.4.34'
   - '@volar/source-map@2.4.34'
@@ -18,3 +19,6 @@ overrides:
   minimatch@>=10 <11: ^11.0.8
 allowBuilds:
   esbuild: true
+  # The postinstall of vue-demi picks the Vue build. The duxt layer pulls it in through
+  # @vueuse/core, and pnpm refuses the install when a build script is not allowed.
+  vue-demi: true

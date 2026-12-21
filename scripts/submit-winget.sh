@@ -54,7 +54,7 @@ fork_wait="${FORK_WAIT_SECONDS:-5}"
 id="OstendorfCloud.gitcd"
 manifest_names=("${id}.yaml" "${id}.installer.yaml" "${id}.locale.en-US.yaml")
 
-: "${GH_TOKEN:?GH_TOKEN is not set: the environment secret for microsoft/winget-pkgs is missing, see docs/install.md}"
+: "${GH_TOKEN:?GH_TOKEN is not set: the environment secret for microsoft/winget-pkgs is missing, see https://docs.gitcd.ostendorf.cloud/getting-started/install}"
 : "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY must name the repository the release belongs to}"
 
 # The manifest of a stable release only. verify-winget-release.sh already
@@ -159,7 +159,7 @@ handle_same_version() {
     ;;
   *)
     summary "a pull request for ${id} ${version} was closed without a merge, no new one is opened: $2"
-    echo "Look at why it was closed and submit by hand if it should go in, see docs/install.md" >&2
+    echo "Look at why it was closed and submit by hand if it should go in, see https://docs.gitcd.ostendorf.cloud/getting-started/install" >&2
     exit 1
     ;;
   esac

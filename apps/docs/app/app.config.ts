@@ -1,0 +1,36 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Apache-2.0
+
+// Everything the theme shows is data. The pages come from the docs folder at the root of the
+// repository.
+export default defineAppConfig({
+  duxt: {
+    title: 'gitcd',
+    organization: { name: 'gitcd' },
+    logo: { src: '/favicon.svg', alt: 'gitcd' },
+    locales: ['en-GB'],
+    sourceOptions: { defaultLocale: 'en-GB' },
+    sources: [
+      {
+        path: 'docs',
+        // The layer has no list of folders to leave out. The glob of its draft pages is the one
+        // exclude a source takes, so it names the concept papers too, which are not user
+        // documentation. The layer applies it in a production build, which is what the checks
+        // run: the dev server lists them.
+        exclude: { drafts: '{**/*.draft.md,concepts/**}' },
+        // The build reads no git history, so a build in a container and one in a checkout agree.
+        history: false,
+      },
+    ],
+    sections: [
+      { label: 'Getting started', to: '/getting-started', icon: 'lucide:download' },
+      { label: 'Guides', to: '/guides', icon: 'lucide:book-open' },
+      { label: 'Reference', to: '/reference', icon: 'lucide:list' },
+    ],
+    navigation: [
+      { label: 'GitHub', to: 'https://github.com/ostendorf-cloud/gitcd', icon: 'lucide:github' },
+    ],
+    // No tracking: the page feedback row needs a collector, so it is off.
+    feedback: false,
+  },
+})

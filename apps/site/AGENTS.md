@@ -19,8 +19,9 @@ the one of `ostendorf.dev`.
   test.
 - An empty variable removes the element with its link. `imprintUrl` and `privacyUrl` have no
   default. No address of the central legal site sits in this repository.
-- The documentation link goes to the `docs/` folder on GitHub until the docs host exists. Task
-  255 changes the default in `build/site/Containerfile` and in the chart.
+- The documentation link goes to `https://docs.gitcd.ostendorf.cloud`, the duxt app in `apps/docs`
+  (`decisions/0009-docs-on-their-own-host-with-duxt.md`). The default is in
+  `build/site/Containerfile`, `shared/settings.ts` and the chart.
 - `scripts/site_server.py` stands in for `static-server` in the browser tests. It writes the
   values into the build as the base image does.
 
@@ -29,7 +30,8 @@ the one of `ostendorf.dev`.
 - Every text is a message key in `i18n/locales/en-US.json` and `de-DE.json`. German uses the du
   form. `task check:site-i18n` fails a missing or unused key and a fixed text in a template.
 - A fact on the page is a fact of `README.md` or `docs/`. The commands in `shared/content.ts`
-  equal the lines of `README.md` and `docs/install.md`, and `tests/content.test.ts` compares them.
+  equal the lines of `README.md` and `docs/01.getting-started/1.install.md`, and
+  `tests/content.test.ts` compares them.
 - The page has no comparison section until the docs page for it exists.
 
 ## The screenshot and the pictures for link previews

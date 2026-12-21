@@ -49,10 +49,10 @@ COPY build/site/static-server.yaml /static-server.yaml
 # Set STATIC_SERVER_PUBLIC_URL when you start the container. A link whose variable is empty is
 # removed from the page. The source link has the public repository as its default: set
 # STATIC_SERVER_VAR_REPOSITORY_URL to an empty value to remove it. The documentation link points to
-# the docs folder of the repository until the docs host exists. The imprint and the privacy policy
+# the docs host. The imprint and the privacy policy
 # have no default: no address, no link.
 ENV STATIC_SERVER_VAR_REPOSITORY_URL=https://github.com/ostendorf-cloud/gitcd
-ENV STATIC_SERVER_VAR_DOCS_URL=https://github.com/ostendorf-cloud/gitcd/tree/main/docs
+ENV STATIC_SERVER_VAR_DOCS_URL=https://docs.gitcd.ostendorf.cloud
 
 # Fail the build when the manifest or a file is wrong, or when the site ships a source map.
 RUN ["/static-server", "check", "--deny-source-maps"]

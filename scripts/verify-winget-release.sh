@@ -6,7 +6,7 @@
 #
 # Downloads the winget manifest set of one published release and verifies it,
 # so the jobs that test and submit it work on files that passed the same chain
-# as a reader's download (docs/install.md, "Verify a download"):
+# as a reader's download (docs/01.getting-started/1.install.md, "Verify a download"):
 #
 #   1. the release is published, not a draft. With REQUIRE_STABLE=true it must
 #      not carry the pre-release flag either;

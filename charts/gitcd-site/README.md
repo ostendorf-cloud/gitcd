@@ -150,7 +150,7 @@ See `values.yaml` for the full, commented list. The ones most deployments touch:
 | `replicaCount` | Pod replicas | `1` |
 | `publicUrl` | `STATIC_SERVER_PUBLIC_URL`, the public address with its path | `""` (default of the image) |
 | `repositoryUrl` | Address of the source repository, empty removes its links | `https://github.com/ostendorf-cloud/gitcd` |
-| `docsUrl` | Address of the documentation, empty removes its links | the `docs` folder of the repository |
+| `docsUrl` | Address of the documentation, empty removes its links | `https://docs.gitcd.ostendorf.cloud` |
 | `imprintUrl`, `privacyUrl` | The legal pages, hosted by you, empty removes the link | `""` |
 | `behindTlsProxy` | A proxy ends TLS in front of the server | `false` |
 | `service.port` | Public `Service` and container port, also the health endpoint | `3000` |

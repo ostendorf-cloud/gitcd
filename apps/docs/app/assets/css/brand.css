@@ -1,0 +1,22 @@
+/*
+ * The brand of the documentation: the accent of the landing site (apps/site/app/assets/css/site.css)
+ * on the neutral grays of the layer. These tokens override the ones of the duxt layer. Keep the
+ * values in step with that file.
+ */
+:root {
+  --primary: oklch(0.463 0.079 205);
+  --primary-foreground: oklch(0.99 0 248);
+  --ring: oklch(0.463 0.079 205);
+  --sidebar-primary: oklch(0.463 0.079 205);
+  --sidebar-primary-foreground: oklch(0.99 0 248);
+  --sidebar-ring: oklch(0.463 0.079 205);
+}
+
+.dark {
+  --primary: oklch(0.78 0.1 205);
+  --primary-foreground: oklch(0.2 0.02 248);
+  --ring: oklch(0.78 0.1 205);
+  --sidebar-primary: oklch(0.78 0.1 205);
+  --sidebar-primary-foreground: oklch(0.2 0.02 248);
+  --sidebar-ring: oklch(0.78 0.1 205);
+}

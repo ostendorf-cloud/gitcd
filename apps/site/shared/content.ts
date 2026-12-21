@@ -1,7 +1,7 @@
 // Copyright 2026 Simon Ostendorf
 // SPDX-License-Identifier: Apache-2.0
 
-// The commands the page shows. They are the lines of README.md and docs/install.md, and
+// The commands the page shows. They are the lines of README.md and docs/01.getting-started/1.install.md, and
 // tests/content.test.ts compares them with those files.
 
 export const installWays = [
