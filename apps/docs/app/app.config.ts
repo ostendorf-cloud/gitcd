@@ -14,9 +14,9 @@ export default defineAppConfig({
       {
         path: 'docs',
         // The layer has no list of folders to leave out. The glob of its draft pages is the one
-        // exclude a source takes, so it names the concept papers too.
-        // They are not user documentation. The layer applies it in a production build, which is
-        // what the checks run: the dev server lists them.
+        // exclude a source takes, so it names the concept papers too, which are not user
+        // documentation. The layer applies it in a production build, which is what the checks
+        // run: the dev server lists them.
         exclude: { drafts: '{**/*.draft.md,concepts/**}' },
         // The build reads no git history, so a build in a container and one in a checkout agree.
         history: false,

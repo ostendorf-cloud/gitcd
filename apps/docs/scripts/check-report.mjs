@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Apache-2.0
+
 // check:docs-report: the report of duxt with no error and no warning. `duxt report` exits with 1 on an
 // error only and prints a warning (a broken link, a page without a title or description) with
 // exit code 0, so this script reads the JSON form and fails on both. Run it from apps/docs after
