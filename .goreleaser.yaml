@@ -73,7 +73,7 @@ brews:
 # skip_upload is always on: goreleaser only renders the files into
 # dist/winget/, with the URLs and checksums of this very build. GoReleaser
 # never contacts microsoft/winget-pkgs. The winget-submit job of release.yaml
-# opens the pull request there, see docs/install.md.
+# opens the pull request there, see docs/01.getting-started/1.install.md.
 winget:
   - name: gitcd
     package_identifier: OstendorfCloud.gitcd

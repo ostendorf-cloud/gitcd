@@ -49,7 +49,7 @@ tests:
             - name: STATIC_SERVER_VAR_REPOSITORY_URL
               value: https://github.com/ostendorf-cloud/gitcd
             - name: STATIC_SERVER_VAR_DOCS_URL
-              value: https://github.com/ostendorf-cloud/gitcd/tree/main/docs
+              value: https://docs.gitcd.ostendorf.cloud
             - name: STATIC_SERVER_VAR_IMPRINT_URL
               value: ""
             - name: STATIC_SERVER_VAR_PRIVACY_URL

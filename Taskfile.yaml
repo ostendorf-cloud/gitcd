@@ -318,6 +318,34 @@ tasks:
     cmds:
       - pnpm --filter @gitcd/site exec nuxt dev --host 127.0.0.1 --port {{.SITE_PORT}}
 
+  # The user documentation at docs.gitcd.ostendorf.cloud: a duxt app in apps/docs that builds the
+  # pages of docs/, see decisions/0009-docs-on-their-own-host-with-duxt.md. It is a member of the
+  # pnpm workspace. Not deployed yet. The two checks read one build: both depend on build:docs,
+  # which runs nuxt generate once, so neither cleans .output while the other reads it.
+  build:docs:
+    desc: Build the user documentation as static files in apps/docs/.output/public
+    run: once
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @gitcd/docs exec nuxt generate
+
+  check:docs-build:
+    desc: The user documentation builds as a static site and holds the page of every section
+    deps: [build:docs]
+    cmds:
+      - |
+        for page in index.html getting-started/install/index.html guides/examples/index.html \
+          reference/commands/index.html reference/configuration/index.html 404.html sitemap.xml; do
+          test -s "apps/docs/.output/public/${page}" || { echo "the docs build lacks ${page}" >&2; exit 1; }
+        done
+
+  # duxt report exits 0 on a warning, so the script reads its JSON form and fails on both.
+  check:docs-report:
+    desc: The duxt report of the built documentation has no error and no warning
+    deps: [build:docs]
+    cmds:
+      - pnpm --filter @gitcd/docs exec node scripts/check-report.mjs
+
   check:site-lint:
     desc: ESLint of the site
     deps: [prepare:site]
@@ -455,6 +483,8 @@ tasks:
       - check:commit-signoff
       - check:commit-subjects
       - check:dockerfile-lint
+      - check:docs-build
+      - check:docs-report
       - check:formula
       - check:go-build
       - check:go-fmt

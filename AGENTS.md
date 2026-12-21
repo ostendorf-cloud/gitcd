@@ -38,6 +38,11 @@ not repeated here.
 - `build/site/`: the `Containerfile` of the site image on the `static-server` base, its
   `static-server.yaml` manifest and `build.env`, the placeholders of the one build.
 - `charts/gitcd-site/`: the Helm chart of the site image. Details in `charts/AGENTS.md`.
+- `docs/`: the user documentation, Markdown in the duxt layout (`index.md`, numbered folders,
+  front matter on every page). `docs/concepts/` stays in it and is not part of the built docs.
+- `apps/docs/`: the duxt app that builds `docs/` to a static export for
+  `docs.gitcd.ostendorf.cloud`, a member of the pnpm workspace. Not deployed yet, see
+  `decisions/0009-docs-on-their-own-host-with-duxt.md`.
 - `decisions/`: the decision records of this repository, `NNNN-<slug>.md`.
 - `privacy.yaml`: what the site stores, logs and loads. Details in `apps/site/AGENTS.md`.
 - `hooks/git/`: the git hooks `task setup` activates through `core.hooksPath`. `commit-msg` is a thin
@@ -85,6 +90,10 @@ task image:site      # the site image as gitcd-site:local, needs a container eng
   and `check:commit-signoff` (a range of commits, `BASE` and `HEAD` default to `origin/main` and
   `HEAD`) and `check:commit-signatures` (asks GitHub whether it verified every commit of a pull
   request, and does nothing outside one).
+- Two checks cover the docs app: `check:docs-build` (the static export builds and holds its
+  pages) and `check:docs-report` (`duxt report` has no error and no warning, through
+  `apps/docs/scripts/check-report.mjs`, since `duxt report` exits 0 on a warning). Both read the one
+  build of `build:docs`.
 - Six checks cover the site: `check:site-lint`, `check:site-typecheck`, `check:site-test`,
   `check:site-i18n`, `check:site-build` and `check:site-e2e`. `check:dockerfile-lint` lints
   `build/site/Containerfile`. The Go checks do not see the site: it holds no Go.
@@ -171,8 +180,8 @@ task image:site      # the site image as gitcd-site:local, needs a container eng
 - The `winget` entry of `.goreleaser.yaml` only renders the manifest (`skip_upload: true`). Its
   `repository` block is required by goreleaser and never contacted. The `winget-test` and
   `winget-submit` jobs of `release.yaml` test and submit it, the only token for
-  `microsoft/winget-pkgs` sits in the environment `winget-submission` (`docs/install.md`, ADR
-  0007). The release verifies the generated files against skeletons stored in
+  `microsoft/winget-pkgs` sits in the environment `winget-submission` (`docs/01.getting-started/1.install.md`,
+  ADR 0007). The release verifies the generated files against skeletons stored in
   `scripts/check-winget-manifest.sh`, with the tag and the checksums file of its own run, before
   it attaches anything. `task check:winget` runs that check on a snapshot build, so a change to
   the entry fails there until the skeletons are updated with it. The check accepts the two

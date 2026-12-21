@@ -11,6 +11,7 @@ ignore:
   - pnpm-lock.yaml
   - apps/*/.nuxt/
   - apps/*/.output/
+  - apps/*/dist/
 
 rules:
   line-length:

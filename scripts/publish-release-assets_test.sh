@@ -481,7 +481,7 @@ run_partial_failure_case() {
   echo "PASS ${case_name}"
 }
 
-# The exact command a reader runs from docs/install.md, with the identity
+# The exact command a reader runs from docs/01.getting-started/1.install.md, with the identity
 # built from the repository and the fixed workflow path and branch.
 verify_call="cosign verify-blob --bundle dist/fixture_1.0.0_checksums.txt.sigstore.json --certificate-identity https://github.com/acme/gitcd/.github/workflows/release.yaml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com dist/fixture_1.0.0_checksums.txt"
 

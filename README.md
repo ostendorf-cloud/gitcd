@@ -10,7 +10,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/ostendorf-cloud/gitcd/checks.yaml?label=CI&style=flat-square&labelColor=24292f)](https://github.com/ostendorf-cloud/gitcd/actions/workflows/checks.yaml)
 [![Scorecard](https://img.shields.io/ossf-scorecard/github.com/ostendorf-cloud/gitcd?label=scorecard&style=flat-square&labelColor=24292f&color=00656e)](https://scorecard.dev/viewer/?uri=github.com/ostendorf-cloud/gitcd)
 
-**[📚 Documentation](docs/)** · **[🤝 Contributing](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
+**[📚 Documentation](https://docs.gitcd.ostendorf.cloud)** · **[🤝 Contributing](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
 
 </div>
 
@@ -47,7 +47,8 @@ winget install OstendorfCloud.gitcd         # Windows
 ```
 
 A release archive, a signature check and a build from source are in
-[docs/install.md](docs/install.md). gitcd runs `git` for every command that touches a repository.
+[the install page](https://docs.gitcd.ostendorf.cloud/getting-started/install). gitcd runs `git`
+for every command that touches a repository.
 
 ## 🚀 Quick start
 
@@ -60,10 +61,13 @@ gitcd status                       # branch, dirty and ahead or behind state of 
 
 ## 📚 Documentation
 
-- [Install](docs/install.md): every way to install, and how to verify a download.
-- [Worked examples](docs/examples.md): cloning, one identity per remote and the shell integration.
-- [Commands](docs/commands.md): flags, exit codes and examples of every command.
-- [Configuration](docs/configuration.md): every key of `~/.gitcd.yaml`.
+- [Install](https://docs.gitcd.ostendorf.cloud/getting-started/install): every way to install,
+  and how to verify a download.
+- [Worked examples](https://docs.gitcd.ostendorf.cloud/guides/examples): cloning, one identity per
+  remote and the shell integration.
+- [Commands](https://docs.gitcd.ostendorf.cloud/reference/commands): flags, exit codes and examples
+  of every command.
+- [Configuration](https://docs.gitcd.ostendorf.cloud/reference/configuration): every key of `~/.gitcd.yaml`.
 
 ## 🤝 Contributing
 

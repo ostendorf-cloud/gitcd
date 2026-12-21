@@ -8,12 +8,12 @@ import { cdCommand, cloneCommand, installWays, shells } from '../shared/content'
 import { locales } from '../shared/settings'
 
 // The content of the page: the texts in both languages and the commands, which must be the ones
-// of the README and of docs/install.md.
+// of the README and of docs/01.getting-started/1.install.md.
 const localeDir = new URL('../i18n/locales/', import.meta.url).pathname
 const messages = (locale: string) => JSON.parse(readFileSync(join(localeDir, `${locale}.json`), 'utf8'))
 const repoFile = (name: string) => readFileSync(new URL(`../../../${name}`, import.meta.url), 'utf8')
 const readme = repoFile('README.md')
-const install = repoFile('docs/install.md')
+const install = repoFile('docs/01.getting-started/1.install.md')
 
 /** The text of the first fenced block below a heading of a Markdown file. */
 function blockUnder(markdown: string, heading: string): string {
@@ -27,7 +27,7 @@ function blockUnder(markdown: string, heading: string): string {
 describe('the install commands', () => {
   const lines = (name: string) => install.split('\n').map((line) => line.trim()).filter((line) => line === name)
 
-  it('map every tab to a way in docs/install.md', () => {
+  it('map every tab to a way in docs/01.getting-started/1.install.md', () => {
     const ids = installWays.map((way) => way.id)
     expect(ids).toEqual(['homebrew', 'winget', 'source'])
     for (const heading of ['## Homebrew', '## winget', '## From source']) {
@@ -35,7 +35,7 @@ describe('the install commands', () => {
     }
   })
 
-  it('equal the lines of docs/install.md and of the README', () => {
+  it('equal the lines of docs/01.getting-started/1.install.md and of the README', () => {
     const [homebrew, winget, source] = installWays
     expect(lines(homebrew.command)).toHaveLength(1)
     expect(lines(winget.command)).toHaveLength(1)
@@ -46,11 +46,11 @@ describe('the install commands', () => {
 })
 
 describe('the shell commands', () => {
-  it('equal the lines of docs/commands.md and docs/examples.md', () => {
-    const docs = repoFile('docs/commands.md') + repoFile('docs/examples.md')
+  it('equal the lines of docs/03.reference/1.commands.md and docs/02.guides/1.examples.md', () => {
+    const docs = repoFile('docs/03.reference/1.commands.md') + repoFile('docs/02.guides/1.examples.md')
     for (const shell of shells) {
       if (shell.id === 'bash') {
-        // docs/examples.md names bash with zsh: "# ~/.zshrc or ~/.bashrc".
+        // docs/02.guides/1.examples.md names bash with zsh: "# ~/.zshrc or ~/.bashrc".
         expect(docs).toContain('~/.zshrc or ~/.bashrc')
         expect(docs).toContain(shell.command.replace('bash', 'zsh'))
       } else {

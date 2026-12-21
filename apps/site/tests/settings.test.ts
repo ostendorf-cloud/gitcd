@@ -9,7 +9,7 @@ describe('readSettings', () => {
     expect(readSettings({})).toEqual({
       siteUrl: 'https://example.com',
       repositoryUrl: 'https://github.com/ostendorf-cloud/gitcd',
-      docsUrl: 'https://github.com/ostendorf-cloud/gitcd/tree/main/docs',
+      docsUrl: 'https://docs.gitcd.ostendorf.cloud',
       imprintUrl: '',
       privacyUrl: '',
       basePath: '',
