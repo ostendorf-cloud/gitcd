@@ -189,7 +189,6 @@ test('no request leaves to another origin on load', async ({ page, baseURL }) =>
   expect(foreign).toEqual([])
 })
 
-// privacy.yaml lists what the site stores: the choice of the theme and the choice of the language.
 test('the site stores only the choice of the theme and of the language', async ({ page, context }) => {
   await page.goto('/en-US/')
   const group = page.getByRole('group', { name: 'Theme' })

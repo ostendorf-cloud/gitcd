@@ -44,7 +44,6 @@ not repeated here.
   `docs.gitcd.ostendorf.cloud`, a member of the pnpm workspace. Not deployed yet, see
   `decisions/0009-docs-on-their-own-host-with-duxt.md`.
 - `decisions/`: the decision records of this repository, `NNNN-<slug>.md`.
-- `privacy.yaml`: what the site stores, logs and loads. Details in `apps/site/AGENTS.md`.
 - `hooks/git/`: the git hooks `task setup` activates through `core.hooksPath`. `commit-msg` is a thin
   Python wrapper around `scripts/commit_msg.py`.
 - `tests/`: the unit tests of the Python scripts, run by `check:scripts-test`.

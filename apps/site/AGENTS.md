@@ -42,10 +42,3 @@ the one of `ostendorf.dev`.
   changes, and commit the file. The size is fixed at 1280 by 720 pixels in the page.
 - `task site:og-images` writes `public/og/og-<locale>.png` at 1200 by 630 pixels. Run it after the
   name or the headline changes, and commit the files.
-
-## Privacy
-
-A change to what the site stores, logs or loads changes `privacy.yaml` at the root in the same
-pull request. It lists the locale cookie `gitcd_locale` and the color mode key `ui-color-mode`.
-The browser test `the site stores only the choice of the theme and of the language` and the test
-that no request leaves to another origin fail when the page does more.
