@@ -113,7 +113,7 @@ const steps = ['install', 'shell', 'clone', 'jump'] as const
       <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
         <h2 id="steps-title" class="text-3xl font-semibold tracking-tight">{{ t('steps.title') }}</h2>
         <ol class="mt-10 grid gap-8 lg:grid-cols-2">
-          <li v-for="(step, index) in steps" :key="step" class="flex gap-4">
+          <li v-for="(step, index) in steps" :key="step" class="flex min-w-0 gap-4">
             <span
               class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
               aria-hidden="true"
