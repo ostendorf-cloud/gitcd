@@ -9,6 +9,7 @@
     "**/CLAUDE.md",
     ".task/**",
     ".claude/worktrees/**",
+    "apps/site/test-results/**",
     "apps/docs/.nuxt/**",
     "apps/docs/.output/**",
     "apps/docs/dist/**"
