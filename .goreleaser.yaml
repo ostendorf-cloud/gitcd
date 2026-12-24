@@ -104,6 +104,5 @@ winget:
 # release release-me already created for the tag (GitHub's "get a release
 # by tag" lookup excludes drafts). release.yaml attaches the archives and
 # checksums built here with "gh release upload" and publishes with
-# "gh release edit --draft=false" instead. See
-# docs/adr/0001-draft-releases-until-assets-attach.md in release-me's own
-# repository, the organization's precedent for this shape.
+# "gh release edit --draft=false" instead.
+# release-me's own repository is the organization's precedent for this shape.

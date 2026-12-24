@@ -1,6 +1,10 @@
-# 5. Generate the winget manifest in the release, submit it by hand
+---
+status: superseded
+superseded_by: 0007-winget-submission-from-the-release-pipeline
+date: 2026-11-16
+---
 
-Status: superseded by 0007
+# 5. Generate the winget manifest in the release, submit it by hand
 
 ## Context
 
@@ -28,6 +32,18 @@ Status: superseded by 0007
   it, the owner files the pull request by hand, the submitter is the owner's personal account.
 - The repository is public. The release workflow already mints a token scoped to the Homebrew tap
   and signs keyless (ADR 0003, ADR 0004).
+
+## Options
+
+- GoReleaser opens the pull request itself (`skip_upload` off): needs a standing token for a
+  fork and the foreign repository, the credential of a personal account or a new app. Lost to
+  the decision against a credential for `microsoft/winget-pkgs`.
+- A third party GitHub Action for winget releases, such as winget-releaser, in the workflow: the same
+  credential, plus another third party action in the release path. Not evaluated further.
+- Only `wingetcreate` by hand with no generated manifest: the checksums are then worked out from
+  a second download, and nothing checks the manifest in CI. Lost.
+- One zip of the three files as the asset: one download, but the owner must unpack it, and
+  tools that take a file by name get nothing. Lost.
 
 ## Decision
 
@@ -88,18 +104,6 @@ The release pipeline generates the winget manifest and attaches it. A human subm
 - For the infrastructure repository: the identifier and publisher name above. No secret,
   token, app or permission is added.
 - Revisit when the number of releases makes the manual pull request a burden.
-
-## Alternatives
-
-- GoReleaser opens the pull request itself (`skip_upload` off): needs a standing token for a
-  fork and the foreign repository, the credential of a personal account or a new app. Lost to
-  the decision against a credential for `microsoft/winget-pkgs`.
-- A third party GitHub Action for winget releases, such as winget-releaser, in the workflow: the same
-  credential, plus another third party action in the release path. Not evaluated further.
-- Only `wingetcreate` by hand with no generated manifest: the checksums are then worked out from
-  a second download, and nothing checks the manifest in CI. Lost.
-- One zip of the three files as the asset: one download, but the owner must unpack it, and
-  tools that take a file by name get nothing. Lost.
 
 ## References
 

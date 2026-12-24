@@ -1,6 +1,9 @@
-# 1. A host config entry merges field by field onto its default
+---
+status: accepted
+date: 2026-11-13
+---
 
-Status: accepted
+# 1. A host config entry merges field by field onto its default
 
 ## Context
 
@@ -13,6 +16,17 @@ Status: accepted
   one set to its zero value: both decode to `""`, `nil` or `false`.
 - `LoadFrom` must still reject an unknown key, so the decode target stays a `KnownFields`
   struct, not a generic map.
+
+## Options
+
+- A presence map (`map[string]bool` recording which YAML keys were seen): tells omission and
+  explicit zero apart for every field uniformly, but needs a second, hand maintained
+  structure that must be kept in sync with every field `Host` gains, for no added behavior
+  over the pointer and nil-slice fields `yaml.v3` already supports natively.
+- Decode into `map[string]any` and inspect keys directly: loses `KnownFields`, so an unknown
+  key under a host would need its own rejection logic instead of yaml.v3's own.
+- Treat every field as always replacing the default outright, undoing #6's fix instead of
+  fixing the merge: reintroduces exactly the bug this ADR records the fix for.
 
 ## Decision
 
@@ -43,14 +57,3 @@ that host, rather than replacing it outright.
 - The optional field struct duplicates `Host`'s shape. A future field on `Host` needs the same
   pointer, or nil-vs-empty-slice, treatment on its raw counterpart, or it silently loses this
   merge behavior.
-
-## Alternatives
-
-- A presence map (`map[string]bool` recording which YAML keys were seen): tells omission and
-  explicit zero apart for every field uniformly, but needs a second, hand maintained
-  structure that must be kept in sync with every field `Host` gains, for no added behavior
-  over the pointer and nil-slice fields `yaml.v3` already supports natively.
-- Decode into `map[string]any` and inspect keys directly: loses `KnownFields`, so an unknown
-  key under a host would need its own rejection logic instead of yaml.v3's own.
-- Treat every field as always replacing the default outright, undoing #6's fix instead of
-  fixing the merge: reintroduces exactly the bug this ADR records the fix for.

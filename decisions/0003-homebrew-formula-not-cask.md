@@ -1,6 +1,9 @@
-# 3. Publish a Homebrew formula, not a cask
+---
+status: accepted
+date: 2026-11-15
+---
 
-Status: accepted
+# 3. Publish a Homebrew formula, not a cask
 
 ## Context
 
@@ -22,6 +25,14 @@ Status: accepted
   not signed yet (issue 44).
 - Not verified: that `brew install --cask` of such a cask installs on Linux, and how
   Gatekeeper treats the unsigned binary through a cask. Nobody ran either.
+
+## Options
+
+- `homebrew_casks`: GoReleaser's recommendation and renders Linux blocks. Lost because gitcd is
+  unsigned, because the Linux install through a cask is unverified, and because the owner chose
+  the formula.
+- Both a formula and a cask: two files for one tool, `brew install` ambiguity, double upkeep.
+- No tap, a hand written formula in the tap: the tap's own rules forbid hand edited formulae.
 
 ## Decision
 
@@ -80,14 +91,6 @@ gitcd publishes a Homebrew formula (`brews`) to `ostendorf-cloud/homebrew-tap`, 
   this decision is not verified: the Cask Cookbook and Acceptable Casks pages name Gatekeeper
   checks but say nothing about cosign, and no fetched page ties them to Apple code signing.
 - Users who run `brew install --cask` get nothing. The formula is the only install path.
-
-## Alternatives
-
-- `homebrew_casks`: GoReleaser's recommendation and renders Linux blocks. Lost because gitcd is
-  unsigned, because the Linux install through a cask is unverified, and because the owner chose
-  the formula.
-- Both a formula and a cask: two files for one tool, `brew install` ambiguity, double upkeep.
-- No tap, a hand written formula in the tap: the tap's own rules forbid hand edited formulae.
 
 ## References
 

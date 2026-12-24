@@ -1,6 +1,9 @@
-# 4. Sign the release checksums keyless with cosign
+---
+status: accepted
+date: 2026-11-16
+---
 
-Status: accepted
+# 4. Sign the release checksums keyless with cosign
 
 ## Context
 
@@ -26,6 +29,17 @@ Status: accepted
 - `release.yaml` also runs its release job on `pull_request` label events, and release-me
   resumes a draft whose pull request is labeled `release: tagged`.
 - Out of scope: reproducible builds, signing the formula or the winget manifest.
+
+## Options
+
+- A managed key (cosign key pair or minisign): long lived secret to store, rotate and protect,
+  and verifiers need the public key from a trusted channel. Lost to keyless.
+- GitHub artifact attestations: ties the verification to the `gh` CLI and GitHub's API, and
+  the owner chose cosign. Not evaluated further.
+- No signature: leaves direct downloads unverifiable. Lost.
+- Separate `.sig` and `.pem` files: older output shape. The bundle is the documented
+  recommendation, one file instead of two.
+- A regular expression identity: would also accept the label run. Lost to the exact identity.
 
 ## Decision
 
@@ -86,17 +100,6 @@ The release job signs the checksums file with `cosign sign-blob` in keyless mode
   command passes, that cosign finds the OIDC token inside GoReleaser's subprocess, and that
   mise resolves the `3.1` pin with `install_args`.
 - Landing signing does not settle formula versus cask, see ADR 0003.
-
-## Alternatives
-
-- A managed key (cosign key pair or minisign): long lived secret to store, rotate and protect,
-  and verifiers need the public key from a trusted channel. Lost to keyless.
-- GitHub artifact attestations: ties the verification to the `gh` CLI and GitHub's API, and
-  the owner chose cosign. Not evaluated further.
-- No signature: leaves direct downloads unverifiable. Lost.
-- Separate `.sig` and `.pem` files: older output shape. The bundle is the documented
-  recommendation, one file instead of two.
-- A regular expression identity: would also accept the label run. Lost to the exact identity.
 
 ## References
 

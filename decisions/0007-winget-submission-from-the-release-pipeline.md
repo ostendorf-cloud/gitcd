@@ -1,6 +1,9 @@
-# 7. Submit the winget manifest from the release pipeline
+---
+status: accepted
+date: 2026-12-03
+---
 
-Status: accepted
+# 7. Submit the winget manifest from the release pipeline
 
 ## Context
 
@@ -18,6 +21,19 @@ Status: accepted
   was not looked up.
 - The winget client runs on Windows only. The runner session there is an administrator session, and
   `winget settings --enable LocalManifestFiles` needs that.
+
+## Options
+
+- GoReleaser uploads the pull request (`skip_upload` off): the token would sit in the job that
+  signs and publishes, with `id-token: write`. Lost to the narrower job.
+- A third party action such as winget-releaser or Komac: another action with the token in the
+  release path, and a second download that works the checksums out. Not evaluated further.
+- `wingetcreate` in the job: it works the checksums out from a download, and its handling of a
+  zip with a nested portable file is not documented in the pages read. Lost.
+- A fine grained token: believed not to reach a repository the account does not own, and not
+  checked. Lost until shown otherwise.
+- Staying manual (ADR 0005): no credential, one pull request per release by hand. Lost to the
+  owner's decision of 2026-12-03.
 
 ## Decision
 
@@ -57,19 +73,6 @@ secret that only one job of the protected environment `winget-submission` can re
   action never receives the token, only the last step of the job does.
 - The job relies on the structure of the `microsoft/winget-pkgs` repository: the package path,
   the default branch `master` and the template. A change there fails or skips a step.
-
-## Alternatives
-
-- GoReleaser uploads the pull request (`skip_upload` off): the token would sit in the job that
-  signs and publishes, with `id-token: write`. Lost to the narrower job.
-- A third party action such as winget-releaser or Komac: another action with the token in the
-  release path, and a second download that works the checksums out. Not evaluated further.
-- `wingetcreate` in the job: it works the checksums out from a download, and its handling of a
-  zip with a nested portable file is not documented in the pages read. Lost.
-- A fine grained token: believed not to reach a repository the account does not own, and not
-  checked. Lost until shown otherwise.
-- Staying manual (ADR 0005): no credential, one pull request per release by hand. Lost to the
-  owner's decision of 2026-12-03.
 
 ## References
 
