@@ -48,6 +48,7 @@ class Assertions(unittest.TestCase):
             ("page status", "/guides/examples/", page("<h1>", 500), "want status 200"),
             ("empty shell", "/reference/commands/", page(""), "holds no <h1"),
             ("placeholder", "/", page("<h1>__ss_origin__"), "holds a placeholder"),
+            ("landing page", "/", page("<h1></h1><iframe></iframe>"), "holds an <iframe"),
             (
                 "relative canonical",
                 "/getting-started/install/",

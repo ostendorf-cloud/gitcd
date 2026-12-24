@@ -62,6 +62,14 @@ def check_pages(fetch: Fetch) -> list[str]:
     return problems
 
 
+def check_home(fetch: Fetch) -> list[str]:
+    """The root is the Markdown root page, not the landing page of the theme."""
+    # The landing page shows a page of the site in a frame, which the image forbids.
+    if "<iframe" in fetch("/").body:
+        return ["GET /: holds an <iframe, so it is not the root page of docs/"]
+    return []
+
+
 def check_canonical(fetch: Fetch) -> list[str]:
     path = "/getting-started/install/"
     want = f"{PUBLIC_URL}/getting-started/install"
@@ -114,7 +122,14 @@ def check_statuses(fetch: Fetch) -> list[str]:
     return problems
 
 
-CHECKS = (check_pages, check_canonical, check_policy, check_discovery, check_statuses)
+CHECKS = (
+    check_pages,
+    check_home,
+    check_canonical,
+    check_policy,
+    check_discovery,
+    check_statuses,
+)
 
 
 def check(fetch: Fetch) -> list[str]:
