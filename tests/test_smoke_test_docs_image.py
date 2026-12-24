@@ -29,6 +29,12 @@ def good_site() -> dict[str, Response]:
     return site
 
 
+def site_with_legal_links() -> dict[str, Response]:
+    """What a correct image answers when both legal addresses are set."""
+    links = f'<a href="{smoke.IMPRINT_URL}"></a><a href="{smoke.PRIVACY_URL}"></a>'
+    return {path: Response(200, links) for path in smoke.FOOTER_PAGES}
+
+
 def fetch_from(site: dict[str, Response]) -> smoke.Fetch:
     return lambda path: site.get(path, Response(404))
 
@@ -85,6 +91,41 @@ class Assertions(unittest.TestCase):
                 self.assertTrue(any(want in problem for problem in problems), problems)
 
 
+class LegalLinks(unittest.TestCase):
+    def test_no_link_without_addresses(self) -> None:
+        for path in smoke.FOOTER_PAGES:
+            for label in ("Legal notice", "Privacy policy"):
+                with self.subTest(path=path, label=label):
+                    page = good_site()[path]
+                    broken = Response(200, f"{page.body}<a>{label}</a>", page.headers)
+                    problems = smoke.check(fetch_from(good_site() | {path: broken}))
+                    self.assertEqual(problems, [f'GET {path}: holds "{label}" without an address'])
+
+    def test_both_links_pass(self) -> None:
+        self.assertEqual(smoke.check_legal_links(fetch_from(site_with_legal_links())), [])
+
+    def test_each_link_assertion_fails_on_its_defect(self) -> None:
+        imprint = f'<a href="{smoke.IMPRINT_URL}"></a>'
+        privacy = f'<a href="{smoke.PRIVACY_URL}"></a>'
+        cases = (
+            ("no imprint", privacy, f"no link to {smoke.IMPRINT_URL}"),
+            ("no privacy", imprint, f"no link to {smoke.PRIVACY_URL}"),
+            (
+                "address in the settings only",
+                f'{privacy}<script>imprint:"{smoke.IMPRINT_URL}"</script>',
+                f"no link to {smoke.IMPRINT_URL}",
+            ),
+            ("placeholder", f"{imprint}{privacy}__ss_imprint_url__", "holds a placeholder"),
+        )
+        for path in smoke.FOOTER_PAGES:
+            for name, body, want in cases:
+                with self.subTest(name, path=path):
+                    site = site_with_legal_links() | {path: Response(200, body)}
+                    problems = smoke.check_legal_links(fetch_from(site))
+                    self.assertEqual(len(problems), 1, problems)
+                    self.assertIn(want, problems[0])
+
+
 class Command(unittest.TestCase):
     def test_the_container_is_hardened(self) -> None:
         command = smoke.run_command("image:tag", "name")
@@ -99,6 +140,16 @@ class Command(unittest.TestCase):
             ("--env", f"STATIC_SERVER_PUBLIC_URL={URL}"),
         ):
             self.assertEqual(command[command.index(flag) + 1], value, flag)
+        self.assertFalse(any("STATIC_SERVER_VAR_" in part for part in command))
+
+    def test_the_second_run_sets_both_addresses(self) -> None:
+        command = smoke.run_command("image:tag", "name", smoke.LEGAL_VARIABLES)
+        self.assertEqual(command[-1], "image:tag")
+        for variable in (
+            "STATIC_SERVER_VAR_IMPRINT_URL=https://legal.example.org/imprint",
+            "STATIC_SERVER_VAR_PRIVACY_URL=https://legal.example.org/privacy",
+        ):
+            self.assertEqual(command[command.index(variable) - 1], "--env")
 
 
 if __name__ == "__main__":
