@@ -105,8 +105,7 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
-# The NetworkPolicy, rendered by the ostendorf-netpol library chart; see
-# templates/networkpolicy.yaml. On by default. It denies all egress except the
+# The NetworkPolicy, see templates/networkpolicy.yaml. On by default. It denies all egress except the
 # rules below and all ingress except the ingress sources below: with the
 # defaults the pod resolves DNS and nothing else. That is safe, not useful:
 # enabling an Ingress or HTTPRoute needs ingressController below (the render
@@ -142,8 +141,7 @@ networkPolicy:
   ingressController:
     from: []
 
-  # Who may scrape the metrics port, through the scraperRule helper of the
-  # library. The default is every pod of the namespace monitoring. That namespace
+  # Who may scrape the metrics port. The default is every pod of the namespace monitoring. That namespace
   # is an unverified default: check it against the collector of the cluster and
   # override "from" where it differs. Must not be empty: an empty list fails the
   # render, because the metrics port would open to every source.
@@ -158,8 +156,7 @@ networkPolicy:
   extraIngress: []
   extraEgress: []
 
-# Scraping of the metrics port, the shared metrics contract of the ostendorf-netpol
-# library chart. The ServiceMonitor scrapes the Service port named metrics, path
+# Scraping of the metrics port. The ServiceMonitor scrapes the Service port named metrics, path
 # /metrics. Whoever scrapes must also pass the NetworkPolicy, see
 # networkPolicy.scraper above.
 metrics:

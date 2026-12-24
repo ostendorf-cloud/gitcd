@@ -13,7 +13,8 @@ CLI has no chart: it ships as release archives.
   chart to `oci://ghcr.io/ostendorf-cloud/charts` after the image is merged.
 - Ingress and HTTPRoute are mutually exclusive and both default off. The chart names no host.
 - Every render-time `fail` guard sits in `templates/deployment.yaml`, the one template that
-  always renders, except the two `httpRoute.parentRefs` guards in `templates/httproute.yaml`.
+  always renders, except the two `httpRoute.parentRefs` guards in `templates/httproute.yaml` and
+  the two empty peer list guards in `templates/networkpolicy.yaml`.
 - The site holds no secret, so no template references a `Secret`.
 - The page is built once and `static-server` writes the run-time values into it. The chart
   renders them as `STATIC_SERVER_PUBLIC_URL` (`publicUrl`) and `STATIC_SERVER_VAR_*`
@@ -31,23 +32,16 @@ CLI has no chart: it ships as release archives.
 
 ## NetworkPolicy
 
-- `templates/networkpolicy.yaml` renders through the `ostendorf-netpol` library chart, a
-  dependency of `Chart.yaml` from `oci://ghcr.io/ostendorf-cloud/charts`. It keeps the target
-  list and the port derivation and holds no copied template. A helper missing from the library
-  is raised in `ostendorf-cloud/charts`, not added here.
-- The values follow the contract of the library: `enabled` defaults to true, `dns.to` is a raw
-  peer list, `extraIngress` and `extraEgress` are appended as they are. With the defaults it
-  allows DNS egress only and admits the metrics port to the namespace `monitoring`.
-- The chart always passes an ingress list, so `Ingress` is always a policy type. The two
-  ingress sources are peer lists too. An empty `ingressController.from` renders no rule. The
-  metrics rule always renders through `ostendorf-netpol.scraperRule` from `networkPolicy.scraper.from`,
-  and an empty list fails the render.
-- `templates/servicemonitor.yaml` is the reference ServiceMonitor of the library, copied with this
-  chart's helper names, since a library chart renders no CRD. It is off by default
+- `templates/networkpolicy.yaml` is the chart's own template. The chart has no dependency.
+- The values: `enabled` defaults to true, `dns.to` is a raw peer list, `extraIngress` and
+  `extraEgress` are appended as they are. With the defaults it allows DNS egress only and admits
+  the metrics port to the namespace `monitoring`.
+- `Ingress` and `Egress` are always policy types. The two ingress sources are peer lists too.
+  An empty `ingressController.from` renders no rule. The metrics rule always renders from
+  `networkPolicy.scraper.from`, and an empty list fails the render, as does an empty `dns.to`.
+- `templates/servicemonitor.yaml` is off by default
   (`metrics.serviceMonitor.enabled`) and scrapes the Service port `metrics`, path `/metrics`.
 - A route with the policy on needs `networkPolicy.ingressController.from`, or the render fails.
-- The dependency is built with `helm dependency build charts/gitcd-site`, which `task` does for
-  every chart target. No `Chart.lock` is tracked and `charts/gitcd-site/charts/` is ignored.
 
 ## Checks
 
@@ -57,9 +51,9 @@ CLI has no chart: it ships as release archives.
   schemas and the CRDs catalog for `HTTPRoute`, so it fails offline. It is in `check` all the
   same: run the other targets by name without a network.
 - `task check:chart-install` is the install test, CI only (`chart-install` job), not in `check`.
-  `scripts/test-chart-install.sh` builds the chart dependencies, creates a kind cluster, loads
-  the image of `site:image:build`, runs `helm install --wait` with the values of the site and
-  probes the pod through `kubectl port-forward` with the checks of `scripts/smoke-test-image.sh`. It
+  `scripts/test-chart-install.sh` creates a kind cluster, loads the image of
+  `site:image:build`, runs `helm install --wait` with the values of the site and probes the pod
+  through `kubectl port-forward` with the checks of `scripts/smoke-test-image.sh`. It
   deletes the cluster on every exit. `kind` and `kubectl` are pinned in `mise.toml`. The chart
   has no `helm test`.
 - `helm-unittest` is pinned in `mise.toml` through the generic `github:` backend, since it

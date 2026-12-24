@@ -1,6 +1,5 @@
 suite: NetworkPolicy
-# The policy comes from the ostendorf-netpol library chart. These cases cover what this chart
-# decides: its targets, its ports and its ingress sources.
+# The DNS egress rule, the two ingress sources, their ports and the extra rules.
 templates:
   - templates/networkpolicy.yaml
 tests:

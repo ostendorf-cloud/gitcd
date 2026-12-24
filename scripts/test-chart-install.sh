@@ -55,9 +55,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# The chart depends on the ostendorf-netpol library chart in an OCI registry.
-helm dependency build "$chart"
-
 kind create cluster --name "$cluster" --wait 120s
 kind load docker-image "$image" --name "$cluster"
 

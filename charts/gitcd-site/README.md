@@ -15,10 +15,6 @@ deny `NetworkPolicy` and, on request, an `Ingress` or an `HTTPRoute` or a `Servi
 
 ## Installing
 
-The chart depends on the `ostendorf-netpol` library chart from
-`oci://ghcr.io/ostendorf-cloud/charts`. Installing the published chart needs nothing more. A
-checkout needs `helm dependency build charts/gitcd-site` first, which reads that registry.
-
 The chart names no host and no address of its own. An install that routes traffic states the
 public address, a host and the controller namespace:
 
@@ -112,10 +108,9 @@ admits that source only. The chart refuses to render the combination without a s
 
 ## NetworkPolicy
 
-The policy is rendered by the `ostendorf-netpol` library chart, a dependency of this chart,
-and follows the shared values contract of the organization's charts. `networkPolicy.enabled`
-defaults to `true`. The site holds no secret and reaches almost nothing, so a deny by default
-costs nothing, and a default that leaves a public pod open is the wrong way round.
+`networkPolicy.enabled` defaults to `true`. The site holds no secret and reaches almost
+nothing, so a deny by default costs nothing, and a default that leaves a public pod open is the
+wrong way round.
 
 - The policy always governs ingress and egress.
 - `networkPolicy.dns.to` is a raw peer list, CoreDNS in `kube-system` by default. It renders the
@@ -125,12 +120,11 @@ costs nothing, and a default that leaves a public pod open is the wrong way roun
 - Ingress to the public port needs `networkPolicy.ingressController.from`, a peer list naming
   the namespace and optionally the pods of the controller or `Gateway`. The chart fails to
   render a route without it, since the policy would drop every request.
-- Ingress to the metrics port is admitted to `networkPolicy.scraper.from`, rendered by the
-  `scraperRule` helper of the library. The default is every pod of the namespace `monitoring`.
-  That namespace is an unverified default: check it against the collector
-  of the cluster and override the list where they differ. An empty list fails the render,
-  because the rule would admit the metrics port from every source. The node's own kubelet probes
-  reach the port whatever the list says.
+- Ingress to the metrics port is admitted to `networkPolicy.scraper.from`. The default is every
+  pod of the namespace `monitoring`. That namespace is an unverified default: check it against
+  the collector of the cluster and override the list where they differ. An empty list fails the
+  render, because the rule would admit the metrics port from every source. The node's own kubelet
+  probes reach the port whatever the list says.
 - The two ingress sources differ from a target's `to`: an empty `ingressController.from`
   renders no rule, so the public port stays closed. `scraper.from` never renders empty.
 - A list in a values override replaces the default list. Set `networkPolicy.dns.to` to the
@@ -186,5 +180,4 @@ Removes everything this chart created. Nothing stays behind.
   `helm unittest charts/gitcd-site`. Every render-time guard has a `failedTemplate` case.
 
 `task check:chart-lint`, `task check:chart-kubeconform` and `task check:chart-unittest` run them,
-each in its own CI job, and build the chart dependencies first. A live install into a cluster is
-not part of this static verification.
+each in its own CI job. A live install into a cluster is not part of this static verification.
