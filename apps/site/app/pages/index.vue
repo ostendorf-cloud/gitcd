@@ -61,7 +61,7 @@ const steps = ['install', 'shell', 'clone', 'jump'] as const
               <i18n-t keypath="install.archives" tag="span">
                 <template #link>
                   <a
-                    :href="`${links.docs}/install.md`"
+                    :href="`${links.docs}/getting-started/install`"
                     class="font-medium text-primary underline underline-offset-4"
                     >{{ t('install.archivesLink') }}</a
                   >
