@@ -105,13 +105,13 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
-# The NetworkPolicy, see templates/networkpolicy.yaml. On by default. It denies all egress except the
-# rules below and all ingress except the ingress sources below: with the
-# defaults the pod resolves DNS and nothing else. That is safe, not useful:
-# enabling an Ingress or HTTPRoute needs ingressController below (the render
-# fails without it), or no request reaches the pod. This object does nothing at
-# all on a cluster whose CNI does not enforce NetworkPolicy, with no error or
-# warning either way.
+# The NetworkPolicy, see templates/networkpolicy.yaml. On by default. It denies
+# all egress except the rules below and all ingress except the ingress sources
+# below: with the defaults the pod resolves DNS and nothing else. That is safe,
+# not useful: enabling an Ingress or HTTPRoute needs ingressController below
+# (the render fails without it), or no request reaches the pod. This object does
+# nothing at all on a cluster whose CNI does not enforce NetworkPolicy, with no
+# error or warning either way.
 #
 # Each "to" is a raw NetworkPolicy peer list: a podSelector, a namespaceSelector,
 # both, or an ipBlock. An empty "to" opens the port only, to any destination.
@@ -141,10 +141,11 @@ networkPolicy:
   ingressController:
     from: []
 
-  # Who may scrape the metrics port. The default is every pod of the namespace monitoring. That namespace
-  # is an unverified default: check it against the collector of the cluster and
-  # override "from" where it differs. Must not be empty: an empty list fails the
-  # render, because the metrics port would open to every source.
+  # Who may scrape the metrics port. The default is every pod of the namespace
+  # monitoring. That namespace is an unverified default: check it against the
+  # collector of the cluster and override "from" where it differs. Must not be
+  # empty: an empty list fails the render, because the metrics port would open
+  # to every source.
   scraper:
     from:
       - namespaceSelector:
