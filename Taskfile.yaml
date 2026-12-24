@@ -101,7 +101,7 @@ tasks:
   check:dockerfile-lint:
     desc: Dockerfile lint
     cmds:
-      - hadolint build/site/Containerfile
+      - hadolint build/site/Containerfile build/docs/Containerfile
 
   # The combinations below are the documented ways to install the chart. The default render has no
   # route. A route needs a host and, with the default NetworkPolicy, the namespace of the ingress
@@ -309,23 +309,20 @@ tasks:
   # The user documentation at docs.gitcd.ostendorf.cloud: a duxt app in apps/docs that builds the
   # pages of docs/, see decisions/0009-docs-on-their-own-host-with-duxt.md. It is a member of the
   # pnpm workspace. Not deployed yet. The two checks read one build: both depend on build:docs,
-  # which runs nuxt generate once, so neither cleans .output while the other reads it.
+  # which runs nuxt generate once, so neither cleans .output while the other reads it. The build
+  # reads the placeholders of its image from build/docs/build.env, like the build of the site.
   build:docs:
-    desc: Build the user documentation as static files in apps/docs/.output/public
+    desc: Build the user documentation as static files in apps/docs/.output/public, with the placeholders of its image
     run: once
     deps: [install:web]
     cmds:
-      - pnpm --filter @gitcd/docs exec nuxt generate
+      - python scripts/site_build.py build docs
 
   check:docs-build:
     desc: The user documentation builds as a static site and holds the page of every section
     deps: [build:docs]
     cmds:
-      - |
-        for page in index.html getting-started/install/index.html guides/examples/index.html \
-          reference/commands/index.html reference/configuration/index.html 404.html sitemap.xml; do
-          test -s "apps/docs/.output/public/${page}" || { echo "the docs build lacks ${page}" >&2; exit 1; }
-        done
+      - python scripts/site_build.py verify docs
 
   # duxt report exits 0 on a warning, so the script reads its JSON form and fails on both.
   check:docs-report:
@@ -384,8 +381,8 @@ tasks:
     cmds:
       - pnpm --filter @gitcd/site exec node scripts/screenshot.ts
 
-  # The build context is the repository root. Both image targets need a container engine, so they
-  # stay outside "check", see AGENTS.md.
+  # The build context is the repository root. The image targets and their smoke checks need a
+  # container engine, so they stay outside "check", see AGENTS.md.
   image:site:
     desc: Build the site image for the local platform as gitcd-site:local
     cmds:
@@ -396,6 +393,17 @@ tasks:
     deps: [image:site]
     cmds:
       - scripts/smoke-test-image.sh gitcd-site:local
+
+  image:docs:
+    desc: Build the documentation image for the local platform as gitcd-docs:local
+    cmds:
+      - docker build --file build/docs/Containerfile --tag gitcd-docs:local .
+
+  check:docs-image-smoke:
+    desc: Build the documentation image, start it and assert it serves the documentation
+    deps: [image:docs]
+    cmds:
+      - python scripts/smoke_test_docs_image.py gitcd-docs:local
 
   # CI only: not part of "check", because it needs a container engine for kind, like the image
   # targets above. The cluster is deleted on every exit, see scripts/test-chart-install.sh.
@@ -458,8 +466,8 @@ tasks:
       - python scripts/check_wording.py
 
   # Every check runs as a dependency, so they run in parallel. CI-only checks stay out because
-  # they need Homebrew or a container engine: check:formula-audit, check:site-image-smoke and
-  # check:chart-install. See AGENTS.md.
+  # they need Homebrew or a container engine: check:formula-audit, check:site-image-smoke,
+  # check:docs-image-smoke and check:chart-install. See AGENTS.md.
   check:
     desc: Every check, in parallel
     deps:

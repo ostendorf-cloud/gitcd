@@ -6,3 +6,4 @@ dist
 apps/*/.output
 apps/*/dist
 apps/*/.nuxt
+apps/*/.data

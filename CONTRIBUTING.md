@@ -45,9 +45,9 @@ task check
 ```
 
 `task check` runs every check in parallel. Each check is its own task named `check:<name>`, and
-`task --list` shows them. CI runs one job per check. Three checks stay out of `task check`
+`task --list` shows them. CI runs one job per check. Four checks stay out of `task check`
 because they need Homebrew or a container engine: `check:formula-audit`,
-`check:site-image-smoke` and `check:chart-install`. CI runs them.
+`check:site-image-smoke`, `check:docs-image-smoke` and `check:chart-install`. CI runs them.
 
 Run one check alone while you work, for example `task check:go-test` or
 `task check:scripts-lint`.

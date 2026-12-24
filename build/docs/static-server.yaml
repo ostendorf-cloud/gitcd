@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+mode: site
+
+csp:
+  # The search runs SQLite as WebAssembly in the page.
+  wasm: true
+  # The theme writes style attributes.
+  style_attributes: true
+
+cache:
+  immutable: [_nuxt/]
+  revalidate: [_nuxt/builds/]

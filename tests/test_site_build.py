@@ -24,7 +24,10 @@ class ParseEnvironment(unittest.TestCase):
             values = site_build.parse_environment(
                 (ROOT / "build" / name / "build.env").read_text(encoding="utf-8")
             )
-            self.assertEqual(values["NUXT_APP_BASE_URL"], "/__ss_base__/")
+            # The landing site can live below a path, the documentation is at the root of its host.
+            self.assertEqual("NUXT_APP_BASE_URL" in values, name == "site", name)
+            if name == "site":
+                self.assertEqual(values["NUXT_APP_BASE_URL"], "/__ss_base__/")
             self.assertTrue(all("__ss_" in value for value in values.values()), name)
 
 
@@ -39,8 +42,18 @@ class Verify(unittest.TestCase):
             self.assertNotIn("index.html", site_build.missing_files("site", public))
             self.assertEqual(site_build.source_maps(public), ["_nuxt/a.js.map"])
 
+    def test_the_documentation_needs_its_pages(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            public = Path(temp)
+            (public / "index.html").write_text("x", encoding="utf-8")
+            missing = site_build.missing_files("docs", public)
+            self.assertIn("getting-started/install/index.html", missing)
+            self.assertIn("__sitemap__/en-GB.xml", missing)
+            self.assertNotIn("index.html", missing)
+
     def test_the_command_builds_one_app(self) -> None:
         self.assertEqual(site_build.build_command("site")[:3], ["pnpm", "--filter", "@gitcd/site"])
+        self.assertEqual(site_build.build_command("docs")[:3], ["pnpm", "--filter", "@gitcd/docs"])
 
 
 if __name__ == "__main__":

@@ -37,11 +37,14 @@ not repeated here.
   Details in `apps/site/AGENTS.md`.
 - `build/site/`: the `Containerfile` of the site image on the `static-server` base, its
   `static-server.yaml` manifest and `build.env`, the placeholders of the one build.
+- `build/docs/`: the `Containerfile` of the docs image `ghcr.io/ostendorf-cloud/gitcd-docs` on
+  the same base, its `static-server.yaml` manifest and `build.env`.
 - `charts/gitcd-site/`: the Helm chart of the site image. Details in `charts/AGENTS.md`.
 - `docs/`: the user documentation, Markdown in the duxt layout (`index.md`, numbered folders,
   front matter on every page). `docs/concepts/` stays in it and is not part of the built docs.
 - `apps/docs/`: the duxt app that builds `docs/` to a static export for
-  `docs.gitcd.ostendorf.cloud`, a member of the pnpm workspace. Not deployed yet, see
+  `docs.gitcd.ostendorf.cloud`, a member of the pnpm workspace, shipped as the image
+  `gitcd-docs` (`build/docs/`). Not deployed yet, see
   `decisions/0009-docs-on-their-own-host-with-duxt.md`.
 - `decisions/`: the decision records of this repository, `NNNN-<slug>.md`.
 - `hooks/git/`: the git hooks `task setup` activates through `core.hooksPath`. `commit-msg` is a thin
@@ -73,12 +76,14 @@ task run -- clone github.com/acme/widget   # run the CLI from source
 task install:web     # the packages of the site, from pnpm-lock.yaml
 task dev             # the site with reload on 127.0.0.1:3000
 task image:site      # the site image as gitcd-site:local, needs a container engine
+task image:docs      # the docs image as gitcd-docs:local, needs a container engine
 ```
 
 - One task target per check, named `check:<name>`, and one CI job per target. `check` lists them
   all as `deps`, so they run in parallel, and holds no command of its own. CI calls the small
-  targets, never `check`. Three targets stay outside it: `check:formula-audit`,
-  `check:site-image-smoke`, `check:chart-install`. See `apps/site/AGENTS.md`.
+  targets, never `check`. Four targets stay outside it: `check:formula-audit`,
+  `check:site-image-smoke`, `check:docs-image-smoke`, `check:chart-install`. See
+  `apps/site/AGENTS.md`.
 - Two checks that share an output directory must not clean it in parallel. `check:formula` and
   `check:winget` both read the snapshot build in `dist/`, so both depend on the internal task
   `release:snapshot`, which runs goreleaser once.
@@ -92,10 +97,14 @@ task image:site      # the site image as gitcd-site:local, needs a container eng
 - Two checks cover the docs app: `check:docs-build` (the static export builds and holds its
   pages) and `check:docs-report` (`duxt report` has no error and no warning, through
   `apps/docs/scripts/check-report.mjs`, since `duxt report` exits 0 on a warning). Both read the one
-  build of `build:docs`.
+  build of `build:docs`. `check:docs-image-smoke` (`scripts/smoke_test_docs_image.py`) starts
+  the docs image and asserts what it serves.
+- `scripts/site_build.py` builds and verifies both the site and the docs, each with the
+  placeholders of `build/<name>/build.env`.
 - Six checks cover the site: `check:site-lint`, `check:site-typecheck`, `check:site-test`,
   `check:site-i18n`, `check:site-build` and `check:site-e2e`. `check:dockerfile-lint` lints
-  `build/site/Containerfile`. The Go checks do not see the site: it holds no Go.
+  `build/site/Containerfile` and `build/docs/Containerfile`. The Go checks do not see the site:
+  it holds no Go.
 - Two checks cover the English text: `check:spelling` (`scripts/check_spelling.py`, American
   spelling, `spelling-ok: <reason>` exempts a line) and `check:wording`
   (`scripts/check_wording.py`, patterns of generated prose in Markdown and locale files,

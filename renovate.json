@@ -5,20 +5,20 @@
   ],
   "customManagers": [
     {
-      "description": "The pnpm that the Node stage of the site image installs through npm, which Renovate's Dockerfile manager does not read. This manager reads the version under its renovate comment, so it moves with the mise.toml pin.",
+      "description": "The pnpm that the Node stage of the site and docs images installs through npm, which Renovate's Dockerfile manager does not read. This manager reads the version under its renovate comment, so it moves with the mise.toml pin.",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^build/site/Containerfile$/"
+        "/^build/(site|docs)/Containerfile$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nRUN npm install --global pnpm@(?<currentValue>\\S+)"
       ]
     },
     {
-      "description": "The static-server base image of the site image: the default of ARG BASE, with its tag and digest.",
+      "description": "The static-server base image of the site and docs images: the default of ARG BASE, with its tag and digest.",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^build/site/Containerfile$/"
+        "/^build/(site|docs)/Containerfile$/"
       ],
       "matchStrings": [
         "ARG BASE=(?<depName>[^:@\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
@@ -38,7 +38,7 @@
       "enabled": false
     },
     {
-      "description": "pnpm is pinned in mise.toml and in the Containerfile of the site image. Both move in one pull request, because the image must install the pnpm that wrote pnpm-lock.yaml at the root.",
+      "description": "pnpm is pinned in mise.toml and in the Containerfiles of the site and docs images. All move in one pull request, because each image must install the pnpm that wrote pnpm-lock.yaml at the root.",
       "matchPackageNames": [
         "pnpm"
       ],
