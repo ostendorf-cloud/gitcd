@@ -49,7 +49,8 @@ not repeated here.
 - `decisions/`: the decision records of this repository, `NNNN-<slug>.md`.
 - `hooks/git/`: the git hooks `task setup` activates through `core.hooksPath`. `commit-msg` is a thin
   Python wrapper around `scripts/commit_msg.py`.
-- `tests/`: the unit tests of the Python scripts, run by `check:scripts-test`.
+- `tests/`: the unit tests of the Python scripts, run by `check:scripts-test`, and the test that
+  `apps/docs` bundles every icon `docs/` names.
 - `scripts/`: CI glue specific to this repository's own workflows, such as attaching and
   publishing release assets after `release.yaml` drafts a release, pushing the Homebrew
   formula to the tap once the release is public, and checking the generated winget manifest.

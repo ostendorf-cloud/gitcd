@@ -1,13 +1,13 @@
 // Copyright 2026 Simon Ostendorf
 // SPDX-License-Identifier: Apache-2.0
 
-// The user documentation of gitcd, a static site for docs.gitcd.ostendorf.cloud. It extends the
-// duxt layer and reads its pages from the docs folder at the root of the repository
-// (decisions/0009-docs-on-their-own-host-with-duxt.md). The site has no API reference.
 // The address of the site. The build of the image passes a placeholder of static-server
 // (build/docs/build.env), and static-server writes the real address into the files.
 const siteUrl = process.env.DOCS_SITE_URL || 'https://docs.gitcd.ostendorf.cloud'
 
+// The user documentation of gitcd, a static site for docs.gitcd.ostendorf.cloud. It extends the
+// duxt layer and reads its pages from the docs folder at the root of the repository
+// (decisions/0009-docs-on-their-own-host-with-duxt.md). The site has no API reference.
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   extends: ['@kirchdev/duxt'],
@@ -24,8 +24,15 @@ export default defineNuxtConfig({
   site: { url: siteUrl, name: 'gitcd' },
   i18n: { baseUrl: siteUrl },
 
-  // Icons come from the bundle of the site, never from the Iconify API.
-  icon: { fallbackToApi: false },
+  icon: {
+    // Never fall back to the Iconify API: an icon that is not in the bundle stays empty.
+    fallbackToApi: false,
+    // The server renders the icons into the pages. The browser uses the bundle only.
+    provider: { server: 'server', client: 'none' },
+    // The scan for icon names does not reach docs/ at the root of the repository. So an icon that
+    // a page or a folder there names is listed here, unless app.config.ts names it.
+    clientBundle: { icons: ['lucide:folder-git-2', 'lucide:settings', 'lucide:terminal'] },
+  },
 
   app: {
     head: {
