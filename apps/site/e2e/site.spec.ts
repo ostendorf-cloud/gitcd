@@ -9,6 +9,7 @@ const locales = [
     code: 'en-US',
     title: 'Every clone in a predictable place, with the right identity',
     docs: 'Documentation',
+    installGuide: 'install guide',
     language: /^Language: English/,
     flagMark: '#3c3b6e',
     imprint: /Imprint/,
@@ -22,6 +23,7 @@ const locales = [
     code: 'de-DE',
     title: 'Jeder Klon an einem vorhersehbaren Ort, mit der richtigen Identität',
     docs: 'Dokumentation',
+    installGuide: 'Installationsanleitung',
     language: /^Sprache: Deutsch/,
     flagMark: '#dd0000',
     imprint: /Impressum/,
@@ -66,6 +68,10 @@ for (const locale of locales) {
       await page.goto(`/${locale.code}/`)
       const header = page.getByRole('banner')
       await expect(header.getByRole('link', { name: locale.docs })).toHaveAttribute('href', 'https://docs.example.com')
+      await expect(page.getByRole('main').getByRole('link', { name: locale.installGuide })).toHaveAttribute(
+        'href',
+        'https://docs.example.com/getting-started/install',
+      )
       const footer = page.getByRole('contentinfo')
       await expect(footer.getByRole('link', { name: locale.imprint })).toHaveAttribute(
         'href',
