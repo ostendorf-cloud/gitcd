@@ -24,6 +24,14 @@ export default defineNuxtConfig({
   site: { url: siteUrl, name: 'gitcd' },
   i18n: { baseUrl: siteUrl },
 
+  // The links of the footer (app/plugins/legal-links.ts). The image build sets placeholders of
+  // static-server (build/docs/build.env), and an empty value means no link.
+  runtimeConfig: {
+    public: {
+      legal: { imprint: process.env.IMPRINT_URL || '', privacyPolicy: process.env.PRIVACY_URL || '' },
+    },
+  },
+
   icon: {
     // Never fall back to the Iconify API: an icon that is not in the bundle stays empty.
     fallbackToApi: false,

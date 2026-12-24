@@ -21,9 +21,10 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --froze
 # The pages and the app of the site.
 COPY docs ./docs
 COPY apps/docs ./apps/docs
-# The site is built once. Its address is a placeholder, which static-server writes into the files
-# when the container starts (STATIC_SERVER_PUBLIC_URL). The file build/docs/build.env holds it,
-# and the task build:docs reads the same file.
+# The site is built once. Every address is a placeholder, which static-server writes into the files
+# when the container starts (STATIC_SERVER_PUBLIC_URL and the variables of
+# build/docs/static-server.yaml). The file build/docs/build.env holds them, and the task build:docs
+# reads the same file.
 COPY build/docs/build.env /tmp/build.env
 # The layer finds the root of the repository by a .git entry, and reads the pages from there.
 # The build reads no history, so an empty folder is enough.
@@ -50,7 +51,8 @@ COPY --from=site /src/apps/docs/.output/public /public
 COPY build/docs/static-server.yaml /static-server.yaml
 
 # The default is the public address. Set STATIC_SERVER_PUBLIC_URL when you serve the image under
-# another one.
+# another one. STATIC_SERVER_VAR_IMPRINT_URL and STATIC_SERVER_VAR_PRIVACY_URL have no default: no
+# address, no link in the footer.
 ENV STATIC_SERVER_PUBLIC_URL=https://docs.gitcd.ostendorf.cloud
 
 # Fail the build when the manifest or a file is wrong, or when the site ships a source map.

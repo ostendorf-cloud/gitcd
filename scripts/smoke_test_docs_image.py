@@ -4,8 +4,9 @@
 
 The container runs as user 65532 with a read-only root file system and without capabilities, on
 a free loopback port, under a public address that differs from the default of the image. So the
-assertions also show that the address is written into the files at start. It needs only Python
-and docker.
+assertions also show that the address is written into the files at start. It runs a second time
+with the addresses of the imprint and the privacy policy, which the first run leaves unset. It
+needs only Python and docker.
 
 Usage:
     python scripts/smoke_test_docs_image.py <image-ref>
@@ -33,6 +34,15 @@ PAGES = (
     "/guides/examples/",
     "/reference/commands/",
     "/reference/configuration/",
+)
+
+# The pages whose footer is checked. The 404 page is a shell without a footer until its script runs.
+FOOTER_PAGES = ("/", "/getting-started/install/")
+IMPRINT_URL = "https://legal.example.org/imprint"
+PRIVACY_URL = "https://legal.example.org/privacy"
+LEGAL_VARIABLES = (
+    f"STATIC_SERVER_VAR_IMPRINT_URL={IMPRINT_URL}",
+    f"STATIC_SERVER_VAR_PRIVACY_URL={PRIVACY_URL}",
 )
 
 
@@ -122,6 +132,32 @@ def check_statuses(fetch: Fetch) -> list[str]:
     return problems
 
 
+def check_no_legal_links(fetch: Fetch) -> list[str]:
+    """Without the two addresses the footer links to neither page."""
+    problems = []
+    for path in FOOTER_PAGES:
+        body = fetch(path).body
+        # The labels of duxt in English.
+        for label in ("Legal notice", "Privacy policy"):
+            if label in body:
+                problems.append(f'GET {path}: holds "{label}" without an address')
+    return problems
+
+
+def check_legal_links(fetch: Fetch) -> list[str]:
+    """With the two addresses the footer links to both, with no placeholder left."""
+    problems = []
+    for path in FOOTER_PAGES:
+        body = fetch(path).body
+        # The href, as the bare address is also in the settings inline in the page.
+        for url in (IMPRINT_URL, PRIVACY_URL):
+            if f'href="{url}"' not in body:
+                problems.append(f"GET {path}: no link to {url}")
+        if "__ss_" in body:
+            problems.append(f"GET {path}: holds a placeholder (__ss_)")
+    return problems
+
+
 CHECKS = (
     check_pages,
     check_home,
@@ -129,11 +165,12 @@ CHECKS = (
     check_policy,
     check_discovery,
     check_statuses,
+    check_no_legal_links,
 )
 
 
 def check(fetch: Fetch) -> list[str]:
-    """Every failed assertion, not only the first."""
+    """Every failed assertion of the run without addresses, not only the first."""
     return [problem for one in CHECKS for problem in one(fetch)]
 
 
@@ -164,7 +201,7 @@ def http_fetch(base: str) -> Fetch:
     return fetch
 
 
-def run_command(image: str, container: str) -> list[str]:
+def run_command(image: str, container: str, variables: Sequence[str] = ()) -> list[str]:
     return [
         "docker",
         "run",
@@ -183,6 +220,7 @@ def run_command(image: str, container: str) -> list[str]:
         f"127.0.0.1::{CONTAINER_PORT}",
         "--env",
         f"STATIC_SERVER_PUBLIC_URL={PUBLIC_URL}",
+        *(part for variable in variables for part in ("--env", variable)),
         image,
     ]
 
@@ -207,14 +245,29 @@ def wait_until_ready(container: str, fetch: Fetch) -> str | None:
 
 
 def smoke_test(image: str) -> list[str]:
+    """Both runs of the image: without the legal addresses, then with them."""
     container = f"gitcd-docs-smoke-{os.getpid()}"
+    return [
+        *run_container(image, container, (), check),
+        *run_container(image, f"{container}-legal", LEGAL_VARIABLES, check_legal_links),
+    ]
+
+
+def run_container(
+    image: str,
+    container: str,
+    variables: Sequence[str],
+    assertions: Callable[[Fetch], list[str]],
+) -> list[str]:
+    """Starts one container, runs the assertions against it and removes it."""
     problems: list[str] = []
     try:
-        subprocess.run(run_command(image, container), check=True, stdout=subprocess.DEVNULL)  # noqa: S603
+        command = run_command(image, container, variables)
+        subprocess.run(command, check=True, stdout=subprocess.DEVNULL)  # noqa: S603
         address = docker("port", container, str(CONTAINER_PORT)).splitlines()[0]
         fetch = http_fetch(f"http://{address}")
         not_ready = wait_until_ready(container, fetch)
-        problems = [not_ready] if not_ready else check(fetch)
+        problems = [not_ready] if not_ready else assertions(fetch)
     except subprocess.CalledProcessError as error:
         problems = [f"docker failed: {error}: {(error.stderr or '').strip()}"]
     finally:

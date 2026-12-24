@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 mode: site
 
+variables:
+  imprint_url: {type: url}
+  privacy_url: {type: url}
+
 csp:
   # The search runs SQLite as WebAssembly in the page.
   wasm: true

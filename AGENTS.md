@@ -38,7 +38,8 @@ not repeated here.
 - `build/site/`: the `Containerfile` of the site image on the `static-server` base, its
   `static-server.yaml` manifest and `build.env`, the placeholders of the one build.
 - `build/docs/`: the `Containerfile` of the docs image `ghcr.io/ostendorf-cloud/gitcd-docs` on
-  the same base, its `static-server.yaml` manifest and `build.env`.
+  the same base, its `static-server.yaml` manifest and `build.env`. The footer links come from the
+  settings `imprint_url` and `privacy_url`, which have no default.
 - `charts/gitcd-site/`: the Helm chart of the site image. Details in `charts/AGENTS.md`.
 - `docs/`: the user documentation, Markdown in the duxt layout (`index.md`, numbered folders,
   front matter on every page). `docs/concepts/` stays in it and is not part of the built docs.
