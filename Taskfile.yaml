@@ -107,19 +107,8 @@ tasks:
   # route. A route needs a host and, with the default NetworkPolicy, the namespace of the ingress
   # controller. These are placeholder values for the lint and schema runs only, not defaults of
   # the chart.
-  # The chart depends on the ostendorf-netpol library chart in an OCI registry, and Helm wants
-  # the dependency unpacked into charts/gitcd-site/charts/ before it lints, renders, tests,
-  # installs or packages the chart. It reads ghcr.io, so this needs a network.
-  helm:deps:
-    desc: Build the dependencies of the gitcd-site chart
-    internal: true
-    run: once
-    cmds:
-      - helm dependency build charts/gitcd-site
-
   check:chart-lint:
     desc: Helm chart lint
-    deps: [helm:deps]
     vars:
       LINKS_SET: >-
         publicUrl=https://gitcd.example.org,imprintUrl=https://legal.example.org/imprint,privacyUrl=https://legal.example.org/privacy
@@ -139,7 +128,6 @@ tasks:
   # so this target needs one.
   check:chart-kubeconform:
     desc: Schema validation of the rendered Helm chart
-    deps: [helm:deps]
     vars:
       LINKS_SET: >-
         publicUrl=https://gitcd.example.org,imprintUrl=https://legal.example.org/imprint,privacyUrl=https://legal.example.org/privacy
@@ -183,7 +171,7 @@ tasks:
 
   check:chart-unittest:
     desc: Helm chart unit tests
-    deps: [helm:plugins, helm:deps]
+    deps: [helm:plugins]
     env:
       HELM_PLUGINS: .task/helm-plugins
     cmds:

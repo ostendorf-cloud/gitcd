@@ -1,5 +1,4 @@
 suite: ServiceMonitor
-# Copied from the reference of the ostendorf-netpol library chart and adapted to the names of this chart.
 templates:
   - templates/servicemonitor.yaml
 tests:
