@@ -16,6 +16,16 @@ date: 2026-11-30
   package.
 - A site that shows the documentation of a release has to be built from the same tag.
 
+## Options
+
+- A separate site repository. It needs a copy or a fetch of `docs/`, and a documentation change
+  and its page no longer share a pull request.
+- MkDocs or Hugo. They add a toolchain no sibling site uses and cannot reuse govue's theme and
+  legal page handling.
+- GitHub Pages. It serves no redirects, headers or page counting, so the owner rules for
+  websites cannot be met there.
+- Adding govue and goldmark to the root module. It breaks the dependency constraint of the CLI.
+
 ## Decision
 
 The site is a second Go module in `site/` with its own `go.mod`, Vue package and image, built
@@ -37,16 +47,6 @@ from the same repository as the CLI.
 - `site/` holds `.go` files, so the license header checks cover them.
 - The documents are English only. The interface around them is German and English.
 - The imprint and privacy texts become content this repository owns and the owner must review.
-
-## Alternatives
-
-- A separate site repository. It needs a copy or a fetch of `docs/`, and a documentation change
-  and its page no longer share a pull request.
-- MkDocs or Hugo. They add a toolchain no sibling site uses and cannot reuse govue's theme and
-  legal page handling.
-- GitHub Pages. It serves no redirects, headers or page counting, so the owner rules for
-  websites cannot be met there.
-- Adding govue and goldmark to the root module. It breaks the dependency constraint of the CLI.
 
 ## Related
 

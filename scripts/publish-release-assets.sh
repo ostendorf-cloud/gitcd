@@ -8,10 +8,9 @@
 #
 # goreleaser never touches the GitHub release itself here (--skip=publish):
 # its own lookup of an existing release by tag cannot see a draft one
-# ("get a release by tag name" excludes drafts), per release-me's own
-# docs/adr/0001-draft-releases-until-assets-attach.md. Every change to the
-# release instead goes through gh, which does resolve a draft: "gh release
-# upload" to attach assets, "gh release edit --draft=false" to publish.
+# ("get a release by tag name" excludes drafts). Every change to the release
+# instead goes through gh, which does resolve a draft: "gh release upload" to
+# attach assets, "gh release edit --draft=false" to publish.
 #
 # The same run signs the checksums file keyless with cosign (the signs entry
 # of .goreleaser.yaml, which needs the job's OIDC token). The script refuses

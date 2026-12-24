@@ -69,9 +69,8 @@ jobs:
       # so this repository's own release is a draft, and publishing it is
       # on this same job: a draft fires no "release" webhook at all, so a
       # second, webhook-triggered workflow would never run. See
-      # .goreleaser.yaml and release-me's own
-      # docs/adr/0001-draft-releases-until-assets-attach.md, the
-      # organization's precedent for this shape.
+      # .goreleaser.yaml. release-me's own repository is the organization's
+      # precedent for this shape.
       - name: Tag and draft a release for every merged release pull request
         id: release-me
         uses: ostendorf-cloud/release-me/action@31ce7e6832baa796d74fba552dac7b66f48915ad  # v0.5.3

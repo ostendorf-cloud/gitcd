@@ -1,6 +1,9 @@
-# 2. Writing `~/.gitcd.yaml` preserves the file's existing mode
+---
+status: accepted
+date: 2026-11-14
+---
 
-Status: accepted
+# 2. Writing `~/.gitcd.yaml` preserves the file's existing mode
 
 ## Context
 
@@ -13,6 +16,15 @@ Status: accepted
   the user made deliberately, without saying so.
 - The mode that matters is the write target's, not a symlink's: the file is commonly
   symlinked into a dotfiles checkout, and a symlink carries no permission bits of its own.
+
+## Options
+
+- Keep the fixed `0o644`: reproduces the bug this ADR exists to fix.
+- Preserve mode but warn on one wider than `0o600`: adds a nag about a decision that is the
+  user's to make, for a file that carries no secret to protect.
+- Preserve ownership too, with an explicit `os.Chown`: adds a call that only matters in a
+  cross-user scenario this tool was never designed for, and fails under most of the
+  permission conditions that would make it necessary.
 
 ## Decision
 
@@ -53,12 +65,3 @@ chmods the temporary file to that mode, whatever it is, before the rename carrie
 - A freshly created `~/.gitcd.yaml` is `0o600`, documented here and in `docs/concepts/gitcd.md`.
 - A future write path for this same file should stat-then-chmod the same way rather than
   hardcoding a mode, or this decision quietly stops applying to it.
-
-## Alternatives
-
-- Keep the fixed `0o644`: reproduces the bug this ADR exists to fix.
-- Preserve mode but warn on one wider than `0o600`: adds a nag about a decision that is the
-  user's to make, for a file that carries no secret to protect.
-- Preserve ownership too, with an explicit `os.Chown`: adds a call that only matters in a
-  cross-user scenario this tool was never designed for, and fails under most of the
-  permission conditions that would make it necessary.
