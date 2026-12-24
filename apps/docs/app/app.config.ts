@@ -7,6 +7,8 @@ export default defineAppConfig({
   duxt: {
     title: 'gitcd',
     organization: { name: 'gitcd' },
+    // The root of the host is docs/index.md, not the landing page of the layer.
+    deployment: 'docs',
     logo: { src: '/favicon.svg', alt: 'gitcd' },
     locales: ['en-GB'],
     sourceOptions: { defaultLocale: 'en-GB' },

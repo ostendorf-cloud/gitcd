@@ -1,14 +1,14 @@
 # Copyright 2026 Simon Ostendorf
 # SPDX-License-Identifier: Apache-2.0
-"""Builds the site with the placeholders of its image.
+"""Builds a site with the placeholders of its image: the landing site and the documentation.
 
 The environment of a build is in `build/<site>/build.env`. The image build of a site reads the same
 file, so a check never tests a build that differs from an image: there is one place for the
 placeholders.
 
 Usage:
-    python scripts/site_build.py build site
-    python scripts/site_build.py verify site
+    python scripts/site_build.py build site|docs
+    python scripts/site_build.py verify site|docs
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SITES = ("site",)
+SITES = ("site", "docs")
 
 # What a built site must hold, below `.output/public`.
 EXPECTED = {
@@ -34,6 +34,18 @@ EXPECTED = {
         "de-DE/index.html",
         "og/og-en-US.png",
         "og/og-de-DE.png",
+    ),
+    "docs": (
+        "index.html",
+        "getting-started/install/index.html",
+        "guides/examples/index.html",
+        "reference/commands/index.html",
+        "reference/configuration/index.html",
+        "404.html",
+        "sitemap.xml",
+        "robots.txt",
+        "llms.txt",
+        "__sitemap__/en-GB.xml",
     ),
 }
 
@@ -85,7 +97,7 @@ def verify(name: str) -> int:
 
 def main(argv: Sequence[str]) -> int:
     if len(argv) != 3 or argv[1] not in ("build", "verify") or argv[2] not in SITES:
-        print("usage: site_build.py build|verify site", file=sys.stderr)
+        print("usage: site_build.py build|verify site|docs", file=sys.stderr)
         return 2
     return build(argv[2]) if argv[1] == "build" else verify(argv[2])
 

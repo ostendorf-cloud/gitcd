@@ -1,0 +1,248 @@
+# Copyright 2026 Simon Ostendorf
+# SPDX-License-Identifier: Apache-2.0
+"""Starts the documentation image and asserts that it serves the documentation.
+
+The container runs as user 65532 with a read-only root file system and without capabilities, on
+a free loopback port, under a public address that differs from the default of the image. So the
+assertions also show that the address is written into the files at start. It needs only Python
+and docker.
+
+Usage:
+    python scripts/smoke_test_docs_image.py <image-ref>
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+
+PUBLIC_URL = "https://docs.example.org"
+CONTAINER_PORT = 3000
+READY_TIMEOUT = 30.0
+
+PAGES = (
+    "/",
+    "/getting-started/install/",
+    "/guides/examples/",
+    "/reference/commands/",
+    "/reference/configuration/",
+)
+
+
+@dataclass(frozen=True)
+class Response:
+    status: int
+    body: str = ""
+    # The names are in lower case.
+    headers: Mapping[str, str] = field(default_factory=dict)
+
+
+Fetch = Callable[[str], Response]
+
+
+def check_pages(fetch: Fetch) -> list[str]:
+    """Every page is prerendered and holds no placeholder."""
+    problems = []
+    for path in PAGES:
+        response = fetch(path)
+        if response.status != 200:
+            problems.append(f"GET {path}: want status 200, got {response.status}")
+        # <h1 is markup of a prerendered page, never of an empty application shell.
+        if "<h1" not in response.body:
+            problems.append(f"GET {path}: holds no <h1")
+        if "__ss_" in response.body:
+            problems.append(f"GET {path}: holds a placeholder (__ss_)")
+    return problems
+
+
+def check_home(fetch: Fetch) -> list[str]:
+    """The root is the Markdown root page, not the landing page of the theme."""
+    # The landing page shows a page of the site in a frame, which the image forbids.
+    if "<iframe" in fetch("/").body:
+        return ["GET /: holds an <iframe, so it is not the root page of docs/"]
+    return []
+
+
+def check_canonical(fetch: Fetch) -> list[str]:
+    path = "/getting-started/install/"
+    want = f"{PUBLIC_URL}/getting-started/install"
+    for tag in re.findall(r"<link\b[^>]*>", fetch(path).body):
+        if 'rel="canonical"' in tag and f'href="{want}"' in tag:
+            return []
+    return [f"GET {path}: no canonical link to {want}"]
+
+
+def check_policy(fetch: Fetch) -> list[str]:
+    """The policy allows the WebAssembly of the search and no inline code."""
+    policy = fetch("/").headers.get("content-security-policy", "")
+    problems = []
+    if "wasm-unsafe-eval" not in policy:
+        problems.append("GET /: the Content-Security-Policy lacks wasm-unsafe-eval")
+    # 'unsafe-inline' is allowed for style attributes only, never for a script or a style element.
+    for directive in policy.split(";"):
+        name, _, sources = directive.strip().partition(" ")
+        if name != "style-src-attr" and "'unsafe-inline'" in sources.split():
+            problems.append(f"GET /: the Content-Security-Policy allows unsafe-inline in {name}")
+    return problems
+
+
+def check_discovery(fetch: Fetch) -> list[str]:
+    """robots.txt and the sitemaps carry the public address and only the language of the site."""
+    problems = []
+    sitemap = f"Sitemap: {PUBLIC_URL}/sitemap_index.xml"
+    if sitemap not in fetch("/robots.txt").body:
+        problems.append(f'GET /robots.txt: missing "{sitemap}"')
+    listed = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", fetch("/sitemap_index.xml").body)
+    if listed != [f"{PUBLIC_URL}/__sitemap__/en-GB.xml"]:
+        problems.append(f"GET /sitemap_index.xml: want the en-GB sitemap only, got {listed}")
+    page = f"<loc>{PUBLIC_URL}/getting-started/install</loc>"
+    if page not in fetch("/__sitemap__/en-GB.xml").body:
+        problems.append(f'GET /__sitemap__/en-GB.xml: missing "{page}"')
+    return problems
+
+
+def check_statuses(fetch: Fetch) -> list[str]:
+    problems = []
+    for path, want in (
+        ("/llms.txt", 200),
+        ("/favicon.svg", 200),
+        ("/nope", 404),
+        ("/devtools/i18n.html", 404),
+    ):
+        status = fetch(path).status
+        if status != want:
+            problems.append(f"GET {path}: want status {want}, got {status}")
+    return problems
+
+
+CHECKS = (
+    check_pages,
+    check_home,
+    check_canonical,
+    check_policy,
+    check_discovery,
+    check_statuses,
+)
+
+
+def check(fetch: Fetch) -> list[str]:
+    """Every failed assertion, not only the first."""
+    return [problem for one in CHECKS for problem in one(fetch)]
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args: object, **kwargs: object) -> None:
+        return None
+
+
+def http_fetch(base: str) -> Fetch:
+    # No proxy for loopback, and no redirect: a status is the one of the path asked for.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+    def fetch(path: str) -> Response:
+        try:
+            with opener.open(base + path, timeout=5) as reply:
+                status, headers, body = reply.status, reply.headers, reply.read()
+        except urllib.error.HTTPError as error:
+            status, headers, body = error.code, error.headers, error.read()
+        except OSError:
+            # No answer at all: status 0, which no assertion accepts.
+            return Response(0)
+        return Response(
+            status,
+            body.decode("utf-8", errors="replace"),
+            {name.lower(): value for name, value in headers.items()},
+        )
+
+    return fetch
+
+
+def run_command(image: str, container: str) -> list[str]:
+    return [
+        "docker",
+        "run",
+        "--detach",
+        "--name",
+        container,
+        "--read-only",
+        "--user",
+        "65532:65532",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        # An empty host port: docker picks a free one.
+        "--publish",
+        f"127.0.0.1::{CONTAINER_PORT}",
+        "--env",
+        f"STATIC_SERVER_PUBLIC_URL={PUBLIC_URL}",
+        image,
+    ]
+
+
+def docker(*args: str) -> str:
+    result = subprocess.run(["docker", *args], check=True, capture_output=True, text=True)  # noqa: S603, S607
+    return result.stdout.strip()
+
+
+def wait_until_ready(container: str, fetch: Fetch) -> str | None:
+    """None when /healthz answers, else why it never did."""
+    deadline = time.monotonic() + READY_TIMEOUT
+    while time.monotonic() < deadline:
+        # A process that is gone never answers, so do not wait out the timeout for it.
+        if docker("inspect", "--format", "{{.State.Running}}", container) != "true":
+            code = docker("inspect", "--format", "{{.State.ExitCode}}", container)
+            return f"the container exited early with code {code}"
+        if fetch("/healthz").status == 200:
+            return None
+        time.sleep(1)
+    return f"timed out after {READY_TIMEOUT:.0f}s waiting for /healthz"
+
+
+def smoke_test(image: str) -> list[str]:
+    container = f"gitcd-docs-smoke-{os.getpid()}"
+    problems: list[str] = []
+    try:
+        subprocess.run(run_command(image, container), check=True, stdout=subprocess.DEVNULL)  # noqa: S603
+        address = docker("port", container, str(CONTAINER_PORT)).splitlines()[0]
+        fetch = http_fetch(f"http://{address}")
+        not_ready = wait_until_ready(container, fetch)
+        problems = [not_ready] if not_ready else check(fetch)
+    except subprocess.CalledProcessError as error:
+        problems = [f"docker failed: {error}: {(error.stderr or '').strip()}"]
+    finally:
+        if problems:
+            print(f"---- {container} logs ----", file=sys.stderr, flush=True)
+            subprocess.run(["docker", "logs", container], check=False, stdout=sys.stderr)  # noqa: S603, S607
+            print(f"---- end {container} logs ----", file=sys.stderr, flush=True)
+        subprocess.run(  # noqa: S603
+            ["docker", "rm", "--force", container],  # noqa: S607
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    return problems
+
+
+def main(argv: Sequence[str]) -> int:
+    if len(argv) != 2:
+        print("usage: smoke_test_docs_image.py <image-ref>", file=sys.stderr)
+        return 2
+    problems = smoke_test(argv[1])
+    for problem in problems:
+        print(f"docs image smoke test: {problem}", file=sys.stderr)
+    if problems:
+        return 1
+    print("docs image smoke test passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
