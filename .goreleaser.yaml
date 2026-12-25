@@ -25,6 +25,13 @@ archives:
     format_overrides:
       - goos: windows
         formats: [zip]
+    # Named one by one: the default globs of goreleaser walk the whole tree,
+    # node_modules included, and fail when pnpm install moves a folder away
+    # in parallel.
+    files:
+      - CHANGELOG.md
+      - LICENSE
+      - README.md
 
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
