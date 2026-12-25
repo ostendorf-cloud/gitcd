@@ -22,8 +22,8 @@ def good_site() -> dict[str, Response]:
         200, f'<link rel="canonical" href="{URL}/getting-started/install"><h1>x</h1>'
     )
     site["/robots.txt"] = Response(200, f"Sitemap: {URL}/sitemap_index.xml\n")
-    site["/sitemap_index.xml"] = Response(200, f"<loc>{URL}/__sitemap__/en-GB.xml</loc>")
-    site["/__sitemap__/en-GB.xml"] = Response(200, f"<loc>{URL}/getting-started/install</loc>")
+    site["/sitemap_index.xml"] = Response(200, f"<loc>{URL}/__sitemap__/en-US.xml</loc>")
+    site["/__sitemap__/en-US.xml"] = Response(200, f"<loc>{URL}/getting-started/install</loc>")
     site["/llms.txt"] = Response(200)
     site["/favicon.svg"] = Response(200)
     return site
@@ -74,11 +74,11 @@ class Assertions(unittest.TestCase):
                 "/sitemap_index.xml",
                 Response(
                     200,
-                    f"<loc>{URL}/__sitemap__/en-GB.xml</loc><loc>{URL}/__sitemap__/de-DE.xml</loc>",
+                    f"<loc>{URL}/__sitemap__/en-US.xml</loc><loc>{URL}/__sitemap__/de-DE.xml</loc>",
                 ),
-                "want the en-GB sitemap only",
+                "want the en-US sitemap only",
             ),
-            ("sitemap page", "/__sitemap__/en-GB.xml", Response(200), "en-GB.xml: missing"),
+            ("sitemap page", "/__sitemap__/en-US.xml", Response(200), "en-US.xml: missing"),
             ("llms", "/llms.txt", Response(404), "/llms.txt: want status 200"),
             ("favicon", "/favicon.svg", Response(404), "/favicon.svg: want status 200"),
             ("unknown path", "/nope", Response(200), "/nope: want status 404"),

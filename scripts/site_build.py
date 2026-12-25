@@ -45,7 +45,7 @@ EXPECTED = {
         "sitemap.xml",
         "robots.txt",
         "llms.txt",
-        "__sitemap__/en-GB.xml",
+        "__sitemap__/en-US.xml",
     ),
 }
 

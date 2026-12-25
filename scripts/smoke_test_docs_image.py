@@ -110,11 +110,11 @@ def check_discovery(fetch: Fetch) -> list[str]:
     if sitemap not in fetch("/robots.txt").body:
         problems.append(f'GET /robots.txt: missing "{sitemap}"')
     listed = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", fetch("/sitemap_index.xml").body)
-    if listed != [f"{PUBLIC_URL}/__sitemap__/en-GB.xml"]:
-        problems.append(f"GET /sitemap_index.xml: want the en-GB sitemap only, got {listed}")
+    if listed != [f"{PUBLIC_URL}/__sitemap__/en-US.xml"]:
+        problems.append(f"GET /sitemap_index.xml: want the en-US sitemap only, got {listed}")
     page = f"<loc>{PUBLIC_URL}/getting-started/install</loc>"
-    if page not in fetch("/__sitemap__/en-GB.xml").body:
-        problems.append(f'GET /__sitemap__/en-GB.xml: missing "{page}"')
+    if page not in fetch("/__sitemap__/en-US.xml").body:
+        problems.append(f'GET /__sitemap__/en-US.xml: missing "{page}"')
     return problems
 
 
