@@ -49,6 +49,8 @@ class Verify(unittest.TestCase):
             missing = site_build.missing_files("docs", public)
             self.assertIn("getting-started/install/index.html", missing)
             self.assertIn("__sitemap__/en-US.xml", missing)
+            self.assertIn("de-DE/getting-started/install/index.html", missing)
+            self.assertIn("__sitemap__/de-DE.xml", missing)
             self.assertNotIn("index.html", missing)
 
     def test_the_command_builds_one_app(self) -> None:

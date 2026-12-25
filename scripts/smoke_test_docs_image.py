@@ -34,10 +34,22 @@ PAGES = (
     "/guides/examples/",
     "/reference/commands/",
     "/reference/configuration/",
+    "/de-DE/",
+    "/de-DE/getting-started/install/",
+    "/de-DE/guides/examples/",
+    "/de-DE/reference/commands/",
+    "/de-DE/reference/configuration/",
 )
 
 # The pages whose footer is checked. The 404 page is a shell without a footer until its script runs.
-FOOTER_PAGES = ("/", "/getting-started/install/")
+FOOTER_PAGES = ("/", "/getting-started/install/", "/de-DE/getting-started/install/")
+# The labels duxt gives the two links, in the languages of the site.
+LEGAL_LABELS = ("Legal notice", "Privacy policy", "Impressum", "Datenschutz")
+# One page each sitemap must list, in the order of the index.
+SITEMAP_PAGES = {
+    "en-US": "/getting-started/install",
+    "de-DE": "/de-DE/getting-started/install",
+}
 IMPRINT_URL = "https://legal.example.org/imprint"
 PRIVACY_URL = "https://legal.example.org/privacy"
 LEGAL_VARIABLES = (
@@ -104,17 +116,20 @@ def check_policy(fetch: Fetch) -> list[str]:
 
 
 def check_discovery(fetch: Fetch) -> list[str]:
-    """robots.txt and the sitemaps carry the public address and only the language of the site."""
+    """robots.txt and the sitemaps carry the public address and only the languages of the site."""
     problems = []
     sitemap = f"Sitemap: {PUBLIC_URL}/sitemap_index.xml"
     if sitemap not in fetch("/robots.txt").body:
         problems.append(f'GET /robots.txt: missing "{sitemap}"')
     listed = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", fetch("/sitemap_index.xml").body)
-    if listed != [f"{PUBLIC_URL}/__sitemap__/en-US.xml"]:
-        problems.append(f"GET /sitemap_index.xml: want the en-US sitemap only, got {listed}")
-    page = f"<loc>{PUBLIC_URL}/getting-started/install</loc>"
-    if page not in fetch("/__sitemap__/en-US.xml").body:
-        problems.append(f'GET /__sitemap__/en-US.xml: missing "{page}"')
+    if listed != [f"{PUBLIC_URL}/__sitemap__/{locale}.xml" for locale in SITEMAP_PAGES]:
+        problems.append(
+            f"GET /sitemap_index.xml: want the en-US and the de-DE sitemap only, got {listed}"
+        )
+    for locale, path in SITEMAP_PAGES.items():
+        page = f"<loc>{PUBLIC_URL}{path}</loc>"
+        if page not in fetch(f"/__sitemap__/{locale}.xml").body:
+            problems.append(f'GET /__sitemap__/{locale}.xml: missing "{page}"')
     return problems
 
 
@@ -137,8 +152,7 @@ def check_no_legal_links(fetch: Fetch) -> list[str]:
     problems = []
     for path in FOOTER_PAGES:
         body = fetch(path).body
-        # The labels of duxt in English.
-        for label in ("Legal notice", "Privacy policy"):
+        for label in LEGAL_LABELS:
             if label in body:
                 problems.append(f'GET {path}: holds "{label}" without an address')
     return problems
