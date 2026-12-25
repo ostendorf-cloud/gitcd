@@ -3,11 +3,13 @@
   // `task test:helm` symlinks in. Its own README is not ours to lint.
   // apps/docs/.nuxt, .output and dist hold what the duxt build writes, among them a Markdown copy of
   // every page that is not ours to lint. The pages themselves live in docs/.
+  // goreleaser recreates dist/ while the checks of "task check" run.
   "ignores": [
     "**/node_modules/**",
     "**/CHANGELOG.md",
     "**/CLAUDE.md",
     ".task/**",
+    "dist/**",
     ".claude/worktrees/**",
     "apps/site/test-results/**",
     "apps/docs/.nuxt/**",
