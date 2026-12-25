@@ -89,6 +89,9 @@ task image:docs      # the docs image as gitcd-docs:local, needs a container eng
 - Two checks that share an output directory must not clean it in parallel. `check:formula` and
   `check:winget` both read the snapshot build in `dist/`, so both depend on the internal task
   `release:snapshot`, which runs goreleaser once.
+  `release:snapshot` recreates `dist/` while the other checks run, so every check that walks the
+  tree skips it: `go.mod` (`ignore`), the paths of `check:go-fmt`, `.markdownlint-cli2.jsonc` and
+  `.yamllint.yaml`. A new check that walks the tree has to skip it too.
 - Python 3.15 and ruff come from `mise.toml` and serve the scripts in `scripts/*.py`, their tests
   in `tests/` and the commit hook. `ruff.toml` holds the configuration.
 - Five checks cover the scripts and the commits: `check:scripts-lint` (`ruff check` and

@@ -32,10 +32,12 @@ tasks:
     cmds:
       - ./scripts/generate-git-config-keys.sh
 
+  # The paths keep golangci-lint fmt out of dist/, which release:snapshot recreates while this check
+  # runs. check:go-lint reports the formatting of Go code in any other folder.
   check:go-fmt:
     desc: Go format check through golangci-lint
     cmds:
-      - golangci-lint fmt --diff
+      - golangci-lint fmt --diff cmd internal
 
   check:go-vet:
     desc: Go vet
