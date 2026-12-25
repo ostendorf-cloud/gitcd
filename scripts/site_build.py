@@ -45,7 +45,13 @@ EXPECTED = {
         "sitemap.xml",
         "robots.txt",
         "llms.txt",
-        "__sitemap__/en-GB.xml",
+        "__sitemap__/en-US.xml",
+        "de-DE/index.html",
+        "de-DE/getting-started/install/index.html",
+        "de-DE/guides/examples/index.html",
+        "de-DE/reference/commands/index.html",
+        "de-DE/reference/configuration/index.html",
+        "__sitemap__/de-DE.xml",
     ),
 }
 

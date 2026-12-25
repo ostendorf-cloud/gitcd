@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Everything the theme shows is data. The pages come from the docs folder at the root of the
-// repository.
+// repository, German pages from docs/de.
 export default defineAppConfig({
   duxt: {
     title: 'gitcd',
@@ -10,11 +10,12 @@ export default defineAppConfig({
     // The root of the host is docs/index.md, not the landing page of the layer.
     deployment: 'docs',
     logo: { src: '/favicon.svg', alt: 'gitcd' },
-    locales: ['en-GB'],
-    sourceOptions: { defaultLocale: 'en-GB' },
+    locales: ['en-US', 'de-DE'],
+    sourceOptions: { defaultLocale: 'en-US' },
     sources: [
       {
         path: 'docs',
+        locales: ['en-US', { locale: 'de-DE', path: 'docs/de' }],
         // The layer has no list of folders to leave out. The glob of its draft pages is the one
         // exclude a source takes, so it names the concept papers too, which are not user
         // documentation. The layer applies it in a production build, which is what the checks
@@ -25,9 +26,13 @@ export default defineAppConfig({
       },
     ],
     sections: [
-      { label: 'Getting started', to: '/getting-started', icon: 'lucide:download' },
-      { label: 'Guides', to: '/guides', icon: 'lucide:book-open' },
-      { label: 'Reference', to: '/reference', icon: 'lucide:list' },
+      {
+        label: { 'en-US': 'Getting started', 'de-DE': 'Erste Schritte' },
+        to: '/getting-started',
+        icon: 'lucide:download',
+      },
+      { label: { 'en-US': 'Guides', 'de-DE': 'Anleitungen' }, to: '/guides', icon: 'lucide:book-open' },
+      { label: { 'en-US': 'Reference', 'de-DE': 'Referenz' }, to: '/reference', icon: 'lucide:list' },
     ],
     navigation: [
       { label: 'GitHub', to: 'https://github.com/ostendorf-cloud/gitcd', icon: 'lucide:github' },

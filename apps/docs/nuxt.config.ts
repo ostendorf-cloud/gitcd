@@ -22,7 +22,12 @@ export default defineNuxtConfig({
   // The origin of the site: canonical links and the sitemap need it. Without the base address of
   // i18n the canonical link is relative.
   site: { url: siteUrl, name: 'gitcd' },
-  i18n: { baseUrl: siteUrl },
+  // The layer defaults to en-GB, the English of these pages is en-US.
+  i18n: {
+    baseUrl: siteUrl,
+    defaultLocale: 'en-US',
+    detectBrowserLanguage: { fallbackLocale: 'en-US' },
+  },
 
   // The links of the footer (app/plugins/legal-links.ts). The image build sets placeholders of
   // static-server (build/docs/build.env), and an empty value means no link.

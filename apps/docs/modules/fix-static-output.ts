@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { defineNuxtModule } from 'nuxt/kit'
 
 // The languages of the site. It matches duxt.locales in app/app.config.ts.
-const locales = ['en-GB']
+const locales = ['en-US', 'de-DE']
 
 // The layer writes a sitemap for every language of its theme, and copies preview pages with
 // sample content into the files. The public image serves neither.
