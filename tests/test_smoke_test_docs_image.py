@@ -1,5 +1,7 @@
 # Copyright 2026 Simon Ostendorf
 # SPDX-License-Identifier: Apache-2.0
+import base64
+import hashlib
 import sys
 import unittest
 from pathlib import Path
@@ -11,7 +13,12 @@ import smoke_test_docs_image as smoke  # noqa: E402
 from smoke_test_docs_image import Response  # noqa: E402
 
 URL = smoke.PUBLIC_URL
-POLICY = "script-src 'self' 'wasm-unsafe-eval'; style-src-attr 'unsafe-inline'"
+STYLE = ".shiki span { color: red }"
+STYLE_HASH = f"'sha256-{base64.b64encode(hashlib.sha256(STYLE.encode()).digest()).decode()}'"
+POLICY = (
+    "script-src 'self' 'wasm-unsafe-eval'; "
+    f"style-src 'self' {STYLE_HASH}; style-src-attr 'unsafe-inline'"
+)
 
 
 def good_site() -> dict[str, Response]:
@@ -19,7 +26,9 @@ def good_site() -> dict[str, Response]:
     page = Response(200, "<h1>x</h1>", {"content-security-policy": POLICY})
     site = {path: page for path in smoke.PAGES}
     site["/getting-started/install/"] = Response(
-        200, f'<link rel="canonical" href="{URL}/getting-started/install"><h1>x</h1>'
+        200,
+        f'<link rel="canonical" href="{URL}/getting-started/install"><h1>x</h1>'
+        f"<style>{STYLE}</style>",
     )
     site["/robots.txt"] = Response(200, f"Sitemap: {URL}/sitemap_index.xml\n")
     site["/sitemap_index.xml"] = Response(
@@ -71,6 +80,18 @@ class Assertions(unittest.TestCase):
                 "/",
                 policy("script-src 'wasm-unsafe-eval' 'unsafe-inline'"),
                 "allows unsafe-inline in script-src",
+            ),
+            (
+                "style of another page not allowed",
+                "/",
+                policy("script-src 'wasm-unsafe-eval'; style-src 'self'"),
+                f"style-src lacks {STYLE_HASH}",
+            ),
+            (
+                "page without a style",
+                "/getting-started/install/",
+                page(f'<h1><link rel="canonical" href="{URL}/getting-started/install">'),
+                "holds no <style>",
             ),
             ("robots", "/robots.txt", Response(200, "User-agent: *"), "/robots.txt: missing"),
             (

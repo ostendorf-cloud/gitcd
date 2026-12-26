@@ -14,6 +14,8 @@ Usage:
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import os
 import re
 import subprocess
@@ -115,6 +117,26 @@ def check_policy(fetch: Fetch) -> list[str]:
     return problems
 
 
+def check_styles_of_other_pages(fetch: Fetch) -> list[str]:
+    """The policy of / allows the inline styles of another page, which a navigation adds."""
+    path = "/getting-started/install/"
+    styles = re.findall(r"<style\b[^>]*>(.*?)</style>", fetch(path).body, re.DOTALL)
+    if not styles:
+        return [f"GET {path}: holds no <style>, so the policy of / is not checked against one"]
+    policy = fetch("/").headers.get("content-security-policy", "")
+    allowed: list[str] = []
+    for directive in policy.split(";"):
+        name, _, sources = directive.strip().partition(" ")
+        if name == "style-src":
+            allowed = sources.split()
+    problems = []
+    for style in styles:
+        digest = base64.b64encode(hashlib.sha256(style.encode()).digest()).decode()
+        if f"'sha256-{digest}'" not in allowed:
+            problems.append(f"GET /: style-src lacks 'sha256-{digest}', a style of {path}")
+    return problems
+
+
 def check_discovery(fetch: Fetch) -> list[str]:
     """robots.txt and the sitemaps carry the public address and only the languages of the site."""
     problems = []
@@ -177,6 +199,7 @@ CHECKS = (
     check_home,
     check_canonical,
     check_policy,
+    check_styles_of_other_pages,
     check_discovery,
     check_statuses,
     check_no_legal_links,
