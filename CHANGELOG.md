@@ -1,5 +1,50 @@
 # Changelog
 
+## [v1.0.0](https://github.com/ostendorf-cloud/gitcd/compare/v0.2.0...v1.0.0) (2026-12-26)
+
+### Breaking Changes
+
+- **chart:** move the operator to a top level operator key ([#159](https://github.com/ostendorf-cloud/gitcd/pull/159))
+- **charts:** render the NetworkPolicy through ostendorf-netpol ([#123](https://github.com/ostendorf-cloud/gitcd/pull/123))
+
+### Features
+
+- **docs:** add the German user documentation (#228)
+- **docs:** link imprint and privacy policy in the docs footer (#226)
+- **docs:** publish the documentation site as a container image (#222)
+- **docs:** build the user docs with duxt (#220)
+- **site:** move the landing site to apps/site on static-server (#217)
+- **site:** write the operator into the legal page text ([#166](https://github.com/ostendorf-cloud/gitcd/pull/166))
+- **site:** read the operator facts from the deployment ([#153](https://github.com/ostendorf-cloud/gitcd/pull/153))
+- **chart:** add ServiceMonitor and scraper rule for the admin port ([#146](https://github.com/ostendorf-cloud/gitcd/pull/146))
+- **chart:** refuse a trusted proxy range with prefix length 0 ([#133](https://github.com/ostendorf-cloud/gitcd/pull/133))
+- **release:** submit the winget manifest from the release pipeline ([#134](https://github.com/ostendorf-cloud/gitcd/pull/134))
+- **site:** write the imprint and privacy texts for this site ([#126](https://github.com/ostendorf-cloud/gitcd/pull/126))
+- **site:** publish the site image and chart ([#119](https://github.com/ostendorf-cloud/gitcd/pull/119))
+- **site:** add the landing page and docs site base ([#112](https://github.com/ostendorf-cloud/gitcd/pull/112))
+- **worktree:** pick or add a worktree and cd into it ([#109](https://github.com/ostendorf-cloud/gitcd/pull/109))
+
+### Bug Fixes
+
+- **checks:** fail the signature check when it cannot check the commits (#231)
+- **docs:** keep code colors and drawer styles under the policy (#230)
+- **release:** name the archive files so goreleaser skips node_modules (#229)
+- **site:** link the install guide to its new docs path (#225)
+- keep the steps list narrow and drop the chart dependency (#224)
+- **open:** launch the browser on Windows without cmd.exe (#219)
+- **deps:** update module github.com/yuin/goldmark/v2 to v2.2.0 (#197)
+- **deps:** update module github.com/yuin/goldmark/v2 to v2.1.17 (#177)
+- **deps:** update module github.com/ostendorf-cloud/govue to v0.18.0 (#170)
+- **site:** call the metrics handler of govue v0.17.0 in the probe test ([#165](https://github.com/ostendorf-cloud/gitcd/pull/165))
+- **deps:** update module github.com/ostendorf-cloud/govue to v0.17.0 (#163)
+- **deps:** update module github.com/ostendorf-cloud/govue to v0.16.0 (#155)
+- **scripts:** satisfy SC2337 and pin shellcheck to 0.12 ([#152](https://github.com/ostendorf-cloud/gitcd/pull/152))
+- **chart:** refuse a trusted proxy value with no entry behind a route ([#140](https://github.com/ostendorf-cloud/gitcd/pull/140))
+- **deps:** update module github.com/ostendorf-cloud/govue to v0.15.0 (#138)
+- **deps:** update module github.com/ostendorf-cloud/govue to v0.13.0 (#127)
+- **deps:** update module github.com/yuin/goldmark to v2 ([#118](https://github.com/ostendorf-cloud/gitcd/pull/118))
+- **ci:** use the client id for the release app token ([#110](https://github.com/ostendorf-cloud/gitcd/pull/110))
+
 ## [v0.2.0](https://github.com/ostendorf-cloud/gitcd/compare/v0.1.0...v0.2.0) (2026-11-17)
 
 ### Features
