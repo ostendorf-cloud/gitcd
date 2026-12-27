@@ -463,6 +463,10 @@ jobs:
           push: false
           load: true
           tags: gitcd-landing:smoke
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+        with:
+          install_args: node pnpm task
+      - run: task install:web-browsers
       - run: scripts/smoke-test-image.sh gitcd-landing:smoke
 
   # The documentation image, built and smoke tested on both platforms. A job of its own: a new

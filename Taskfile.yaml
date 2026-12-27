@@ -375,7 +375,7 @@ tasks:
 
   check:landing-image-smoke:
     desc: Build the site image, start it and assert it serves the site
-    deps: [image:landing]
+    deps: [image:landing, install:web-browsers]
     cmds:
       - scripts/smoke-test-image.sh gitcd-landing:local
 

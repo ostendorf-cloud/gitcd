@@ -9,8 +9,8 @@
 # health on the public port and metrics on the metrics port, the root page that leads to a
 # language, both language pages with the public address written into them, robots.txt and the
 # sitemap. It also proves that an empty STATIC_SERVER_VAR_IMPRINT_URL removes the imprint link
-# and that a set one renders it. It needs only bash, curl and docker, so it runs the same on
-# Linux and macOS. Run by the docker-build job in .github/workflows/checks.yaml right after it
+# and that a set one renders it. Run task install:web-browsers first for the legal pages.
+# The docker-build job in .github/workflows/checks.yaml runs this right after it
 # builds and loads the image, so this never needs a registry.
 set -euo pipefail
 
@@ -124,10 +124,9 @@ for page in imprint privacy; do
   for code in en-US de-DE; do
     assert_contains "/$page/" "href=\"/$code/$page\""
     assert_contains "/$code/$page/" "<h1"
+    assert_not_contains "/$code/$page/" "data-ss-operator"
     assert_not_contains "/$code/$page/" "__ss_"
   done
-  assert_contains "/en-US/$page/" "No operator data is set for this installation."
-  assert_contains "/de-DE/$page/" "Für diese Installation sind keine Angaben zum Betrieb hinterlegt."
 done
 
 # <h1 is structural markup of a prerendered page, never in an empty application shell, so it
@@ -139,6 +138,9 @@ for code in en-US de-DE; do
   assert_not_contains "/${code}/" "__ss_"
   assert_not_contains "/${code}/" "umami"
 done
+# The UI adds the missing-operator sentence after mount. Check it in the running image.
+LANDING_IMAGE_URL="$base_url" pnpm --filter @gitcd/landing exec playwright test legal.spec.ts --grep "without an operator"
+
 assert_status "/og/og-en-US.png" "200"
 assert_status "/og/og-de-DE.png" "200"
 assert_status "/img/screenshot.png" "200"

@@ -48,7 +48,7 @@ async function hydrated(page: Page) {
 }
 
 // The second server of playwright.config.ts: no address and no operator.
-const empty = `http://127.0.0.1:${Number(process.env.LANDING_E2E_PORT ?? 4273) + 1}`
+const empty = process.env.LANDING_IMAGE_URL ?? "http://127.0.0.1:4274"
 const missing = {
   'en-US': 'No operator data is set for this installation.',
   'de-DE': 'Für diese Installation sind keine Angaben zum Betrieb hinterlegt.',

@@ -47,7 +47,7 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL: `http://127.0.0.1:${barePort}` },
     },
   ],
-  webServer: [
+  webServer: process.env.LANDING_IMAGE_URL ? [] : [
     {
       command: 'python ../../scripts/site_server.py',
       url: `http://127.0.0.1:${port}/en-US`,
