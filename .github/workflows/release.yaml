@@ -73,14 +73,14 @@ jobs:
       # precedent for this shape.
       - name: Tag and draft a release for every merged release pull request
         id: release-me
-        uses: ostendorf-cloud/release-me/action@31ce7e6832baa796d74fba552dac7b66f48915ad  # v0.5.3
+        uses: ostendorf-cloud/release-me/action@57ee03933d0564f6c094448ccff32ef97ff69f5d  # v0.7.0
         with:
           token: ${{ steps.app-token.outputs.token }}
           app-slug: ${{ steps.app-token.outputs.app-slug }}
 
       # Only the tools the publish script runs: this job holds the OIDC
       # token, so it installs nothing else from mise.toml.
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         if: steps.release-me.outputs.tags != ''
         with:
           install_args: go goreleaser cosign
@@ -196,7 +196,7 @@ jobs:
           ref: ${{ github.sha }}
 
       # cosign verifies the checksums. Nothing else from mise.toml is needed.
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         id: tools
         with:
           install_args: cosign
@@ -327,7 +327,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.sha }}
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         id: tools
         with:
           install_args: cosign
