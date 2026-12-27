@@ -44,8 +44,6 @@ tasks:
     cmds:
       - go vet ./...
 
-  # --allow-parallel-runners: check:go-lint and check:landing-go-lint run side by side under
-  # "task check", and golangci-lint refuses a second instance on one cache without the flag.
   check:go-lint:
     desc: Go lint
     cmds:

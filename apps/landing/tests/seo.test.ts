@@ -133,8 +133,8 @@ describe('robotsTxt and sitemapXml', () => {
   })
 
   it('follows another address of the site', () => {
-    const other = readSettings({ SITE_URL: 'https://gitcd.dev' })
-    expect(sitemapXml(other)).toContain('<loc>https://gitcd.dev/en-US</loc>')
+    const other = readSettings({ SITE_URL: 'https://preview.example.org' })
+    expect(sitemapXml(other)).toContain('<loc>https://preview.example.org/en-US</loc>')
   })
 })
 
