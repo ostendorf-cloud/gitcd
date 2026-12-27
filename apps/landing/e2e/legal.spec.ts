@@ -96,7 +96,7 @@ for (const locale of locales) {
     await page.goto(`/${locale}/privacy`)
     await hydrated(page)
     await expect(page.getByRole("main")).toContainText(/37 (days|Tage)/)
-    await expect(page.getByRole("main")).not.toContainText(/0 (days|Tage)/)
+    await expect(page.getByRole("main")).not.toContainText(/The backups of the database|Die Sicherungen der Datenbank/)
     for (const heading of blocks[locale]) {
       await expect(page.getByRole('heading', { name: heading })).toBeVisible()
     }

@@ -393,7 +393,7 @@ tasks:
   # CI only: not part of "check", because it needs a container engine for kind, like the image
   # targets above. The cluster is deleted on every exit, see scripts/test-chart-install.sh.
   check:chart-install:
-    desc: Install the chart into a kind cluster with the local site image and probe the pod
+    desc: Install the chart into a kind cluster with both local images and probe both Services
     deps: [image:landing, image:docs]
     cmds:
       - scripts/test-chart-install.sh gitcd-landing:local gitcd-docs:local

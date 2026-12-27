@@ -497,8 +497,8 @@ jobs:
           tags: gitcd-docs:smoke
       - run: python scripts/smoke_test_docs_image.py gitcd-docs:smoke
 
-  # Installs the chart into a kind cluster with the site image built in this
-  # job, "helm install --wait", then probes the pod through its Service. kind
+  # Installs the chart into a kind cluster with both images built in this
+  # job, "helm install --wait", then runs helm test and probes both Services. kind
   # and kubectl come from mise, Docker comes with the runner image. No secrets,
   # and the cluster is deleted at the end of the script, a failure included.
   chart-install:

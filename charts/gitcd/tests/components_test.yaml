@@ -107,3 +107,21 @@ tests:
     asserts:
       - isNull:
           path: spec.template.spec.volumes
+
+  - it: runs the docs alone
+    set:
+      landing.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-gitcd-docs
+
+  - it: creates no Deployment when both components are off
+    set:
+      landing.enabled: false
+      docs.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

@@ -11,6 +11,17 @@ const settings = readSettings({})
 const input = { settings, locale: 'de-DE', title: 'Titel', description: 'Beschreibung' }
 
 describe('buildHead', () => {
+  it("keeps the legal path in canonical and alternate links without software metadata", () => {
+    const head = buildHead({ ...input, path: "/privacy" })
+    expect(head.script).toEqual([])
+    expect(head.link.map(({ href }) => href)).toEqual([
+      "https://gitcd.dev/de-DE/privacy",
+      "https://gitcd.dev/en-US/privacy",
+      "https://gitcd.dev/de-DE/privacy",
+      "https://gitcd.dev/en-US/privacy",
+    ])
+  })
+
   it('names the canonical address of the locale', () => {
     const { link } = buildHead(input)
     expect(link).toContainEqual({ rel: 'canonical', href: 'https://gitcd.dev/de-DE' })
