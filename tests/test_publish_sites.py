@@ -33,6 +33,22 @@ def attestation(subject: str, value: str) -> dict[str, object]:
     }
 
 
+class PublishWorkflowTests(unittest.TestCase):
+    def test_checkouts_use_release_commit(self) -> None:
+        workflow = Path(__file__).resolve().parents[1] / ".github/workflows/publish.yaml"
+        source = workflow.read_text(encoding="utf-8")
+        steps = source.split("\n      - ")
+        checkouts = [step for step in steps if "uses: actions/checkout@" in step]
+        self.assertEqual(len(checkouts), 5)
+        for index, step in enumerate(checkouts):
+            with self.subTest(checkout=index):
+                refs = [
+                    line.strip() for line in step.splitlines() if line.strip().startswith("ref:")
+                ]
+                self.assertEqual(refs, ["ref: ${{ github.sha }}"])
+        self.assertIn("RELEASE_TAG: ${{ github.event.release.tag_name }}", source)
+
+
 class PublishTests(unittest.TestCase):
     def setUp(self) -> None:
         root = Path(self.enterContext(TemporaryDirectory()))
