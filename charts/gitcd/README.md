@@ -35,7 +35,7 @@ helm install gitcd oci://ghcr.io/ostendorf-cloud/charts/gitcd \
 | docs.podSecurityContext | object | `{}` | Security context of the pod. It applies only when `hardeningEnabled` is `false`. |
 | docs.publicUrl | string | `""` | Public address at the root of the documentation host. Empty uses the ingress host or the image default. |
 | docs.replicaCount | int | `1` | Number of pods. |
-| docs.resources | object | `{}` | Resources of the container. Empty means none are set. For example `{requests: {cpu: 10m, memory: 48Mi}, limits: {memory: 96Mi}}`. |
+| docs.resources | object | `{}` | Resources of the container. Empty means none are set. For example `{requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 55Mi}}`. |
 | docs.securityContext | object | `{}` | Security context of the container. It applies only when `hardeningEnabled` is `false`. |
 | docs.tlsSecretName | string | `""` | Name of a TLS Secret that the pod mounts, so the server itself speaks TLS 1.3. Empty means plain HTTP, for a proxy in front. |
 | docs.tlsServerName | string | `""` | Name in the certificate of `tlsSecretName`, for `helm test`. The test pod requests the Service by its own name and checks the certificate against this name. Empty means `ingressHost`, and without a host the name of the Service. |
@@ -71,7 +71,7 @@ helm install gitcd oci://ghcr.io/ostendorf-cloud/charts/gitcd \
 | landing.publicUrl | string | `""` | Public address of the site with its path, without a trailing slash, for example `https://example.com/docs`. Canonical links, the sitemap and `robots.txt` carry it. Empty builds it from `ingressHost`, `ingressPath` and `ingressTlsSecret`, and without a host the image keeps its default. |
 | landing.replicaCount | int | `1` | Number of pods. |
 | landing.repositoryUrl | string | `"https://github.com/ostendorf-cloud/gitcd"` | Address of the source repository. Empty removes the link. |
-| landing.resources | object | `{}` | Resources of the container. Empty means none are set. For example `{requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}`. |
+| landing.resources | object | `{}` | Resources of the container. Empty means none are set. For example `{requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 35Mi}}`. |
 | landing.securityContext | object | `{}` | Security context of the container. It applies only when `hardeningEnabled` is `false`. |
 | landing.showDocsLink | bool | `true` | Show the links to the documentation on the page. |
 | landing.tlsSecretName | string | `""` | Name of a TLS Secret that the pod mounts, so the server itself speaks TLS 1.3. Empty means plain HTTP, for a proxy in front. |
