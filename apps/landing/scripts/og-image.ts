@@ -21,7 +21,7 @@ const localeDir = fileURLToPath(new URL('../i18n/locales', import.meta.url))
 const background = '#ffffff'
 const foreground = '#0d1b1d'
 const accent = '#00656e'
-const muted = '#465f62'
+const muted = '#436164'
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
