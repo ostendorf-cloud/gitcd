@@ -3,9 +3,9 @@
 
 // The address of the site. The build of the image passes a placeholder of static-server
 // (build/docs/build.env), and static-server writes the real address into the files.
-const siteUrl = process.env.DOCS_SITE_URL || 'https://docs.gitcd.ostendorf.cloud'
+const siteUrl = process.env.DOCS_SITE_URL || 'https://docs.gitcd.dev'
 
-// The user documentation of gitcd, a static site for docs.gitcd.ostendorf.cloud. It extends the
+// The user documentation of gitcd, a static site for docs.gitcd.dev. It extends the
 // duxt layer and reads its pages from the docs folder at the root of the repository
 // (decisions/0009-docs-on-their-own-host-with-duxt.md). The site has no API reference.
 export default defineNuxtConfig({
@@ -24,9 +24,9 @@ export default defineNuxtConfig({
   site: { url: siteUrl, name: 'gitcd' },
   // The layer defaults to en-GB, the English of these pages is en-US.
   i18n: {
+    detectBrowserLanguage: false,
     baseUrl: siteUrl,
     defaultLocale: 'en-US',
-    detectBrowserLanguage: { fallbackLocale: 'en-US' },
   },
 
   // The links of the footer (app/plugins/legal-links.ts). The image build sets placeholders of

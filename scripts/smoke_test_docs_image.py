@@ -25,6 +25,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
 PUBLIC_URL = "https://docs.example.org"
 CONTAINER_PORT = 3000
@@ -305,6 +306,10 @@ def run_container(
         fetch = http_fetch(f"http://{address}")
         not_ready = wait_until_ready(container, fetch)
         problems = [not_ready] if not_ready else assertions(fetch)
+        if not problems and not variables:
+            subprocess.run(
+                [str(Path(__file__).with_name("image-memory.sh")), container], check=True
+            )  # noqa: S603
     except subprocess.CalledProcessError as error:
         problems = [f"docker failed: {error}: {(error.stderr or '').strip()}"]
     finally:

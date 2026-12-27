@@ -1,0 +1,125 @@
+{
+  "app": {
+    "name": "gitcd"
+  },
+  "meta": {
+    "title": "gitcd für deine Repositories und Git-Identitäten",
+    "description": "Mit gitcd legst du fest, wo deine Repositories liegen und welche Git-Identität du für welches Remote nutzt. Für Linux, macOS und Windows.",
+    "imageAlt": "gitcd mit der Überschrift „Jeder Klon am richtigen Ort, mit der passenden Git-Identität“"
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "home": "gitcd, zum Seitenanfang",
+    "docs": "Dokumentation",
+    "repository": "Quellcode auf GitHub"
+  },
+  "preferences": {
+    "languageCurrent": "Sprache: {name}",
+    "theme": "Darstellung"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
+  "a11y": {
+    "skip": "Zum Inhalt springen"
+  },
+  "hero": {
+    "title": "Jeder Klon am richtigen Ort, mit der passenden Git-Identität",
+    "lead": "Du bestimmst das Pfadlayout und die Git-Identität für jedes Remote. Um in der Shell ins Repository zu wechseln, reicht ein Teil des Namens.",
+    "docs": "Dokumentation lesen",
+    "repository": "Quellcode ansehen",
+    "screenshotAlt": "Im Terminal klont gitcd zwei Repositories. gitcd list zeigt beide an, gitcd status den jeweiligen Branch und den Stand der Änderungen."
+  },
+  "install": {
+    "label": "Installationswege",
+    "homebrew": "Homebrew",
+    "winget": "winget",
+    "source": "Aus dem Quellcode",
+    "homebrewNote": "macOS und Linux",
+    "wingetNote": "Windows · Noch nicht verfügbar",
+    "sourceNote": "Im geklonten Repository, mit installiertem mise",
+    "archives": "In der {link} erfährst du, wo du Release-Archive findest und wie du die Signatur prüfst.",
+    "archivesLink": "Installationsanleitung"
+  },
+  "features": {
+    "title": "Was gitcd macht",
+    "layout": {
+      "title": "Ein einheitliches Pfadlayout",
+      "text": "clone berechnet den Zielpfad aus deiner Vorlage. Standardmäßig liegt der Klon unter ~/Code/github.com/owner/repo. Ist das Repository dort schon vorhanden, überspringt gitcd den Schritt."
+    },
+    "jump": {
+      "title": "Ein Teil des Namens genügt",
+      "text": "cd, path und open finden das Repository auch dann, wenn du nur einen Teil des Namens eingibst. Mit der Shell-Funktion wechselst du per cd direkt ins Verzeichnis."
+    },
+    "profiles": {
+      "title": "Eine Identität pro Remote",
+      "text": "Im Profil legst du user.name, user.email und den Signaturschlüssel fest. Deine Regeln bestimmen, welches Profil gilt. apply schreibt die Einstellungen und doctor meldet Abweichungen."
+    },
+    "overview": {
+      "title": "Alle Repositories im Blick",
+      "text": "Mit list, status und sync erreichst du alle Repositories unter dem Wurzelverzeichnis. adopt verschiebt vorhandene Klone an den vorgesehenen Ort."
+    },
+    "systems": {
+      "title": "Dein System, deine Shell",
+      "text": "gitcd läuft unter Linux, macOS und Windows. Die Shell-Integration gibt es für bash, zsh, fish und PowerShell."
+    }
+  },
+  "steps": {
+    "title": "So funktioniert es",
+    "shellLabel": "Shells",
+    "shellNote": "Füge diese Zeile einmal in {file} ein.",
+    "install": {
+      "title": "gitcd installieren",
+      "text": "Wähle oben den Weg, der zu deinem System passt."
+    },
+    "shell": {
+      "title": "Shell-Integration einrichten",
+      "text": "Eine Zeile in der Startdatei deiner Shell definiert die Funktion gitcd, die das Verzeichnis wechselt."
+    },
+    "clone": {
+      "title": "Ein Repository klonen",
+      "text": "gitcd klont das Repository an den vorgesehenen Ort und wechselt ins Verzeichnis."
+    },
+    "jump": {
+      "title": "Zurück ins Repository",
+      "text": "Gib in einem beliebigen Verzeichnis einen Teil des Namens ein."
+    }
+  },
+  "license": {
+    "title": "Open Source für die Kommandozeile",
+    "text": "gitcd läuft direkt auf deinem Rechner. Du brauchst keinen eigenen Server. Der Quellcode steht unter der Apache-2.0-Lizenz.",
+    "security": "gitcd baut selbst keine Netzwerkverbindung auf, erfasst keine Nutzungsdaten und sucht nicht nach Updates. Bei clone und sync verbindet sich Git mit deinen Remotes. open öffnet die Seite im Browser. Mit cosign kannst du die Signatur der Prüfsummen verifizieren."
+  },
+  "cta": {
+    "title": "gitcd installieren"
+  },
+  "footer": {
+    "label": "Fußzeile",
+    "copyright": "© {year} Simon Ostendorf",
+    "docs": "Dokumentation",
+    "github": "GitHub",
+    "licenseLink": "Lizenz",
+    "legalLabel": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz"
+  },
+  "error": {
+    "title": "Seite nicht gefunden",
+    "text": "Die gesuchte Seite existiert nicht.",
+    "home": "Zurück zur Startseite"
+  },
+  "privacy": {
+    "title": "Datenschutzerklärung",
+    "description": "Was die Website und die Dokumentation von gitcd speichern und verarbeiten.",
+    "files": "die Dateien dieser Website"
+  },
+  "imprint": {
+    "title": "Impressum",
+    "description": "Impressum der Website von gitcd."
+  },
+  "legal": {
+    "missing": "Für diese Installation sind keine Angaben zum Betrieb hinterlegt."
+  }
+}

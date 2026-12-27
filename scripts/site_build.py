@@ -7,8 +7,8 @@ file, so a check never tests a build that differs from an image: there is one pl
 placeholders.
 
 Usage:
-    python scripts/site_build.py build site|docs
-    python scripts/site_build.py verify site|docs
+    python scripts/site_build.py build landing|docs
+    python scripts/site_build.py verify landing|docs
 """
 
 from __future__ import annotations
@@ -21,11 +21,17 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SITES = ("site", "docs")
+SITES = ("landing", "docs")
 
 # What a built site must hold, below `.output/public`.
 EXPECTED = {
-    "site": (
+    "landing": (
+        "imprint/index.html",
+        "privacy/index.html",
+        "de-DE/imprint/index.html",
+        "en-US/imprint/index.html",
+        "de-DE/privacy/index.html",
+        "en-US/privacy/index.html",
         "index.html",
         "robots.txt",
         "sitemap.xml",
@@ -103,7 +109,7 @@ def verify(name: str) -> int:
 
 def main(argv: Sequence[str]) -> int:
     if len(argv) != 3 or argv[1] not in ("build", "verify") or argv[2] not in SITES:
-        print("usage: site_build.py build|verify site|docs", file=sys.stderr)
+        print("usage: site_build.py build|verify landing|docs", file=sys.stderr)
         return 2
     return build(argv[2]) if argv[1] == "build" else verify(argv[2])
 

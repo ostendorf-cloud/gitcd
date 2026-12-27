@@ -380,6 +380,6 @@ jobs:
             echo >>"${GITHUB_STEP_SUMMARY}"
             {
               echo "The release is untouched. Re-run the failed jobs, or submit by hand."
-              echo "The steps are at https://docs.gitcd.ostendorf.cloud/getting-started/install."
+              echo "The steps are at https://docs.gitcd.dev/getting-started/install."
             } >>"${GITHUB_STEP_SUMMARY}"
           fi

@@ -1,0 +1,35 @@
+<!-- Copyright 2026 Simon Ostendorf -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<script setup lang="ts">
+// The shared footer of the library with the content of this site. A link shows when its address is
+// set: the legal pages have no default, so a fresh installation links none.
+const { t } = useI18n()
+const links = useSiteLinks()
+const year = useCopyrightYear()
+
+const projectLinks = computed(() =>
+  links.value.license.map((to) => ({ to, label: t('footer.licenseLink') })),
+)
+</script>
+
+<template>
+  <CustomSiteFooter
+    :copyright="t('footer.copyright', { year })"
+    :repository-url="links.repository[0] ?? ''"
+    :docs-url="links.docs[0] ?? ''"
+    :imprint-url="links.imprint[0] ?? ''"
+    :privacy-url="links.privacy[0] ?? ''"
+    :repository-label="t('footer.github')"
+    :docs-label="t('footer.docs')"
+    :imprint-label="t('footer.imprint')"
+    :privacy-label="t('footer.privacy')"
+    :links="projectLinks"
+    :links-label="t('footer.label')"
+    :legal-label="t('footer.legalLabel')"
+  >
+    <span class="flex items-center gap-2 text-base font-semibold text-foreground">
+      <BrandMark />
+      {{ t('app.name') }}
+    </span>
+  </CustomSiteFooter>
+</template>

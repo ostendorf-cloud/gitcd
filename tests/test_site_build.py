@@ -25,8 +25,8 @@ class ParseEnvironment(unittest.TestCase):
                 (ROOT / "build" / name / "build.env").read_text(encoding="utf-8")
             )
             # The landing site can live below a path, the documentation is at the root of its host.
-            self.assertEqual("NUXT_APP_BASE_URL" in values, name == "site", name)
-            if name == "site":
+            self.assertEqual("NUXT_APP_BASE_URL" in values, name == "landing", name)
+            if name == "landing":
                 self.assertEqual(values["NUXT_APP_BASE_URL"], "/__ss_base__/")
             self.assertTrue(all("__ss_" in value for value in values.values()), name)
 
@@ -38,8 +38,13 @@ class Verify(unittest.TestCase):
             (public / "index.html").write_text("x", encoding="utf-8")
             (public / "_nuxt").mkdir()
             (public / "_nuxt" / "a.js.map").write_text("{}", encoding="utf-8")
-            self.assertIn("robots.txt", site_build.missing_files("site", public))
-            self.assertNotIn("index.html", site_build.missing_files("site", public))
+            self.assertIn("robots.txt", site_build.missing_files("landing", public))
+            for page in ("imprint", "privacy"):
+                for prefix in ("", "en-US/", "de-DE/"):
+                    self.assertIn(
+                        f"{prefix}{page}/index.html", site_build.missing_files("landing", public)
+                    )
+            self.assertNotIn("index.html", site_build.missing_files("landing", public))
             self.assertEqual(site_build.source_maps(public), ["_nuxt/a.js.map"])
 
     def test_the_documentation_needs_its_pages(self) -> None:
@@ -54,7 +59,9 @@ class Verify(unittest.TestCase):
             self.assertNotIn("index.html", missing)
 
     def test_the_command_builds_one_app(self) -> None:
-        self.assertEqual(site_build.build_command("site")[:3], ["pnpm", "--filter", "@gitcd/site"])
+        self.assertEqual(
+            site_build.build_command("landing")[:3], ["pnpm", "--filter", "@gitcd/landing"]
+        )
         self.assertEqual(site_build.build_command("docs")[:3], ["pnpm", "--filter", "@gitcd/docs"])
 
 

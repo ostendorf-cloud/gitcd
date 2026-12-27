@@ -33,21 +33,22 @@ not repeated here.
   under the root and, on request, those in the configured `worktreeDir`.
 - `internal/shell/`: the per shell init snippet `shell-init` prints, including the `cd` tab
   completion registered for zsh and fish.
-- `apps/site/`: the landing site, a prerendered Nuxt 4 app in the pnpm workspace at the root.
-  Details in `apps/site/AGENTS.md`.
-- `build/site/`: the `Containerfile` of the site image on the `static-server` base, its
+- `apps/landing/`: the landing site, a prerendered Nuxt 4 app in the pnpm workspace at the root.
+  Details in `apps/landing/AGENTS.md`.
+- `build/landing/`: the `Containerfile` of the site image on the `static-server` base, its
   `static-server.yaml` manifest and `build.env`, the placeholders of the one build.
 - `build/docs/`: the `Containerfile` of the docs image `ghcr.io/ostendorf-cloud/gitcd-docs` on
   the same base, its `static-server.yaml` manifest and `build.env`. The footer links come from the
   settings `imprint_url` and `privacy_url`, which have no default.
-- `charts/gitcd-site/`: the Helm chart of the site image. Details in `charts/AGENTS.md`.
+- `charts/gitcd/`: the Helm chart of both sites, checked with `check:chart-docs`. Details in `charts/AGENTS.md`.
 - `docs/`: the user documentation, Markdown in the duxt layout (`index.md`, numbered folders,
   front matter on every page). `docs/de/` holds the German pages with the same names and numbers,
   and a change to a page changes both languages. `docs/concepts/` stays in `docs/` and is not part
   of the built docs.
 - `apps/docs/`: the duxt app that builds `docs/` to a static export for
-  `docs.gitcd.ostendorf.cloud`, a member of the pnpm workspace, shipped as the image
+  `docs.gitcd.dev`, a member of the pnpm workspace, shipped as the image
   `gitcd-docs` (`build/docs/`). Not deployed yet, see
+  `decisions/0010-gitcd-dev-with-its-own-legal-pages.md` and
   `decisions/0009-docs-on-their-own-host-with-duxt.md`.
 - `decisions/`: the decision records of this repository, `NNNN-<slug>.md`.
 - `hooks/git/`: the git hooks `task setup` activates through `core.hooksPath`. `commit-msg` is a thin
@@ -80,15 +81,15 @@ task --list          # one target per check: check:*, plus build and the helpers
 task run -- clone github.com/acme/widget   # run the CLI from source
 task install:web     # the packages of the site, from pnpm-lock.yaml
 task dev             # the site with reload on 127.0.0.1:3000
-task image:site      # the site image as gitcd-site:local, needs a container engine
+task image:landing      # the site image as gitcd-landing:local, needs a container engine
 task image:docs      # the docs image as gitcd-docs:local, needs a container engine
 ```
 
 - One task target per check, named `check:<name>`, and one CI job per target. `check` lists them
   all as `deps`, so they run in parallel, and holds no command of its own. CI calls the small
   targets, never `check`. Four targets stay outside it: `check:formula-audit`,
-  `check:site-image-smoke`, `check:docs-image-smoke`, `check:chart-install`. See
-  `apps/site/AGENTS.md`.
+  `check:landing-image-smoke`, `check:docs-image-smoke`, `check:chart-install`. See
+  `apps/landing/AGENTS.md`.
 - Two checks that share an output directory must not clean it in parallel. `check:formula` and
   `check:winget` both read the snapshot build in `dist/`, so both depend on the internal task
   `release:snapshot`, which runs goreleaser once.
@@ -109,9 +110,9 @@ task image:docs      # the docs image as gitcd-docs:local, needs a container eng
   the docs image and asserts what it serves.
 - `scripts/site_build.py` builds and verifies both the site and the docs, each with the
   placeholders of `build/<name>/build.env`.
-- Six checks cover the site: `check:site-lint`, `check:site-typecheck`, `check:site-test`,
-  `check:site-i18n`, `check:site-build` and `check:site-e2e`. `check:dockerfile-lint` lints
-  `build/site/Containerfile` and `build/docs/Containerfile`. The Go checks do not see the site:
+- Six checks cover the site: `check:landing-lint`, `check:landing-typecheck`, `check:landing-test`,
+  `check:landing-i18n`, `check:landing-build` and `check:landing-e2e`. `check:dockerfile-lint` lints
+  `build/landing/Containerfile` and `build/docs/Containerfile`. The Go checks do not see the site:
   it holds no Go.
 - Two checks cover the English text: `check:spelling` (`scripts/check_spelling.py`, American
   spelling, `spelling-ok: <reason>` exempts a line) and `check:wording`
@@ -161,6 +162,9 @@ task image:docs      # the docs image as gitcd-docs:local, needs a container eng
 ```
 
 ## Deviations
+
+- The required `site-*` jobs retain their names and call `check:landing-*`. The shared chart adds `chart-docs`.
+- The landing app renders the imprint and privacy pages from UI blocks with deployment settings.
 
 - The CI job keys and names of `checks.yaml` do not follow the check names. The ruleset `main` in the
   infrastructure repository requires them by name (`fmt`, `golangci`, `shelltest`, `test (...)` and

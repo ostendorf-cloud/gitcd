@@ -328,7 +328,7 @@ jobs:
             ${{ runner.os }}-pwsh-
       - run: task check:go-build
 
-  # The site in apps/site, a prerendered Nuxt app, see
+  # The site in apps/landing, a prerendered Nuxt app, see
   # decisions/0008-landing-site-on-static-server.md. One job per Task target, like the jobs above.
   site-lint:
     runs-on: ubuntu-latest
@@ -336,7 +336,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
-      - run: task check:site-lint
+      - run: task check:landing-lint
 
   site-typecheck:
     runs-on: ubuntu-latest
@@ -344,7 +344,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
-      - run: task check:site-typecheck
+      - run: task check:landing-typecheck
 
   site-test:
     runs-on: ubuntu-latest
@@ -352,7 +352,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
-      - run: task check:site-test
+      - run: task check:landing-test
 
   site-i18n:
     runs-on: ubuntu-latest
@@ -360,7 +360,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
-      - run: task check:site-i18n
+      - run: task check:landing-i18n
 
   docs-build:
     runs-on: ubuntu-latest
@@ -384,7 +384,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
-      - run: task check:site-build
+      - run: task check:landing-build
 
   site-e2e:
     runs-on: ubuntu-latest
@@ -392,7 +392,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
-      - run: task check:site-e2e
+      - run: task check:landing-e2e
 
   hadolint:
     runs-on: ubuntu-latest
@@ -409,6 +409,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
       - run: task check:chart-lint
+
+  chart-docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - run: task check:chart-docs
 
   kubeconform:
     runs-on: ubuntu-latest
@@ -428,7 +436,7 @@ jobs:
 
   # The site image, built natively on both platforms and smoke tested right
   # after the build. It builds through build-push-action instead of
-  # "task check:site-image-smoke", so each platform runs on its own native runner and
+  # "task check:landing-image-smoke", so each platform runs on its own native runner and
   # uses the Docker layer cache. The build context is the repository root.
   docker-build:
     strategy:
@@ -450,12 +458,12 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
-          file: build/site/Containerfile
+          file: build/landing/Containerfile
           platforms: ${{ matrix.platform }}
           push: false
           load: true
-          tags: gitcd-site:smoke
-      - run: scripts/smoke-test-image.sh gitcd-site:smoke
+          tags: gitcd-landing:smoke
+      - run: scripts/smoke-test-image.sh gitcd-landing:smoke
 
   # The documentation image, built and smoke tested on both platforms. A job of its own: a new
   # dimension in docker-build would rename its checks, which the ruleset requires by name.
@@ -495,7 +503,7 @@ jobs:
   # and the cluster is deleted at the end of the script, a failure included.
   chart-install:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

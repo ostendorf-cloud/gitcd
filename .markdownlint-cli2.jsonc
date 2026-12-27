@@ -10,8 +10,9 @@
     "**/CLAUDE.md",
     ".task/**",
     "dist/**",
+    "charts/gitcd/README.md",
     ".claude/worktrees/**",
-    "apps/site/test-results/**",
+    "apps/landing/test-results/**",
     "apps/docs/.nuxt/**",
     "apps/docs/.output/**",
     "apps/docs/dist/**"

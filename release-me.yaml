@@ -24,8 +24,8 @@ signoff: Simon Ostendorf <github@simon-ostendorf.de>
 # image tag the chart defaults to is the one publish.yaml pushes. The chart is
 # stamped in the release pull request, so the tagged tree already holds it.
 files:
-  - path: charts/gitcd-site/Chart.yaml
+  - path: charts/gitcd/Chart.yaml
     updater: helm
-  - path: charts/gitcd-site/Chart.yaml
+  - path: charts/gitcd/Chart.yaml
     updater: yaml
     key: appVersion

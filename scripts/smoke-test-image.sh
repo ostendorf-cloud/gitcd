@@ -20,7 +20,7 @@ if [[ $# -ne 1 ]]; then
 fi
 
 image="$1"
-container="gitcd-site-smoke-$$"
+container="gitcd-landing-smoke-$$"
 port=3000
 metrics_port=9091
 base_url="http://127.0.0.1:${port}"
@@ -120,7 +120,15 @@ assert_status "/metrics" "404"
 assert_status "/" "200"
 assert_contains "/" "href=\"/en-US\""
 assert_contains "/" "href=\"/de-DE\""
-assert_contains "/" "/choose-language.js"
+for page in imprint privacy; do
+  for code in en-US de-DE; do
+    assert_contains "/$page/" "href=\"/$code/$page\""
+    assert_contains "/$code/$page/" "<h1"
+    assert_not_contains "/$code/$page/" "__ss_"
+  done
+  assert_contains "/en-US/$page/" "No operator data is set for this installation."
+  assert_contains "/de-DE/$page/" "Für diese Installation sind keine Angaben zum Betrieb hinterlegt."
+done
 
 # <h1 is structural markup of a prerendered page, never in an empty application shell, so it
 # proves the pages survived into the image. The public address is written into the files.
@@ -149,10 +157,38 @@ assert_not_contains "/en-US/" "legal.example.org"
 # Second run: the same image with an imprint address and an empty repository address. The
 # imprint link renders, and the empty repository address removes the default link.
 start_container \
+  --env "STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING=on" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING=on" \
+  --env "STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE=on" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL=on" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_DATABASE_BACKUP_DAYS=37" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_FILE_BACKUP_DAYS=37" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_FILE_LOCK_DAYS=37" \
+  --env "STATIC_SERVER_VAR_OPERATOR_NAME=Example Operator" \
+  --env "STATIC_SERVER_VAR_OPERATOR_STREET=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_CITY=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_EMAIL=legal@example.com" \
+  --env "STATIC_SERVER_VAR_OPERATOR_COUNTRY=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_PHONE=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_REPRESENTATIVE=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_REGISTER=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_VAT_ID=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_CONTENT_RESPONSIBLE=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_DATA_PROTECTION=Example" \
   --env "STATIC_SERVER_VAR_IMPRINT_URL=${imprint_url}" \
   --env "STATIC_SERVER_VAR_REPOSITORY_URL="
 assert_contains "/en-US/" "href=\"${imprint_url}\""
 assert_not_contains "/en-US/" "github.com/ostendorf-cloud/gitcd\""
+
+for code in en-US de-DE; do
+  for page in imprint privacy; do
+    assert_contains "/$code/$page/" "Example Operator"
+    assert_not_contains "/$code/$page/" "__ss_"
+  done
+  assert_contains "/$code/privacy/" "37"
+done
+"$(dirname "$0")/image-memory.sh" "$container"
 
 if [[ $fail -ne 0 ]]; then
   echo "smoke test failed" >&2
