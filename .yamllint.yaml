@@ -18,6 +18,9 @@ ignore:
 rules:
   line-length:
     max: 140
+    ignore: |
+      charts/*/values.yaml
+      charts/*/tests/
   document-start: disable
   truthy:
     allowed-values: ["true", "false", "on"]

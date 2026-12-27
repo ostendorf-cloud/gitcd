@@ -1,0 +1,107 @@
+/* Light contrast on white: text 17.63, muted text 6.72, primary 6.79, input 3.86. */
+:root {
+  --radius: 0.5rem;
+
+  --background: #ffffff;
+  --foreground: oklch(0.21 0.02 205);
+  --card: #ffffff;
+  --card-foreground: oklch(0.21 0.02 205);
+  --popover: #ffffff;
+  --popover-foreground: oklch(0.21 0.02 205);
+
+  --primary: oklch(0.463 0.079 205);
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.97 0.014 205);
+  --secondary-foreground: oklch(0.21 0.02 205);
+  --muted: oklch(0.97 0.014 205);
+  --muted-foreground: oklch(0.47 0.035 205);
+  --accent: oklch(0.94 0.032 205);
+  --accent-foreground: oklch(0.21 0.02 205);
+  --destructive: oklch(0.5 0.19 27);
+
+  --border: oklch(0.9 0.03 205);
+  --input: oklch(0.6 0.05 205);
+  --ring: oklch(0.463 0.079 205);
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: oklch(0.21 0.02 205);
+  --sidebar-primary: oklch(0.463 0.079 205);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: oklch(0.94 0.032 205);
+  --sidebar-accent-foreground: oklch(0.21 0.02 205);
+  --sidebar-border: oklch(0.9 0.03 205);
+  --sidebar-ring: oklch(0.463 0.079 205);
+}
+
+.dark {
+  --background: oklch(0.18 0.012 248);
+  --foreground: oklch(0.96 0.005 248);
+  --card: oklch(0.21 0.013 248);
+  --card-foreground: oklch(0.96 0.005 248);
+  --popover: oklch(0.23 0.014 248);
+  --popover-foreground: oklch(0.96 0.005 248);
+
+  --primary: oklch(0.78 0.1 205);
+  --primary-foreground: oklch(0.2 0.02 248);
+  --secondary: oklch(0.26 0.014 248);
+  --secondary-foreground: oklch(0.96 0.005 248);
+  --muted: oklch(0.26 0.014 248);
+  --muted-foreground: oklch(0.74 0.02 248);
+  --accent: oklch(0.3 0.016 248);
+  --accent-foreground: oklch(0.96 0.005 248);
+  --destructive: oklch(0.7 0.16 25);
+
+  --border: oklch(0.3 0.014 248);
+  --input: oklch(0.56 0.02 248);
+  --ring: oklch(0.78 0.1 205);
+
+  --sidebar: oklch(0.21 0.013 248);
+  --sidebar-foreground: oklch(0.96 0.005 248);
+  --sidebar-primary: oklch(0.78 0.1 205);
+  --sidebar-primary-foreground: oklch(0.2 0.02 248);
+  --sidebar-accent: oklch(0.3 0.016 248);
+  --sidebar-accent-foreground: oklch(0.96 0.005 248);
+  --sidebar-border: oklch(0.3 0.014 248);
+  --sidebar-ring: oklch(0.78 0.1 205);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* The background of the hero: a grid that fades out and a glow of the accent. Pure CSS, no image. */
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 28rem at 15% -10%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%),
+    linear-gradient(to right, color-mix(in oklab, var(--border) 70%, transparent) 1px, transparent 1px) 0 0 / 3rem 3rem,
+    linear-gradient(to bottom, color-mix(in oklab, var(--border) 70%, transparent) 1px, transparent 1px) 0 0 / 3rem 3rem;
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+}
+
+/* The window frame of the terminal. Its colors are fixed: a terminal is dark in both themes. */
+.terminal {
+  --terminal-bg: oklch(0.2 0.012 248);
+  --terminal-fg: oklch(0.93 0.006 248);
+  --terminal-muted: oklch(0.74 0.02 248);
+  --terminal-accent: oklch(0.78 0.1 205);
+  background: var(--terminal-bg);
+  color: var(--terminal-fg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-backdrop {
+    animation: backdrop-in 600ms ease-out both;
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}

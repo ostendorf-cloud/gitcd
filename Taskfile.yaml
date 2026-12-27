@@ -44,8 +44,6 @@ tasks:
     cmds:
       - go vet ./...
 
-  # --allow-parallel-runners: check:go-lint and check:site-go-lint run side by side under
-  # "task check", and golangci-lint refuses a second instance on one cache without the flag.
   check:go-lint:
     desc: Go lint
     cmds:
@@ -103,26 +101,22 @@ tasks:
   check:dockerfile-lint:
     desc: Dockerfile lint
     cmds:
-      - hadolint build/site/Containerfile build/docs/Containerfile
+      - hadolint build/landing/Containerfile build/docs/Containerfile
 
-  # The combinations below are the documented ways to install the chart. The default render has no
-  # route. A route needs a host and, with the default NetworkPolicy, the namespace of the ingress
-  # controller. These are placeholder values for the lint and schema runs only, not defaults of
-  # the chart.
-  check:chart-lint:
-    desc: Helm chart lint
+  check:chart-docs:
+    desc: Fails when the README of the chart is not the one helm-docs writes
     vars:
-      LINKS_SET: >-
-        publicUrl=https://gitcd.example.org,imprintUrl=https://legal.example.org/imprint,privacyUrl=https://legal.example.org/privacy
-      INGRESS_SET: >-
-        ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=ingress-nginx
-      HTTPROUTE_SET: >-
-        httpRoute.enabled=true,httpRoute.hostnames[0]=gitcd.example.org,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=gateway-system
+      TMP:
+        sh: mktemp -d
     cmds:
-      - helm lint charts/gitcd-site
-      - helm lint charts/gitcd-site --set {{.LINKS_SET}}
-      - helm lint charts/gitcd-site --set {{.INGRESS_SET}}
-      - helm lint charts/gitcd-site --set {{.HTTPROUTE_SET}}
+      - defer: rm -rf "{{.TMP}}"
+      - helm-docs --chart-search-root charts --log-level error --dry-run > "{{.TMP}}/README.md"
+      - git diff --no-index --exit-code -- charts/gitcd/README.md "{{.TMP}}/README.md"
+
+  check:chart-lint:
+    cmds:
+      - helm lint charts/gitcd
+      - for file in charts/gitcd/ci/*.yaml; do helm lint charts/gitcd -f "$file" || exit 1; done
 
   # kubeconform's default schema location carries no Gateway API schemas. A second
   # -schema-location, after the default one, adds the community CRDs-catalog
@@ -131,31 +125,18 @@ tasks:
   check:chart-kubeconform:
     desc: Schema validation of the rendered Helm chart
     vars:
-      LINKS_SET: >-
-        publicUrl=https://gitcd.example.org,imprintUrl=https://legal.example.org/imprint,privacyUrl=https://legal.example.org/privacy
-      INGRESS_SET: >-
-        ingress.enabled=true,ingress.className=nginx,ingress.hosts[0].host=gitcd.example.org,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=ingress-nginx
-      HTTPROUTE_SET: >-
-        httpRoute.enabled=true,httpRoute.hostnames[0]=gitcd.example.org,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system,networkPolicy.ingressController.from[0].namespaceSelector.matchLabels.name=gateway-system
       GATEWAY_API_SCHEMA_1: 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{"{{"}}.Group{{"}}"}}'
       GATEWAY_API_SCHEMA_2: '/{{"{{"}}.ResourceKind{{"}}"}}_{{"{{"}}.ResourceAPIVersion{{"}}"}}.json'
     cmds:
       - >-
-        helm template charts/gitcd-site
+        helm template charts/gitcd
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
-      - >-
-        helm template charts/gitcd-site --set {{.LINKS_SET}}
-        | kubeconform -strict -summary -schema-location default
-        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
-      - >-
-        helm template charts/gitcd-site --set {{.INGRESS_SET}}
-        | kubeconform -strict -summary -schema-location default
-        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
-      - >-
-        helm template charts/gitcd-site --set {{.HTTPROUTE_SET}}
-        | kubeconform -strict -summary -schema-location default
-        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      - |
+        for file in charts/gitcd/ci/*.yaml; do
+          helm template charts/gitcd -f "$file" | kubeconform -strict -summary -schema-location default \
+            -schema-location "{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}" || exit 1
+        done
 
   # helm-unittest is a Helm plugin, and helm only finds a plugin inside HELM_PLUGINS. The
   # mise entry's postinstall copies it into helm's own plugin directory, but that hook runs
@@ -177,7 +158,7 @@ tasks:
     env:
       HELM_PLUGINS: .task/helm-plugins
     cmds:
-      - helm unittest charts/gitcd-site
+      - helm unittest charts/gitcd
 
   check:secrets:
     desc: Secret scan over the git history
@@ -268,10 +249,10 @@ tasks:
       - task: check:formula
       - scripts/audit-formula.sh dist/homebrew/Formula/gitcd.rb
 
-  # The site at gitcd.ostendorf.cloud: a prerendered Nuxt app in apps/site on the static-server
+  # The site at gitcd.dev: a prerendered Nuxt app in apps/landing on the static-server
   # base image, see decisions/0008-landing-site-on-static-server.md. The checks below run through
   # the pnpm workspace at the root. The build of the site reads the placeholders of its image from
-  # build/site/build.env, so a check builds what the image holds.
+  # build/landing/build.env, so a check builds what the image holds.
 
   install:web:
     desc: Install the packages of the web workspace from the lockfile
@@ -284,21 +265,21 @@ tasks:
     run: once
     deps: [install:web]
     cmds:
-      - pnpm --filter @gitcd/site exec playwright install {{if .CI}}--with-deps {{end}}chromium
+      - pnpm --filter @gitcd/landing exec playwright install {{if .CI}}--with-deps {{end}}chromium
 
-  prepare:site:
+  prepare:landing:
     desc: Generate the types and the ESLint config of the site
     run: once
     deps: [install:web]
     cmds:
-      - pnpm --filter @gitcd/site exec nuxt prepare
+      - pnpm --filter @gitcd/landing exec nuxt prepare
 
-  build:site:
-    desc: Build the site as static files in apps/site/.output/public, with the placeholders of its image
+  build:landing:
+    desc: Build the site as static files in apps/landing/.output/public, with the placeholders of its image
     run: once
     deps: [install:web]
     cmds:
-      - python scripts/site_build.py build site
+      - python scripts/site_build.py build landing
 
   dev:
     desc: Start the site with reload on 127.0.0.1
@@ -306,9 +287,9 @@ tasks:
     vars:
       SITE_PORT: '{{.SITE_PORT | default "3000"}}'
     cmds:
-      - pnpm --filter @gitcd/site exec nuxt dev --host 127.0.0.1 --port {{.SITE_PORT}}
+      - pnpm --filter @gitcd/landing exec nuxt dev --host 127.0.0.1 --port {{.SITE_PORT}}
 
-  # The user documentation at docs.gitcd.ostendorf.cloud: a duxt app in apps/docs that builds the
+  # The user documentation at docs.gitcd.dev: a duxt app in apps/docs that builds the
   # pages of docs/, see decisions/0009-docs-on-their-own-host-with-duxt.md. It is a member of the
   # pnpm workspace. Not deployed yet. The two checks read one build: both depend on build:docs,
   # which runs nuxt generate once, so neither cleans .output while the other reads it. The build
@@ -333,68 +314,68 @@ tasks:
     cmds:
       - pnpm --filter @gitcd/docs exec node scripts/check-report.mjs
 
-  check:site-lint:
+  check:landing-lint:
     desc: ESLint of the site
-    deps: [prepare:site]
+    deps: [prepare:landing]
     cmds:
-      - pnpm --filter @gitcd/site exec eslint .
+      - pnpm --filter @gitcd/landing exec eslint .
 
-  check:site-typecheck:
+  check:landing-typecheck:
     desc: Type check of the site
-    deps: [prepare:site]
+    deps: [prepare:landing]
     cmds:
-      - pnpm --filter @gitcd/site exec vue-tsc --noEmit
+      - pnpm --filter @gitcd/landing exec vue-tsc --noEmit
 
-  check:site-test:
+  check:landing-test:
     desc: Vitest tests of the settings, the head and the content of the site
     deps: [install:web]
     cmds:
-      - pnpm --filter @gitcd/site exec vitest run
+      - pnpm --filter @gitcd/landing exec vitest run
 
-  check:site-i18n:
+  check:landing-i18n:
     desc: Both languages of the site have the same keys, no key is unused and no template holds fixed text
     deps: [install:web]
     cmds:
-      - pnpm --filter @gitcd/site exec node scripts/check-i18n.ts
+      - pnpm --filter @gitcd/landing exec node scripts/check-i18n.ts
 
-  check:site-build:
+  check:landing-build:
     desc: The site builds as a static site with the placeholders of its image, and the build holds the files a host needs
-    deps: [build:site]
+    deps: [build:landing]
     cmds:
-      - python scripts/site_build.py verify site
+      - python scripts/site_build.py verify landing
 
-  check:site-e2e:
+  check:landing-e2e:
     desc: Browser tests of the site against the build, both languages and themes, with an accessibility scan and no foreign request
-    deps: [build:site, install:web-browsers]
+    deps: [build:landing, install:web-browsers]
     cmds:
-      - pnpm --filter @gitcd/site exec playwright test
+      - pnpm --filter @gitcd/landing exec playwright test
 
-  site:og-images:
-    desc: Draw the pictures for link previews (1200 by 630 pixels, one for each language) into apps/site/public/og
+  landing:og-images:
+    desc: Draw the pictures for link previews (1200 by 630 pixels, one for each language) into apps/landing/public/og
     deps: [install:web]
     cmds:
-      - pnpm --filter @gitcd/site exec node scripts/og-image.ts
+      - pnpm --filter @gitcd/landing exec node scripts/og-image.ts
 
   # Not a check: it makes a file. It builds the CLI, runs it against local repositories in a
-  # temporary home and draws its real output into apps/site/public/img/screenshot.png.
-  site:screenshot:
-    desc: Make the picture of the hero from a run of the CLI, into apps/site/public/img/screenshot.png
+  # temporary home and draws its real output into apps/landing/public/img/screenshot.png.
+  landing:screenshot:
+    desc: Make the picture of the hero from a run of the CLI, into apps/landing/public/img/screenshot.png
     deps: [install:web-browsers]
     cmds:
-      - pnpm --filter @gitcd/site exec node scripts/screenshot.ts
+      - pnpm --filter @gitcd/landing exec node scripts/screenshot.ts
 
   # The build context is the repository root. The image targets and their smoke checks need a
   # container engine, so they stay outside "check", see AGENTS.md.
-  image:site:
-    desc: Build the site image for the local platform as gitcd-site:local
+  image:landing:
+    desc: Build the site image for the local platform as gitcd-landing:local
     cmds:
-      - docker build --file build/site/Containerfile --tag gitcd-site:local .
+      - docker build --file build/landing/Containerfile --tag gitcd-landing:local .
 
-  check:site-image-smoke:
+  check:landing-image-smoke:
     desc: Build the site image, start it and assert it serves the site
-    deps: [image:site]
+    deps: [image:landing, install:web-browsers]
     cmds:
-      - scripts/smoke-test-image.sh gitcd-site:local
+      - scripts/smoke-test-image.sh gitcd-landing:local
 
   image:docs:
     desc: Build the documentation image for the local platform as gitcd-docs:local
@@ -410,10 +391,10 @@ tasks:
   # CI only: not part of "check", because it needs a container engine for kind, like the image
   # targets above. The cluster is deleted on every exit, see scripts/test-chart-install.sh.
   check:chart-install:
-    desc: Install the chart into a kind cluster with the local site image and probe the pod
-    deps: [image:site]
+    desc: Install the chart into a kind cluster with both local images and probe both Services
+    deps: [image:landing, image:docs]
     cmds:
-      - scripts/test-chart-install.sh gitcd-site:local
+      - scripts/test-chart-install.sh gitcd-landing:local gitcd-docs:local
 
   check:go-build:
     desc: The CLI builds
@@ -468,12 +449,13 @@ tasks:
       - python scripts/check_wording.py
 
   # Every check runs as a dependency, so they run in parallel. CI-only checks stay out because
-  # they need Homebrew or a container engine: check:formula-audit, check:site-image-smoke,
+  # they need Homebrew or a container engine: check:formula-audit, check:landing-image-smoke,
   # check:docs-image-smoke and check:chart-install. See AGENTS.md.
   check:
     desc: Every check, in parallel
     deps:
       - check:actions-lint
+      - check:chart-docs
       - check:chart-kubeconform
       - check:chart-lint
       - check:chart-unittest
@@ -499,12 +481,12 @@ tasks:
       - check:secrets
       - check:shell-lint
       - check:shell-test
-      - check:site-build
-      - check:site-e2e
-      - check:site-i18n
-      - check:site-lint
-      - check:site-test
-      - check:site-typecheck
+      - check:landing-build
+      - check:landing-e2e
+      - check:landing-i18n
+      - check:landing-lint
+      - check:landing-test
+      - check:landing-typecheck
       - check:spelling
       - check:winget
       - check:wording

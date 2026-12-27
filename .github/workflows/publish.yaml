@@ -39,7 +39,7 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/gitcd-site
+      IMAGE: ghcr.io/${{ github.repository_owner }}/gitcd-landing
     steps:
       # The release tag, not the default branch: the image is the site of the
       # release it is published for.
@@ -54,6 +54,12 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: echo "pair=${PLATFORM//\//-}" >> "${GITHUB_OUTPUT}"
 
+      - name: Turn the release tag into the version
+        id: version
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: echo "version=${TAG_NAME#v}" >> "${GITHUB_OUTPUT}"
+
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
@@ -67,8 +73,11 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
-          file: build/site/Containerfile
+          file: build/landing/Containerfile
           platforms: ${{ matrix.platform }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.version }}
+            REVISION=${{ github.sha }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true,oci-mediatypes=true
 
@@ -96,7 +105,7 @@ jobs:
     permissions:
       packages: write
     env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/gitcd-site
+      IMAGE: ghcr.io/${{ github.repository_owner }}/gitcd-landing
     steps:
       - name: Resolve the image tags
         id: tags
@@ -331,7 +340,7 @@ jobs:
   # appVersion of Chart.yaml in the release pull request, so the tagged tree
   # already carries the release version.
   chart:
-    needs: image-merge
+    needs: [image-merge, docs-image-merge]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -345,21 +354,21 @@ jobs:
           ref: ${{ github.event.release.tag_name }}
           persist-credentials: false
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with:
           install_args: helm
           cache: false
 
       - name: Package the chart
-        run: helm package charts/gitcd-site
+        run: helm package charts/gitcd
 
       - name: Verify the packaged chart version matches the release
         env:
           TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
           version="${TAG_NAME#v}"
-          if [ ! -f "gitcd-site-${version}.tgz" ]; then
-            echo "packaged chart version does not match the release version ${version}: found $(ls gitcd-site-*.tgz)" >&2
+          if [ ! -f "gitcd-${version}.tgz" ]; then
+            echo "packaged chart version does not match the release version ${version}: found $(ls gitcd-*.tgz)" >&2
             exit 1
           fi
 
@@ -374,4 +383,4 @@ jobs:
           TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
           version="${TAG_NAME#v}"
-          helm push "gitcd-site-${version}.tgz" "${CHART_REGISTRY}"
+          helm push "gitcd-${version}.tgz" "${CHART_REGISTRY}"

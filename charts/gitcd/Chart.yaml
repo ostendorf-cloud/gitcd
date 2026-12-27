@@ -1,0 +1,16 @@
+# Copyright 2026 Simon Ostendorf
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v2
+name: gitcd
+description: The landing page and the documentation of gitcd, as two sites. It does not deploy the CLI.
+type: application
+# The release sets version and appVersion to the release version.
+version: 0.2.0
+appVersion: "0.2.0"
+kubeVersion: ">=1.30.0-0"
+home: https://github.com/ostendorf-cloud/gitcd
+sources:
+  - https://github.com/ostendorf-cloud/gitcd
+keywords:
+  - gitcd
+  - static-site

@@ -10,7 +10,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/ostendorf-cloud/gitcd/checks.yaml?label=CI&style=flat-square&labelColor=24292f)](https://github.com/ostendorf-cloud/gitcd/actions/workflows/checks.yaml)
 [![Scorecard](https://img.shields.io/ossf-scorecard/github.com/ostendorf-cloud/gitcd?label=scorecard&style=flat-square&labelColor=24292f&color=00656e)](https://scorecard.dev/viewer/?uri=github.com/ostendorf-cloud/gitcd)
 
-**[📚 Documentation](https://docs.gitcd.ostendorf.cloud)** · **[🤝 Contributing](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
+**[gitcd.dev](https://gitcd.dev)** · **[📚 Documentation](https://docs.gitcd.dev)** · **[🤝 Contributing](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
 
 </div>
 
@@ -36,18 +36,20 @@ path rendered from a template, `~/Code/github.com/owner/repo` by default.
 If you only want the layout, `ghq` does that and has no configuration to learn. If one directory per
 identity is enough for you, plain `git clone` with an `includeIf "gitdir:"` block in `~/.gitconfig`
 covers the identity part without a tool. gitcd pays off when the identity depends on the remote, not
-on the directory, or when you want the layout, the identity and the shell jump from one
-configuration.
+on the directory, or when you want the layout, the identity and the shell jump from one configuration.
+
+gitcd opens no network connections of its own. It collects no telemetry and never checks for updates.
+With `clone` and `sync`, Git contacts your remotes. `open` opens the page in your browser.
 
 ## 📦 Install
 
 ```sh
 brew install ostendorf-cloud/tap/gitcd      # macOS and Linux
-winget install OstendorfCloud.gitcd         # Windows
+winget install OstendorfCloud.gitcd         # Windows, not available yet
 ```
 
 A release archive, a signature check and a build from source are in
-[the install page](https://docs.gitcd.ostendorf.cloud/getting-started/install). gitcd runs `git`
+[the install page](https://docs.gitcd.dev/getting-started/install). gitcd runs `git`
 for every command that touches a repository.
 
 ## 🚀 Quick start
@@ -61,13 +63,13 @@ gitcd status                       # branch, dirty and ahead or behind state of 
 
 ## 📚 Documentation
 
-- [Install](https://docs.gitcd.ostendorf.cloud/getting-started/install): every way to install,
+- [Install](https://docs.gitcd.dev/getting-started/install): every way to install,
   and how to verify a download.
-- [Worked examples](https://docs.gitcd.ostendorf.cloud/guides/examples): cloning, one identity per
+- [Worked examples](https://docs.gitcd.dev/guides/examples): cloning, one identity per
   remote and the shell integration.
-- [Commands](https://docs.gitcd.ostendorf.cloud/reference/commands): flags, exit codes and examples
+- [Commands](https://docs.gitcd.dev/reference/commands): flags, exit codes and examples
   of every command.
-- [Configuration](https://docs.gitcd.ostendorf.cloud/reference/configuration): every key of `~/.gitcd.yaml`.
+- [Configuration](https://docs.gitcd.dev/reference/configuration): every key of `~/.gitcd.yaml`.
 
 ## 🤝 Contributing
 
@@ -77,3 +79,4 @@ rules. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 ## 📄 License
 
 Apache-2.0. See [LICENSE](LICENSE).
+The legal texts are excluded. See [NOTICE](NOTICE).

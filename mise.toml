@@ -1,7 +1,7 @@
 [tools]
 go = "1.27.5"
 task = "3"
-# The site in apps/site, see decisions/0008-landing-site-on-static-server.md. pnpm is pinned to
+# The site in apps/landing, see decisions/0008-landing-site-on-static-server.md. pnpm is pinned to
 # the patch, not the major: the lockfile at the root must have been written by the version
 # that reads it, and the sibling sites run this same pair.
 # The browser of the end to end tests is not a mise tool: the task install:web-browsers installs it.
@@ -28,6 +28,7 @@ hadolint = "2"
 # Pinned to the patch, like the sibling charts, so a lint or render difference is a
 # deliberate bump.
 helm = "4.3.3"
+helm-docs = "1.16.0"
 kubeconform = "0.8.0"
 # kind and kubectl serve check:chart-install, a CI only target that needs a container engine.
 # Pinned to the patch, so the node image kind starts and the kubectl skew move deliberately.

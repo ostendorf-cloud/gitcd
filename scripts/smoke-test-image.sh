@@ -9,8 +9,8 @@
 # health on the public port and metrics on the metrics port, the root page that leads to a
 # language, both language pages with the public address written into them, robots.txt and the
 # sitemap. It also proves that an empty STATIC_SERVER_VAR_IMPRINT_URL removes the imprint link
-# and that a set one renders it. It needs only bash, curl and docker, so it runs the same on
-# Linux and macOS. Run by the docker-build job in .github/workflows/checks.yaml right after it
+# and that a set one renders it. Run task install:web-browsers first for the legal pages.
+# The docker-build job in .github/workflows/checks.yaml runs this right after it
 # builds and loads the image, so this never needs a registry.
 set -euo pipefail
 
@@ -20,7 +20,7 @@ if [[ $# -ne 1 ]]; then
 fi
 
 image="$1"
-container="gitcd-site-smoke-$$"
+container="gitcd-landing-smoke-$$"
 port=3000
 metrics_port=9091
 base_url="http://127.0.0.1:${port}"
@@ -120,7 +120,14 @@ assert_status "/metrics" "404"
 assert_status "/" "200"
 assert_contains "/" "href=\"/en-US\""
 assert_contains "/" "href=\"/de-DE\""
-assert_contains "/" "/choose-language.js"
+for page in imprint privacy; do
+  for code in en-US de-DE; do
+    assert_contains "/$page/" "href=\"/$code/$page\""
+    assert_contains "/$code/$page/" "<h1"
+    assert_not_contains "/$code/$page/" "data-ss-operator"
+    assert_not_contains "/$code/$page/" "__ss_"
+  done
+done
 
 # <h1 is structural markup of a prerendered page, never in an empty application shell, so it
 # proves the pages survived into the image. The public address is written into the files.
@@ -131,6 +138,9 @@ for code in en-US de-DE; do
   assert_not_contains "/${code}/" "__ss_"
   assert_not_contains "/${code}/" "umami"
 done
+# The UI adds the missing-operator sentence after mount. Check it in the running image.
+LANDING_IMAGE_URL="$base_url" pnpm --filter @gitcd/landing exec playwright test legal.spec.ts --project chromium --grep "without an operator"
+
 assert_status "/og/og-en-US.png" "200"
 assert_status "/og/og-de-DE.png" "200"
 assert_status "/img/screenshot.png" "200"
@@ -149,10 +159,38 @@ assert_not_contains "/en-US/" "legal.example.org"
 # Second run: the same image with an imprint address and an empty repository address. The
 # imprint link renders, and the empty repository address removes the default link.
 start_container \
+  --env "STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING=on" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING=on" \
+  --env "STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE=on" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL=on" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_DATABASE_BACKUP_DAYS=37" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_FILE_BACKUP_DAYS=23" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_FILE_LOCK_DAYS=14" \
+  --env "STATIC_SERVER_VAR_OPERATOR_NAME=Example Operator" \
+  --env "STATIC_SERVER_VAR_OPERATOR_STREET=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_CITY=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_EMAIL=legal@example.com" \
+  --env "STATIC_SERVER_VAR_OPERATOR_COUNTRY=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_PHONE=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_REPRESENTATIVE=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_REGISTER=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_VAT_ID=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_CONTENT_RESPONSIBLE=Example" \
+  --env "STATIC_SERVER_VAR_OPERATOR_DATA_PROTECTION=Example" \
   --env "STATIC_SERVER_VAR_IMPRINT_URL=${imprint_url}" \
   --env "STATIC_SERVER_VAR_REPOSITORY_URL="
 assert_contains "/en-US/" "href=\"${imprint_url}\""
 assert_not_contains "/en-US/" "github.com/ostendorf-cloud/gitcd\""
+
+for code in en-US de-DE; do
+  for page in imprint privacy; do
+    assert_contains "/$code/$page/" "Example Operator"
+    assert_not_contains "/$code/$page/" "__ss_"
+  done
+done
+LANDING_IMAGE_URL="$base_url" pnpm --filter @gitcd/landing exec playwright test legal.spec.ts --project chromium --grep "each retention period"
+"$(dirname "$0")/image-memory.sh" "$container"
 
 if [[ $fail -ne 0 ]]; then
   echo "smoke test failed" >&2

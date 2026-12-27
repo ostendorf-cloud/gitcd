@@ -1,0 +1,22 @@
+# Copyright 2026 Simon Ostendorf
+# SPDX-License-Identifier: Apache-2.0
+# Separate hosts with metrics and network policy enabled.
+ingressEnabled: true
+ingressClassName: nginx
+httpRouteEnabled: true
+httpRouteParentRefs:
+  - name: gateway
+    namespace: infra
+networkPolicyEnabled: true
+networkPolicyMetricsFrom:
+  - namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: monitoring
+landing:
+  ingressHost: example.com
+  ingressTlsSecret: example-tls
+  metricsEnabled: true
+docs:
+  ingressHost: docs.example.com
+  ingressTlsSecret: example-tls
+  metricsEnabled: true

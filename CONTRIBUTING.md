@@ -28,7 +28,7 @@ task run -- clone --dry-run github.com/acme/widget
 
 ### The site
 
-The landing site is a Nuxt app in `apps/site`, in a pnpm workspace at the root. It is not part of
+The landing site is a Nuxt app in `apps/landing`, in a pnpm workspace at the root. It is not part of
 the CLI.
 
 ```sh
@@ -36,7 +36,9 @@ task install:web   # the packages, from pnpm-lock.yaml
 task dev           # the site with reload on http://127.0.0.1:3000
 ```
 
-`apps/site/AGENTS.md` names the settings and the screenshot task.
+`apps/landing/AGENTS.md` names the settings and the screenshot task.
+The landing page hosts the legal pages for both sites. The chart in `charts/gitcd` supplies the
+operator data. See [NOTICE](NOTICE) for the legal texts.
 
 ## Checks
 
@@ -47,7 +49,7 @@ task check
 `task check` runs every check in parallel. Each check is its own task named `check:<name>`, and
 `task --list` shows them. CI runs one job per check. Four checks stay out of `task check`
 because they need Homebrew or a container engine: `check:formula-audit`,
-`check:site-image-smoke`, `check:docs-image-smoke` and `check:chart-install`. CI runs them.
+`check:landing-image-smoke`, `check:docs-image-smoke` and `check:chart-install`. CI runs them.
 
 Run one check alone while you work, for example `task check:go-test` or
 `task check:scripts-lint`.

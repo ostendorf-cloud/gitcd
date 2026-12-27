@@ -8,7 +8,7 @@
       "description": "The pnpm that the Node stage of the site and docs images installs through npm, which Renovate's Dockerfile manager does not read. This manager reads the version under its renovate comment, so it moves with the mise.toml pin.",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^build/(site|docs)/Containerfile$/"
+        "/^build/(landing|docs)/Containerfile$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nRUN npm install --global pnpm@(?<currentValue>\\S+)"
@@ -18,7 +18,7 @@
       "description": "The static-server base image of the site and docs images: the default of ARG BASE, with its tag and digest.",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^build/(site|docs)/Containerfile$/"
+        "/^build/(landing|docs)/Containerfile$/"
       ],
       "matchStrings": [
         "ARG BASE=(?<depName>[^:@\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"

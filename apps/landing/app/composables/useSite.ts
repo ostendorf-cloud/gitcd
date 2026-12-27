@@ -1,0 +1,34 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Apache-2.0
+
+import type { Settings } from '../../shared/settings'
+
+// The settings of the build: shared/settings.ts. They are written into every page. The file server
+// writes the real addresses into the page when it starts, so the page a browser or a crawler gets
+// is complete and the page the browser renders agrees with it.
+export function useSiteSettings(): Settings {
+  return useRuntimeConfig().public as unknown as Settings
+}
+
+// A link is a list: its address, or nothing when the address is not set. Render it with `v-for` on
+// the outermost element that goes with it, never with `v-if`. The file server removes that element
+// from the HTML when the address is empty. An empty `v-for` matches what is left, because its two
+// comments stay. An empty `v-if` expects a comment that is not there, and the hydration breaks.
+export function useSiteLinks() {
+  const settings = useSiteSettings()
+  const list = (address: string | null) => (address ? [address] : [])
+  return computed(() => ({
+    docs: list(settings.docsUrl),
+    repository: list(settings.repositoryUrl),
+    license: list(settings.repositoryUrl && `${settings.repositoryUrl}/blob/main/LICENSE`),
+    // The legal pages have no default: no address, no link.
+    imprint: list(settings.imprintUrl),
+    privacy: list(settings.privacyUrl),
+  }))
+}
+
+// The year of the copyright line. It is read once when the page is built and carried in the
+// payload, so the browser shows the year of the prerendered page.
+export function useCopyrightYear(): Ref<number> {
+  return useState('copyright-year', () => new Date().getFullYear())
+}
