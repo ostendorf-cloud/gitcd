@@ -71,6 +71,30 @@ gitcd status                       # branch, dirty and ahead or behind state of 
   of every command.
 - [Configuration](https://docs.gitcd.dev/reference/configuration): every key of `~/.gitcd.yaml`.
 
+## 🔏 Verify the site images and chart
+
+Version 0.3.0 is unsigned. Starting with 0.3.1, use Docker Buildx to resolve each version
+tag to its digest and Cosign to verify the signature. For another release, change
+`version` below. The certificate identity includes the leading `v` of the Git tag.
+
+```sh
+version=0.3.1
+identity="https://github.com/ostendorf-cloud/gitcd/.github/workflows/publish.yaml@refs/tags/v${version}"
+issuer=https://token.actions.githubusercontent.com
+
+repo=ghcr.io/ostendorf-cloud/gitcd-landing
+digest=$(docker buildx imagetools inspect "$repo:$version" | awk '/^Digest:/ {print $2}')
+cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$repo@$digest"
+
+repo=ghcr.io/ostendorf-cloud/gitcd-docs
+digest=$(docker buildx imagetools inspect "$repo:$version" | awk '/^Digest:/ {print $2}')
+cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$repo@$digest"
+
+repo=ghcr.io/ostendorf-cloud/charts/gitcd
+digest=$(docker buildx imagetools inspect "$repo:$version" | awk '/^Digest:/ {print $2}')
+cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$repo@$digest"
+```
+
 ## 🤝 Contributing
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers setting up the repository, the checks and the commit

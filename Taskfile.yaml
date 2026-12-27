@@ -188,6 +188,26 @@ tasks:
       - scripts/verify-winget-release_test.sh
       - scripts/submit-winget_test.sh
 
+  release:sites-lookup:
+    desc: Look up a site image version (publish workflow only)
+    cmds:
+      - python scripts/publish_sites.py lookup
+
+  release:sites-export:
+    desc: Export a platform digest (publish workflow only)
+    cmds:
+      - python scripts/publish_sites.py export
+
+  release:sites-merge:
+    desc: Publish and verify a site index (publish workflow only)
+    cmds:
+      - python scripts/publish_sites.py merge
+
+  release:sites-chart:
+    desc: Publish and verify the site chart (publish workflow only)
+    cmds:
+      - python scripts/publish_sites.py chart
+
   # One snapshot build for both check:winget and check:formula. Each used to run its own
   # "goreleaser release --clean", and two of them in parallel would clean and fill dist/ at the
   # same time.
