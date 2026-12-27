@@ -139,7 +139,7 @@ for code in en-US de-DE; do
   assert_not_contains "/${code}/" "umami"
 done
 # The UI adds the missing-operator sentence after mount. Check it in the running image.
-LANDING_IMAGE_URL="$base_url" pnpm --filter @gitcd/landing exec playwright test legal.spec.ts --grep "without an operator"
+LANDING_IMAGE_URL="$base_url" pnpm --filter @gitcd/landing exec playwright test legal.spec.ts --project chromium --grep "without an operator"
 
 assert_status "/og/og-en-US.png" "200"
 assert_status "/og/og-de-DE.png" "200"
@@ -164,8 +164,8 @@ start_container \
   --env "STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE=on" \
   --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL=on" \
   --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_DATABASE_BACKUP_DAYS=37" \
-  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_FILE_BACKUP_DAYS=37" \
-  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_FILE_LOCK_DAYS=37" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_FILE_BACKUP_DAYS=23" \
+  --env "STATIC_SERVER_VAR_PRIVACY_HETZNER_FILE_LOCK_DAYS=14" \
   --env "STATIC_SERVER_VAR_OPERATOR_NAME=Example Operator" \
   --env "STATIC_SERVER_VAR_OPERATOR_STREET=Example" \
   --env "STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE=Example" \
@@ -188,8 +188,8 @@ for code in en-US de-DE; do
     assert_contains "/$code/$page/" "Example Operator"
     assert_not_contains "/$code/$page/" "__ss_"
   done
-  assert_contains "/$code/privacy/" "37"
 done
+LANDING_IMAGE_URL="$base_url" pnpm --filter @gitcd/landing exec playwright test legal.spec.ts --project chromium --grep "each retention period"
 "$(dirname "$0")/image-memory.sh" "$container"
 
 if [[ $fail -ne 0 ]]; then

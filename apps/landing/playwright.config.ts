@@ -26,6 +26,7 @@ const operator = Object.fromEntries(
 const port = 4273
 // A second server for the same build with no setting at all: no legal link, no documentation link, no source link.
 const barePort = 4274
+const devURL = 'http://127.0.0.1:4275'
 
 export default defineConfig({
   testDir: 'e2e',
@@ -36,6 +37,12 @@ export default defineConfig({
   reporter: [['list']],
   use: { trace: 'off' },
   projects: [
+    {
+      name: 'dev',
+      testMatch: '**/legal.spec.ts',
+      grep: /without an operator/,
+      use: { ...devices['Desktop Chrome'], baseURL: devURL },
+    },
     {
       name: 'chromium',
       testIgnore: '**/bare.spec.ts',
@@ -48,6 +55,10 @@ export default defineConfig({
     },
   ],
   webServer: process.env.LANDING_IMAGE_URL ? [] : [
+    {
+      command: 'pnpm exec nuxt dev --host 127.0.0.1 --port 4275',
+      url: `${devURL}/en-US/imprint`,
+    },
     {
       command: 'python ../../scripts/site_server.py',
       url: `http://127.0.0.1:${port}/en-US`,

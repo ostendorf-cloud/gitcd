@@ -8,9 +8,9 @@ import {
   hetznerFileLockDaysPlaceholder,
   hetznerHostingPlaceholder,
   hetznerMailPlaceholder,
-  operatorPlaceholders,
   selfHostingPlaceholder,
 } from '#ui/operator'
+import { operator } from '../legal/operator'
 import { siteStorage } from '../legal/text'
 
 // The shared blocks in the order of the library. The deployment chooses the blocks on hosting,
@@ -24,7 +24,7 @@ useLegalHead('/privacy', () => t('privacy.title'), () => t('privacy.description'
   <CustomLegalPage
     :title="t('privacy.title')"
     :locale="locale"
-    :operator="operatorPlaceholders"
+    :operator="operator"
     :missing-label="t('legal.missing')"
     :german-to="switchLocalePath('de-DE')"
   >
@@ -41,7 +41,7 @@ useLegalHead('/privacy', () => t('privacy.title'), () => t('privacy.description'
       :file-lock-days="hetznerFileLockDaysPlaceholder"
       :files="t('privacy.files')"
     />
-    <LegalController :locale="locale" :operator="operatorPlaceholders" />
+    <LegalController :locale="locale" :operator="operator" />
     <LegalRights :locale="locale" />
     <LegalEncryption :locale="locale" :cloudflare="cloudflarePlaceholder" />
     <LegalLocalStorage :locale="locale">

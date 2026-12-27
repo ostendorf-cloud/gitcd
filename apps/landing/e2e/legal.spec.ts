@@ -56,14 +56,31 @@ const missing = {
 
 for (const locale of locales) {
   for (const name of ['imprint', 'privacy'] as const) {
-    test(`the ${name} page without an operator shows the title and one sentence in ${locale}`, async ({ page }) => {
-      const problems = await watch(page)
-      await page.goto(`${empty}/${locale}/${name}`)
+    test(`the ${name} page without an operator shows the title and one sentence in ${locale}`, async ({ page }, testInfo) => {
+      const dev = testInfo.project.name === 'dev'
+      const problems = dev ? [] : await watch(page)
+      await page.goto(`${dev ? '' : empty}/${locale}/${name}`)
+      await expect(page.getByRole('main')).toHaveText(`${titles[locale][name]} ${missing[locale]}`, { useInnerText: true })
       await expect(page.getByText(missing[locale])).toBeVisible()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titles[locale][name])
       await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(0)
       await expect(page.locator('[data-ss-operator]')).toHaveCount(0)
       expect(problems).toEqual([])
+    })
+  }
+
+  const imageURL = process.env.LANDING_IMAGE_URL
+  if (imageURL) {
+    test(`the image shows each retention period in ${locale}`, async ({ page }) => {
+      await page.goto(`${imageURL}/${locale}/privacy/`)
+      const paragraphs = page.locator('#copies-at-hetzner p')
+      const german = locale === 'de-DE'
+      await expect(paragraphs.filter({ hasText: german ? 'Sicherungen der Datenbank' : 'backups of the database' }))
+        .toContainText(german ? '37 Tage' : '37 days')
+      await expect(paragraphs.filter({ hasText: german ? 'Von diesen Dateien speichern wir Kopien' : 'We store copies of these files' }))
+        .toContainText(german ? '23 Tage' : '23 days')
+      await expect(paragraphs.filter({ hasText: german ? 'gesperrte Kopien' : 'locked copies' }))
+        .toContainText(german ? '14 Tage' : '14 days')
     })
   }
 
