@@ -51,8 +51,8 @@ def good_site() -> dict[str, Response]:
             f'<nav data-slot="breadcrumb">{section}</nav><footer><span>dev</span></footer>',
             site[path].headers,
         )
-    for path in ("/", "/de-DE/", "/en-US/", "/en-US/getting-started/install"):
-        target = smoke.DOC_REDIRECTS[path]
+    for path in ("/", "/de-DE/", "/en-US/", "/en-US/getting-started/install/"):
+        target = smoke.DOC_REDIRECTS[path if path in smoke.DOC_REDIRECTS else path.rstrip("/")]
         site[path] = Response(
             200, f'<meta http-equiv="refresh" content="0; url={target}"><a href="{target}">Go</a>'
         )
@@ -60,7 +60,12 @@ def good_site() -> dict[str, Response]:
         heading = "Was ist GitCD?" if language == "de-DE" else "What is GitCD?"
         if target == smoke.INSTALL:
             heading = "Install"
-        site[target] = Response(200, f'<html lang="{language}"><h1>{heading}</h1></html>')
+        page = site[target + "/"]
+        body = page.body.replace("<h1>x</h1>", f"<h1>{heading}</h1>")
+        site[target + "/"] = Response(200, f'<html lang="{language}">{body}</html>', page.headers)
+    # The image serves a folder under its path with a slash and redirects the path without it.
+    for path in [path for path in site if path.endswith("/") and path != "/"]:
+        site[path.rstrip("/")] = Response(301, headers={"location": path})
     return site
 
 
@@ -103,10 +108,16 @@ class Assertions(unittest.TestCase):
                 "expected refresh",
             ),
             ("missing link", "/de-DE/", page(""), "expected fallback"),
-            ("absent target", smoke.INSTALL, Response(404), "expected en-US"),
+            ("absent target", smoke.INSTALL + "/", Response(404), "expected en-US"),
+            (
+                "slash redirect to another page",
+                "/en-US" + smoke.INSTALL,
+                Response(301, headers={"location": "/"}),
+                "want status 200, got 301",
+            ),
             (
                 "wrong language",
-                smoke.INTRO,
+                smoke.HOME,
                 page('<html lang="de-DE"><h1>What is GitCD?</h1>'),
                 "expected en-US",
             ),
@@ -116,7 +127,7 @@ class Assertions(unittest.TestCase):
             ("page status", "/guides/examples/", page("<h1>", 500), "want status 200"),
             ("empty shell", "/reference/commands/", page(""), "holds no <h1"),
             ("placeholder", smoke.HOME, page("<h1>__ss_origin__"), "holds a placeholder"),
-            ("landing page", smoke.INTRO, page("<h1></h1><iframe></iframe>"), "holds an <iframe"),
+            ("landing page", smoke.HOME, page("<h1></h1><iframe></iframe>"), "holds an <iframe"),
             (
                 "relative canonical",
                 "/getting-started/install/",

@@ -95,16 +95,24 @@ def check_pages(fetch: Fetch) -> list[str]:
     return problems
 
 
+def fetch_page(fetch: Fetch, path: str) -> Response:
+    """The page at a path. The image answers a path without its last slash with a 301 to it."""
+    response = fetch(path)
+    if response.status == 301 and response.headers.get("location") == path + "/":
+        return fetch(path + "/")
+    return response
+
+
 def check_home(fetch: Fetch) -> list[str]:
     """Follow static entry points exactly as a browser without scripts would."""
     problems = []
     for path in ("/", "/de-DE/", "/en-US/", "/en-US" + INSTALL):
         target = DOC_REDIRECTS[path]
-        entry = fetch(path)
+        entry = fetch_page(fetch, path)
         if entry.status != 200:
             problems.append(f"GET {path}: want status 200, got {entry.status}")
         problems.extend(redirect_errors(path, entry.body, target))
-        page = fetch(target)
+        page = fetch_page(fetch, target)
         german = target.startswith("/de-DE/")
         language = "de-DE" if german else "en-US"
         heading = "Was ist GitCD?" if german else "What is GitCD?"
