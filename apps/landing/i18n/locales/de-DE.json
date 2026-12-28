@@ -1,15 +1,12 @@
 {
-  "app": {
-    "name": "gitcd"
-  },
   "meta": {
-    "title": "gitcd für deine Repositories und Git-Identitäten",
-    "description": "Mit gitcd legst du fest, wo deine Repositories liegen und welche Git-Identität du für welches Remote nutzt. Für Linux, macOS und Windows.",
-    "imageAlt": "gitcd mit der Überschrift „Jeder Klon am richtigen Ort, mit der passenden Git-Identität“"
+    "title": "{product} für deine Repositories und Git-Identitäten",
+    "description": "Mit {product} legst du fest, wo deine Repositories liegen und welche Git-Identität du für welches Remote nutzt. Für Linux, macOS und Windows.",
+    "imageAlt": "{product} mit der Überschrift „Jeder Klon am richtigen Ort, mit der passenden Git-Identität“"
   },
   "nav": {
     "label": "Hauptnavigation",
-    "home": "gitcd, zum Seitenanfang",
+    "home": "{product}, zum Seitenanfang",
     "docs": "Dokumentation",
     "repository": "Quellcode auf GitHub"
   },
@@ -27,27 +24,29 @@
   },
   "hero": {
     "title": "Jeder Klon am richtigen Ort, mit der passenden Git-Identität",
-    "lead": "Du bestimmst das Pfadlayout und die Git-Identität für jedes Remote. Um in der Shell ins Repository zu wechseln, reicht ein Teil des Namens.",
+    "lead": "Mit {product} bestimmst du das Pfadlayout und die Git-Identität für jedes Remote. Um in der Shell ins Repository zu wechseln, reicht ein Teil des Namens.",
     "docs": "Dokumentation lesen",
     "repository": "Quellcode ansehen",
-    "screenshotAlt": "Im Terminal klont gitcd zwei Repositories. gitcd list zeigt beide an, gitcd status den jeweiligen Branch und den Stand der Änderungen."
+    "screenshotAlt": "Im Terminal klont {product} zwei Repositories. gitcd list zeigt beide an, gitcd status den jeweiligen Branch und den Stand der Änderungen."
   },
   "install": {
     "label": "Installationswege",
     "homebrew": "Homebrew",
-    "winget": "winget",
-    "source": "Aus dem Quellcode",
     "homebrewNote": "macOS und Linux",
-    "wingetNote": "Windows · Noch nicht verfügbar",
-    "sourceNote": "Im geklonten Repository, mit installiertem mise",
-    "archives": "In der {link} erfährst du, wo du Release-Archive findest und wie du die Signatur prüfst.",
-    "archivesLink": "Installationsanleitung"
+    "archives": "Wie du die signierten Prüfsummen prüfst, steht in der {link}.",
+    "archivesLink": "Installationsanleitung",
+    "macos": "macOS",
+    "macosNote": "Öffne sh, Bash oder Zsh in einem leeren Ordner. Verschiebe danach gitcd von dort in einen Ordner in deinem PATH.",
+    "linux": "Linux",
+    "linuxNote": "Öffne sh, Bash oder Zsh in einem leeren Ordner. Verschiebe danach gitcd von dort in einen Ordner in deinem PATH.",
+    "windows": "Windows",
+    "windowsNote": "Starte in einem leeren Ordner. Verschiebe danach gitcd.exe von dort in einen Ordner in deinem PATH."
   },
   "features": {
-    "title": "Was gitcd macht",
+    "title": "Was {product} macht",
     "layout": {
       "title": "Ein einheitliches Pfadlayout",
-      "text": "clone berechnet den Zielpfad aus deiner Vorlage. Standardmäßig liegt der Klon unter ~/Code/github.com/owner/repo. Ist das Repository dort schon vorhanden, überspringt gitcd den Schritt."
+      "text": "clone berechnet den Zielpfad aus deiner Vorlage. Standardmäßig liegt der Klon unter ~/Code/github.com/owner/repo. Ist das Repository dort schon vorhanden, überspringt {product} den Schritt."
     },
     "jump": {
       "title": "Ein Teil des Namens genügt",
@@ -63,7 +62,7 @@
     },
     "systems": {
       "title": "Dein System, deine Shell",
-      "text": "gitcd läuft unter Linux, macOS und Windows. Die Shell-Integration gibt es für bash, zsh, fish und PowerShell."
+      "text": "{product} läuft unter Linux, macOS und Windows. Die Shell-Integration gibt es für bash, zsh, fish und PowerShell."
     }
   },
   "steps": {
@@ -71,7 +70,7 @@
     "shellLabel": "Shells",
     "shellNote": "Füge diese Zeile einmal in {file} ein.",
     "install": {
-      "title": "gitcd installieren",
+      "title": "{product} installieren",
       "text": "Wähle oben den Weg, der zu deinem System passt."
     },
     "shell": {
@@ -80,7 +79,7 @@
     },
     "clone": {
       "title": "Ein Repository klonen",
-      "text": "gitcd klont das Repository an den vorgesehenen Ort und wechselt ins Verzeichnis."
+      "text": "{product} klont das Repository an den vorgesehenen Ort und wechselt ins Verzeichnis."
     },
     "jump": {
       "title": "Zurück ins Repository",
@@ -89,11 +88,11 @@
   },
   "license": {
     "title": "Open Source für die Kommandozeile",
-    "text": "gitcd läuft direkt auf deinem Rechner. Du brauchst keinen eigenen Server. Der Quellcode steht unter der Apache-2.0-Lizenz.",
-    "security": "gitcd baut selbst keine Netzwerkverbindung auf, erfasst keine Nutzungsdaten und sucht nicht nach Updates. Bei clone und sync verbindet sich Git mit deinen Remotes. open öffnet die Seite im Browser. Mit cosign kannst du die Signatur der Prüfsummen verifizieren."
+    "text": "{product} läuft direkt auf deinem Rechner. Du brauchst keinen eigenen Server. Der Quellcode steht unter der Apache-2.0-Lizenz.",
+    "security": "{product} baut selbst keine Netzwerkverbindung auf, erfasst keine Nutzungsdaten und sucht nicht nach Updates. Bei clone und sync verbindet sich Git mit deinen Remotes. open öffnet die Seite im Browser. Mit cosign kannst du die Signatur der Prüfsummen verifizieren."
   },
   "cta": {
-    "title": "gitcd installieren"
+    "title": "{product} installieren"
   },
   "footer": {
     "label": "Fußzeile",
@@ -112,14 +111,19 @@
   },
   "privacy": {
     "title": "Datenschutzerklärung",
-    "description": "Was die Website und die Dokumentation von gitcd speichern und verarbeiten.",
+    "description": "Was die Website und die Dokumentation von {product} speichern und verarbeiten.",
     "files": "die Dateien dieser Website"
   },
   "imprint": {
     "title": "Impressum",
-    "description": "Impressum der Website von gitcd."
+    "description": "Impressum der Website von {product}."
   },
   "legal": {
     "missing": "Für diese Installation sind keine Angaben zum Betrieb hinterlegt."
+  },
+  "comparison": {
+    "title": "Wann lohnt sich {product}?",
+    "text": "Wechselst du zwischen privaten und beruflichen Projekten? Mit einer Konfiguration legst du fest, wo deine Klone liegen und welches Profil zu welchem Remote gehört. In der Shell reicht ein Teil des Namens zum Wechseln.",
+    "link": "Mit ghq und Git vergleichen"
   }
 }

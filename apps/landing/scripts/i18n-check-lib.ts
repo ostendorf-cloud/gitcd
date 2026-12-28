@@ -17,6 +17,7 @@ export type FindingKind =
   | 'undefined-key'
   | 'family'
   | 'fixed-text'
+  | 'copy'
 
 export interface Finding {
   kind: FindingKind
@@ -255,5 +256,21 @@ export function findFixedText(file: string, source: string): Finding[] {
     for (const child of node.children ?? []) visit(child)
   }
   visit(root)
+  return findings
+}
+
+/** Remove only the technical occurrences, so another spelling in the same line still fails. */
+export function checkCopy(where: string, text: string): Finding[] {
+  const prose = text
+    .replace(/\bgitcd (?:clone|list|status|cd|shell-init|function)\b|\bFunktion gitcd\b/g, '')
+    .replace(/\b(?:Move|Verschiebe danach) gitcd\b|\bgitcd\.(?:dev|exe|yaml)\b/g, '')
+    .replace(/(?:[/\\]|\bOstendorfCloud\.)gitcd\b/g, '')
+  const findings: Finding[] = []
+  if (prose.match(/\bgitcd\b/gi)?.some(name => name !== 'GitCD')) {
+    findings.push({ kind: 'copy', where, detail: 'Use GitCD for the product' })
+  }
+  if (/\b(?:mise|task|go\s+build|from\s+(?:the\s+)?source|source[ -]build|aus\s+(?:dem\s+)?quell(?:code|text)|selbst\s+(?:bauen|kompilieren)|quell(?:code|text)\s+(?:bauen|kompilieren))\b/i.test(text)) {
+    findings.push({ kind: 'copy', where, detail: 'Keep build instructions in the contributor guide' })
+  }
   return findings
 }

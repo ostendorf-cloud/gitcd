@@ -1,15 +1,12 @@
 {
-  "app": {
-    "name": "gitcd"
-  },
   "meta": {
-    "title": "gitcd: one path layout and one git identity per remote",
-    "description": "gitcd clones repositories into a predictable path layout, applies a git identity per remote and jumps to any of them from the shell. For Linux, macOS and Windows.",
-    "imageAlt": "The name gitcd and the line: Every clone in a predictable place, with the right identity"
+    "title": "{product}: one path layout and one git identity per remote",
+    "description": "{product} clones repositories into a predictable path layout, applies a git identity per remote and jumps to any of them from the shell. For Linux, macOS and Windows.",
+    "imageAlt": "The name {product} and the line: Every clone in a predictable place, with the right identity"
   },
   "nav": {
     "label": "Main",
-    "home": "gitcd, to the top of the page",
+    "home": "{product}, to the top of the page",
     "docs": "Documentation",
     "repository": "Source code on GitHub"
   },
@@ -27,27 +24,29 @@
   },
   "hero": {
     "title": "Every clone in a predictable place, with the right identity",
-    "lead": "gitcd clones repositories into a predictable path layout, applies a git identity per remote and jumps to any of them from the shell.",
+    "lead": "{product} clones repositories into a predictable path layout, applies a git identity per remote and jumps to any of them from the shell.",
     "docs": "Read the documentation",
     "repository": "View the source",
-    "screenshotAlt": "A terminal window. gitcd clone puts two repositories under the root, gitcd list names them and gitcd status shows their branch and state."
+    "screenshotAlt": "A {product} terminal window. gitcd clone puts two repositories under the root, gitcd list names them and gitcd status shows their branch and state."
   },
   "install": {
     "label": "Ways to install",
     "homebrew": "Homebrew",
-    "winget": "winget",
-    "source": "From source",
     "homebrewNote": "macOS and Linux",
-    "wingetNote": "Windows · Not available yet",
-    "sourceNote": "With mise installed, in a checkout of the repository",
-    "archives": "Release archives and the signature check are in the {link}.",
-    "archivesLink": "install guide"
+    "archives": "Learn how to verify signed checksums in the {link}.",
+    "archivesLink": "install guide",
+    "macos": "macOS",
+    "macosNote": "Use sh, Bash or Zsh in an empty directory. Move gitcd from there to a directory on your PATH.",
+    "linux": "Linux",
+    "linuxNote": "Use sh, Bash or Zsh in an empty directory. Move gitcd from there to a directory on your PATH.",
+    "windows": "Windows",
+    "windowsNote": "Start in an empty directory. Move gitcd.exe from there to a directory on your PATH."
   },
   "features": {
-    "title": "What gitcd does",
+    "title": "What {product} does",
     "layout": {
       "title": "One path layout",
-      "text": "clone puts a remote at a path rendered from a template, ~/Code/github.com/owner/repo by default, and does nothing when it is already there."
+      "text": "{product} places a clone at a path rendered from a template, ~/Code/github.com/owner/repo by default, and does nothing when it is already there."
     },
     "jump": {
       "title": "Jump by a partial name",
@@ -63,7 +62,7 @@
     },
     "systems": {
       "title": "Your system, your shell",
-      "text": "gitcd runs on Linux, macOS and Windows, and prints its shell integration for bash, zsh, fish and PowerShell."
+      "text": "{product} runs on Linux, macOS and Windows, and prints its shell integration for bash, zsh, fish and PowerShell."
     }
   },
   "steps": {
@@ -71,7 +70,7 @@
     "shellLabel": "Shells",
     "shellNote": "Add this line to {file} once.",
     "install": {
-      "title": "Install gitcd",
+      "title": "Install {product}",
       "text": "Pick the way that fits your system, above."
     },
     "shell": {
@@ -80,7 +79,7 @@
     },
     "clone": {
       "title": "Clone a repository",
-      "text": "gitcd clones it into the layout and moves you there."
+      "text": "{product} clones it into the layout and moves you there."
     },
     "jump": {
       "title": "Jump to it later",
@@ -89,11 +88,11 @@
   },
   "license": {
     "title": "Open source, nothing to host",
-    "text": "gitcd is licensed under Apache-2.0. It is a command line tool that runs on your machine, so there is no service to host.",
-    "security": "gitcd makes no connections of its own. It collects no telemetry and never checks for updates. With clone and sync, Git contacts your remotes. open launches your browser. You can verify the signed release checksums with cosign."
+    "text": "{product} is licensed under Apache-2.0. It is a command line tool that runs on your machine, so there is no service to host.",
+    "security": "{product} makes no connections of its own. It collects no telemetry and never checks for updates. With clone and sync, Git contacts your remotes. open launches your browser. You can verify the signed release checksums with cosign."
   },
   "cta": {
-    "title": "Install gitcd"
+    "title": "Install {product}"
   },
   "footer": {
     "label": "Footer",
@@ -112,14 +111,19 @@
   },
   "privacy": {
     "title": "Privacy policy",
-    "description": "What the website and the documentation of gitcd store and process.",
+    "description": "What the website and the documentation of {product} store and process.",
     "files": "the files of this website"
   },
   "imprint": {
     "title": "Imprint",
-    "description": "Imprint of the website of gitcd."
+    "description": "Imprint of the website of {product}."
   },
   "legal": {
     "missing": "No operator data is set for this installation."
+  },
+  "comparison": {
+    "title": "When is {product} useful?",
+    "text": "Switching between work and personal projects? Use one configuration for clone paths and identity profiles by remote. Jump to a checkout from your shell with part of its name.",
+    "link": "Compare with ghq and Git"
   }
 }

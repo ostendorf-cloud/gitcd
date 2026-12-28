@@ -1,14 +1,13 @@
 // Copyright 2026 Simon Ostendorf
 // SPDX-License-Identifier: Apache-2.0
 
+import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { cdCommand, cloneCommand, installWays, shells } from '../shared/content'
 import { locales } from '../shared/settings'
 
-// The content of the page: the texts in both languages and the commands, which must be the ones
-// of the README and of docs/01.getting-started/1.install.md.
 const localeDir = new URL('../i18n/locales/', import.meta.url).pathname
 const messages = (locale: string) => JSON.parse(readFileSync(join(localeDir, `${locale}.json`), 'utf8'))
 const repoFile = (name: string) => readFileSync(new URL(`../../../${name}`, import.meta.url), 'utf8')
@@ -24,25 +23,68 @@ function blockUnder(markdown: string, heading: string): string {
   return markdown.slice(from, markdown.indexOf('```', from))
 }
 
-describe('the install commands', () => {
-  const lines = (name: string) => install.split('\n').map((line) => line.trim()).filter((line) => line === name)
+// Execute the displayed commands offline. Only the CPU probe and external tools are stubs.
+function download(command: string, cpu: string, fail = false) {
+  if (command.includes('Invoke-WebRequest')) {
+    const script = `
+      function Invoke-WebRequest($url, $OutFile, $ErrorAction) {
+        Write-Output "$url $OutFile $ErrorAction"
+        ${fail ? "throw 'download failed'" : ''}
+      }
+      function Expand-Archive($path, $DestinationPath) { Write-Output "expand $path $DestinationPath" }
+      ${command.replace('[System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture', `[System.Runtime.InteropServices.Architecture]::${cpu}`)}
+    `
+    return spawnSync('pwsh', ['-NoProfile', '-Command', script], { encoding: 'utf8' })
+  }
+  return spawnSync('sh', ['-c', `
+    uname() { echo "${cpu}"; }
+    curl() { echo "$*"; return ${fail ? 1 : 0}; }
+    tar() { echo "tar $*"; }
+    ${command}
+  `], { encoding: 'utf8' })
+}
 
-  it('map every tab to a way in docs/01.getting-started/1.install.md', () => {
-    const ids = installWays.map((way) => way.id)
-    expect(ids).toEqual(['homebrew', 'winget', 'source'])
-    for (const heading of ['## Homebrew', '## winget', '## From source']) {
-      expect(install).toContain(`\n${heading}\n`)
+describe('the install commands', () => {
+  const [brew, mac, linux, windows] = installWays
+  it('matches the README and both installation guides', () => {
+    expect(installWays.map(way => way.id)).toEqual(['homebrew', 'macos', 'linux', 'windows'])
+    expect(readme).toContain(brew.command)
+    for (const guide of [install, repoFile('docs/de/01.getting-started/1.install.md')]) {
+      expect(blockUnder(guide, '## Homebrew').split('\n')[0]).toBe(brew.command)
+      for (const [heading, way] of [['macOS', mac], ['Linux', linux], ['Windows', windows]] as const) {
+        expect(blockUnder(guide, `### ${heading}`).trim()).toBe(way.command)
+      }
     }
   })
 
-  it('equal the lines of docs/01.getting-started/1.install.md and of the README', () => {
-    const [homebrew, winget, source] = installWays
-    expect(lines(homebrew.command)).toHaveLength(1)
-    expect(lines(winget.command)).toHaveLength(1)
-    expect(readme).toContain(homebrew.command)
-    expect(readme).toContain(winget.command)
-    expect(blockUnder(install, '## From source').trim()).toBe(source.command)
+  // Published v0.3.1 assets, checked against .goreleaser.yaml on 2026-12-28.
+  it.each([
+    [mac, 'x86_64', 'gitcd_darwin_amd64.tar.gz'],
+    [mac, 'arm64', 'gitcd_darwin_arm64.tar.gz'],
+    [linux, 'x86_64', 'gitcd_linux_amd64.tar.gz'],
+    [linux, 'aarch64', 'gitcd_linux_arm64.tar.gz'],
+    [windows, 'X64', 'gitcd_windows_amd64.zip'],
+    [windows, 'Arm64', 'gitcd_windows_arm64.zip'],
+  ] as const)('downloads and extracts %s for %s', (way, cpu, archive) => {
+    const result = download(way.command, cpu)
+    expect(result.status, result.stderr).toBe(0)
+    const url = `https://github.com/ostendorf-cloud/gitcd/releases/latest/download/${archive}`
+    expect(result.stdout.trim().split(/\r?\n/)).toEqual(archive.endsWith('.zip')
+      ? [`${url} ${archive} Stop`, `expand ${archive} .`]
+      : [`-fLSsO ${url}`, `tar -xzf ${archive}`])
   })
+
+  for (const way of [mac, linux, windows]) {
+    it(`stops on an unsupported CPU or download error on ${way.id}`, () => {
+      const unsupported = download(way.command, way === windows ? 'X86' : 'mips')
+      expect(unsupported.status).not.toBe(0)
+      expect(unsupported.stdout).toBe('')
+      const failed = download(way.command, way === windows ? 'X64' : 'x86_64', true)
+      expect(failed.status).not.toBe(0)
+      expect(failed.stdout).toContain('https://')
+      expect(failed.stdout).not.toMatch(/tar -|expand /)
+    }, 15000)
+  }
 })
 
 describe('the shell commands', () => {
@@ -83,9 +125,10 @@ describe('the message files', () => {
     )
   })
 
-  it('have no comparison section: the docs page for it does not exist yet', () => {
+  it('invite readers to compare the tools in both languages', () => {
     for (const locale of locales) {
-      expect(Object.keys(messages(locale))).not.toContain('comparison')
+      expect(messages(locale).comparison.link).toContain('ghq')
+      expect(messages(locale).comparison.title).toContain('{product}')
     }
   })
 

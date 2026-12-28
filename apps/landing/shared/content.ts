@@ -1,13 +1,37 @@
 // Copyright 2026 Simon Ostendorf
 // SPDX-License-Identifier: Apache-2.0
 
-// The commands the page shows. They are the lines of README.md and docs/01.getting-started/1.install.md, and
-// tests/content.test.ts compares them with those files.
+import { releaseBase } from './settings.ts'
+
+function unixDownload(os: 'darwin' | 'linux') {
+  return `(
+  case "$(uname -m)" in
+    x86_64) arch=amd64 ;;
+    arm64|aarch64) arch=arm64 ;;
+    *) echo "Unsupported CPU" >&2; exit 1 ;;
+  esac
+  archive="gitcd_${os}_\${arch}.tar.gz"
+  curl -fLSsO "${releaseBase}/$archive" &&
+    tar -xzf "$archive"
+)`
+}
+
+const windowsDownload = `& {
+  $arch = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) {
+    'X64' { 'amd64' }
+    'Arm64' { 'arm64' }
+    default { throw 'Unsupported CPU' }
+  }
+  $archive = "gitcd_windows_\${arch}.zip"
+  Invoke-WebRequest "${releaseBase}/$archive" -OutFile $archive -ErrorAction Stop
+  Expand-Archive $archive -DestinationPath .
+}`
 
 export const installWays = [
   { id: 'homebrew', command: 'brew install ostendorf-cloud/tap/gitcd' },
-  { id: 'winget', command: 'winget install OstendorfCloud.gitcd' },
-  { id: 'source', command: 'mise trust\nmise install\ntask build' },
+  { id: 'macos', command: unixDownload('darwin') },
+  { id: 'linux', command: unixDownload('linux') },
+  { id: 'windows', command: windowsDownload },
 ] as const
 export type InstallId = (typeof installWays)[number]['id']
 

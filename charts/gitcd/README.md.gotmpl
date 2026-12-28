@@ -1,8 +1,8 @@
-# gitcd chart
+# GitCD chart
 
 {{ template "chart.description" . }}
 
-The chart deploys the landing page and the documentation of gitcd. Each is an image that starts from the static-server base image, so each runs read-only as user 65532 and needs no volume. Both are on by default and each can be turned off.
+The chart deploys the landing page and the documentation of GitCD. Each is an image that starts from the static-server base image, so each runs read-only as user 65532 and needs no volume. Both are on by default and each can be turned off.
 
 Neither routing resource is created by default. Turn on `ingressEnabled` or `httpRouteEnabled` and give each component a host, with the documentation at the root of its host. The public address of each site is a setting of the running image, so one image runs in every layout.
 

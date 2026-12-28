@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 apiVersion: v2
 name: gitcd
-description: The landing page and the documentation of gitcd, as two sites. It does not deploy the CLI.
+description: The landing page and the documentation of GitCD, as two sites. It does not deploy the CLI.
 type: application
 # The release sets version and appVersion to the release version.
 version: 0.3.1

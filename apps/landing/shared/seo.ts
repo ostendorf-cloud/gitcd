@@ -1,10 +1,8 @@
 // Copyright 2026 Simon Ostendorf
 // SPDX-License-Identifier: Apache-2.0
 
-import { defaultLocale, locales, pageUrl, type Settings } from './settings'
+import { defaultLocale, locales, pageUrl, siteName, type Settings } from './settings'
 
-/** The name of the product the site is about. */
-export const siteName = 'gitcd'
 export const licenseUrl = 'https://www.apache.org/licenses/LICENSE-2.0'
 
 // The head of a page and the two files for search engines. Pure functions, so tests can read them.

@@ -35,6 +35,9 @@ const defaults: Settings = {
   basePath: '',
 }
 
+export const siteName = 'GitCD'
+export const releaseBase = `${defaults.repositoryUrl}/releases/latest/download`
+
 // The environment variable of each setting.
 export const variables: Record<keyof Settings, string> = {
   siteUrl: 'SITE_URL',

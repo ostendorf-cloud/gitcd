@@ -71,7 +71,7 @@ describe('structured data', () => {
     const [software, source] = data['@graph']
     expect(software).toMatchObject({
       '@type': 'SoftwareApplication',
-      name: 'gitcd',
+      name: 'GitCD',
       description: 'Beschreibung',
       url: 'https://gitcd.dev/de-DE',
       inLanguage: 'de-DE',

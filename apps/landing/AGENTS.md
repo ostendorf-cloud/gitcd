@@ -30,10 +30,11 @@ the one of `ostendorf.dev`.
 
 - Every text is a message key in `i18n/locales/en-US.json` and `de-DE.json`. German uses the du
   form. `task check:landing-i18n` fails a missing or unused key and a fixed text in a template.
-- A fact on the page is a fact of `README.md` or `docs/`. The commands in `shared/content.ts`
-  equal the lines of `README.md` and `docs/01.getting-started/1.install.md`, and
-  `tests/content.test.ts` compares them.
-- The page has no comparison section until the docs page for it exists.
+- A fact on the page is a fact of `README.md` or `docs/`.
+  `tests/content.test.ts` checks the quick start and Homebrew command against the README
+  and all install commands against the English and German installation guides.
+- The comparison section links to the guide in the current language. Omit the section when
+  `DOCS_URL` is empty.
 
 ## The screenshot and the pictures for link previews
 

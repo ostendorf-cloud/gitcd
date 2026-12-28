@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  checkCopy,
   checkFamilies,
   compareLocales,
   findCalledKeys,
@@ -186,5 +187,22 @@ describe('findFixedText', () => {
 
   it('allows marks without letters', () => {
     expect(findFixedText('A.vue', wrap('<p>#{{ n }} · {{ m }}</p>'))).toEqual([])
+  })
+})
+
+describe('landing copy', () => {
+  it.each([
+    'Install gitcd', 'Gitcd installieren', 'gitcd list works with gitcd', 'Use mise', 'task build',
+    'Build from source', 'Source build', 'Quellcode kompilieren', 'Aus dem Quellcode', 'selbst kompilieren', 'go build ./cmd/gitcd',
+  ])('reports %s at the offending key or command', (text) => {
+    expect(checkCopy('where', text)).toContainEqual(expect.objectContaining({ where: 'where' }))
+  })
+
+  it.each([
+    'GitCD', 'gitcd list and gitcd status', 'the gitcd function', 'Funktion gitcd', '~/.gitcd.yaml',
+    'docs.gitcd.dev', 'ostendorf-cloud/tap/gitcd', 'OstendorfCloud.gitcd', 'gitcd shell-init fish | source',
+    'Open source', 'Quellcode ansehen', 'https://github.com/ostendorf-cloud/gitcd',
+  ])('allows %s', (text) => {
+    expect(checkCopy('where', text)).toEqual([])
   })
 })

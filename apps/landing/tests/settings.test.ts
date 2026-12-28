@@ -2,9 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest'
-import { normalizeUrl, pageUrl, readSettings, variables } from '../shared/settings'
+import { normalizeUrl, pageUrl, readSettings, releaseBase, variables } from '../shared/settings'
 
 describe('readSettings', () => {
+  it('keeps downloads on the release host when the repository link points to a mirror', () => {
+    const settings = readSettings({ REPOSITORY_URL: 'https://mirror.example.com/gitcd' })
+    expect(settings.repositoryUrl).toBe('https://mirror.example.com/gitcd')
+    expect(releaseBase).toBe('https://github.com/ostendorf-cloud/gitcd/releases/latest/download')
+  })
+
   it('has the public repository and the docs folder as defaults and no legal link', () => {
     expect(readSettings({})).toEqual({
       siteUrl: 'https://gitcd.dev',
