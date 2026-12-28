@@ -104,11 +104,14 @@ task image:docs      # the docs image as gitcd-docs:local, needs a container eng
   and `check:commit-signoff` (a range of commits, `BASE` and `HEAD` default to `origin/main` and
   `HEAD`) and `check:commit-signatures` (asks GitHub whether it verified every commit of a pull
   request, and does nothing outside one).
-- Two checks cover the docs app: `check:docs-build` (the static export builds and holds its
-  pages) and `check:docs-report` (`duxt report` has no error and no warning, through
+- Two checks cover the docs app: `check:docs-build` (the static export holds its pages,
+  redirects, sitemaps, search and `llms.txt` entries, and passes the Chromium tests) and
+  `check:docs-report` (`duxt report` has no error and no warning, through
   `apps/docs/scripts/check-report.mjs`, since `duxt report` exits 0 on a warning). Both read the one
   build of `build:docs`. `check:docs-image-smoke` (`scripts/smoke_test_docs_image.py`) starts
-  the docs image and asserts what it serves.
+  the docs image and asserts what it serves. The Chromium tests of the docs live in
+  `apps/landing/e2e-docs/` with `apps/landing/playwright.docs.config.ts`, because they use the
+  Playwright installation of the landing app.
 - `scripts/site_build.py` builds and verifies both the site and the docs, each with the
   placeholders of `build/<name>/build.env`.
 - Six checks cover the site: `check:landing-lint`, `check:landing-typecheck`, `check:landing-test`,

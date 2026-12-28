@@ -322,7 +322,7 @@ tasks:
       - python scripts/site_build.py build docs
 
   check:docs-build:
-    desc: The user documentation builds as a static site and holds the page of every section
+    desc: The static documentation holds its pages, redirects, sitemaps and search indexes, and passes its browser tests
     deps: [build:docs, install:web-browsers]
     cmds:
       - python scripts/site_build.py verify docs
