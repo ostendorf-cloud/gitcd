@@ -14,6 +14,18 @@ from unittest.mock import patch
 from scripts import publish_sites as sites
 
 A, B, C, D, INDEX = ["sha256:" + letter * 64 for letter in "abcde"]
+# Buildx v0.39.1, docker buildx imagetools create --metadata-file
+# Two OCI manifests by digest in a local Distribution v3.1.5 registry.
+CREATE_METADATA = json.dumps(
+    {
+        "containerimage.descriptor": {
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "digest": INDEX,
+            "size": 645,
+        },
+        "image.name": "127.0.0.1:59910/probe/image",
+    }
+)
 LANDING = "ghcr.io/ostendorf-cloud/gitcd-landing"
 DOCS = "ghcr.io/ostendorf-cloud/gitcd-docs"
 CHART = "ghcr.io/ostendorf-cloud/charts/gitcd"
@@ -73,7 +85,7 @@ class PublishTests(unittest.TestCase):
         self.errors: dict[str, str] = {}
         self.lookup: str | None = None
         self.verify: list[str] = []
-        self.metadata = json.dumps({"containerimage.digest": INDEX})
+        self.metadata = CREATE_METADATA
         self.package = "gitcd-0.3.1.tgz"
         self.push = f"Pushed: {CHART}:0.3.1\nDigest: {INDEX}\n"
         self.manifests = [
@@ -210,14 +222,21 @@ class PublishTests(unittest.TestCase):
         for data in [
             "{}",
             "invalid",
-            f'{{"containerimage.digest":"{A} {B}"}}',
-            f'{{"containerimage.digest":"{A}","containerimage.digest":"{B}"}}',
+            json.dumps({"containerimage.digest": INDEX}),
+            '{"containerimage.descriptor":"sensitive diagnostic"}',
+            '{"containerimage.descriptor":{}}',
+            '{"containerimage.descriptor":{"digest":123}}',
+            json.dumps({"containerimage.descriptor": {"digest": "sha256:" + "E" * 64}}),
+            json.dumps({"containerimage.descriptor": {"digest": INDEX[:-1]}}),
+            f'{{"containerimage.descriptor":{{"digest":"{A}","digest":"{B}"}}}}',
+            f'{{"containerimage.descriptor":{{}},"containerimage.descriptor":{{"digest":"{B}"}}}}',
         ]:
             with self.subTest(data=data):
                 self.metadata = data
                 self.invoke("merge", 1)
                 self.assertEqual(len(self.calls), 1)
-        self.metadata = json.dumps({"containerimage.digest": INDEX})
+                self.assertEqual(self.calls[0][:4], [*sites.TOOLS, "create"])
+        self.metadata = CREATE_METADATA
         self.errors["create"] = "sensitive diagnostic"
         self.invoke("merge", 1)
         self.assertEqual(len(self.calls), 1)
