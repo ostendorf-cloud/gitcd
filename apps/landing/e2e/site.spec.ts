@@ -4,6 +4,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
+import { installWays } from '../shared/content'
+
 const locales = [
   {
     code: 'en-US',
@@ -15,7 +17,7 @@ const locales = [
     imprint: /Imprint/,
     privacy: /Privacy/,
     source: 'GitHub',
-    sections: ['What gitcd does', 'How it works', 'Open source, nothing to host', 'Install gitcd'],
+    sections: ['What GitCD does', 'How it works', 'When is GitCD useful?', 'Open source, nothing to host', 'Install GitCD'],
     otherName: 'Deutsch',
     otherPath: '/de-DE/',
   },
@@ -29,7 +31,7 @@ const locales = [
     imprint: /Impressum/,
     privacy: /Datenschutz/,
     source: 'GitHub',
-    sections: ['Was gitcd macht', 'So funktioniert es', 'Open Source für die Kommandozeile', 'gitcd installieren'],
+    sections: ['Was GitCD macht', 'So funktioniert es', 'Wann lohnt sich GitCD?', 'Open Source für die Kommandozeile', 'GitCD installieren'],
     otherName: 'English',
     otherPath: '/en-US/',
   },
@@ -46,8 +48,12 @@ for (const locale of locales) {
     test('shows the headline and the sections in order', async ({ page }) => {
       await page.goto(`/${locale.code}/`)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.title)
+      await expect(page).toHaveTitle(/GitCD/)
+      await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'GitCD')
+      await expect(page.getByRole('banner')).toContainText('GitCD')
+      await expect(page.getByRole('contentinfo')).toContainText('GitCD')
       const headings = await page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents()
-      expect(headings.slice(0, 4)).toEqual(locale.sections)
+      expect(headings).toEqual(locale.sections)
     })
 
     test('has the header in the order of the skill, with the flag of the language', async ({ page }) => {
@@ -70,7 +76,11 @@ for (const locale of locales) {
       await expect(header.getByRole('link', { name: locale.docs })).toHaveAttribute('href', 'https://docs.example.com')
       await expect(page.getByRole('main').getByRole('link', { name: locale.installGuide })).toHaveAttribute(
         'href',
-        'https://docs.example.com/getting-started/install',
+        `https://docs.example.com${locale.code === 'de-DE' ? '/de-DE' : ''}/getting-started/install`,
+      )
+      await expect(page.getByRole('link', { name: /ghq/ })).toHaveAttribute(
+        'href',
+        `https://docs.example.com${locale.code === 'de-DE' ? '/de-DE' : ''}/guides/comparison`,
       )
       const footer = page.getByRole('contentinfo')
       await expect(footer.getByRole('link', { name: locale.imprint })).toHaveAttribute(
@@ -90,12 +100,18 @@ for (const locale of locales) {
 
     test('switches the install way and the shell', async ({ page }) => {
       await page.goto(`/${locale.code}/`)
-      const hero = page.getByRole('region').first()
-      await expect(hero.getByText('brew install ostendorf-cloud/tap/gitcd')).toBeVisible()
-      await expect(async () => {
-        await hero.getByRole('tab', { name: 'winget' }).click()
-        await expect(hero.getByText('winget install OstendorfCloud.gitcd')).toBeVisible({ timeout: 1000 })
-      }).toPass({ timeout: 15_000 })
+      for (const section of ['hero', 'cta']) {
+        const region = page.locator(`[aria-labelledby="${section}-title"]`)
+        const tabs = region.getByRole('tab')
+        await expect(tabs).toHaveText(['Homebrew', 'macOS', 'Linux', 'Windows'])
+        for (const [index, way] of installWays.entries()) {
+          await expect(async () => {
+            await tabs.nth(index).click()
+            await expect(region.getByRole('tabpanel').locator('code')).toHaveText(way.command, { timeout: 1000 })
+          }).toPass({ timeout: 15_000 })
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+        }
+      }
       await page.getByRole('tab', { name: 'fish' }).click()
       await expect(page.getByText('gitcd shell-init fish | source')).toBeVisible()
     })

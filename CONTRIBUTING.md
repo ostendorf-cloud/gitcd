@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for considering a contribution to gitcd.
+Thank you for considering a contribution to GitCD.
 
 ## Set up
 
@@ -14,6 +14,8 @@ task setup   # mise install, the pinned toolchain, and git config core.hooksPath
 
 ## Development
 
+[Build GitCD from source](docs/02.guides/3.contributing.md).
+
 ```sh
 task --list                                  # one target per check, and the build tasks
 task build                                   # bin/gitcd
@@ -22,7 +24,7 @@ task run -- clone --dry-run github.com/acme/widget
 
 - Supported systems are Linux, macOS and Windows. CI runs the Go tests on all three. Every other
   check runs on Linux only.
-- gitcd runs `git` for every command that touches a repository, so the tests generate their
+- GitCD runs `git` for every command that touches a repository, so the tests generate their
   repositories under a temporary directory and need no network.
 - Standard library plus `gopkg.in/yaml.v3`. A new dependency needs a reason in the pull request.
 

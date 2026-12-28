@@ -8,6 +8,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  checkCopy,
   compareLocales,
   findFixedText,
   findUndefinedKeys,
@@ -19,6 +20,10 @@ import {
   type Locale,
   type Messages,
 } from './i18n-check-lib.ts'
+
+import { siteName } from '../shared/settings.ts'
+import { siteStorage } from '../app/legal/text.ts'
+import { cdCommand, cloneCommand, installWays, shells } from '../shared/content.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const sourceLocale = 'en-US'
@@ -51,12 +56,27 @@ const codeFiles = (await walk(join(root, 'app'))).filter((file) => /\.(vue|ts)$/
 const sources = await Promise.all(codeFiles.map((file) => readFile(file, 'utf8')))
 
 const findings: Finding[] = [
+  ...checkCopy('siteName', siteName),
   ...compareLocales(
     source,
     locales.filter((locale) => locale !== source),
   ),
   ...findUnused(sourceKeys, findUsage(sources, sourceKeys)),
 ]
+for (const { name, messages } of locales) {
+  for (const [key, text] of Object.entries(messages)) findings.push(...checkCopy(`${name}.${key}`, text))
+}
+for (const [name, paragraphs] of Object.entries(siteStorage)) {
+  paragraphs.forEach((text, index) => findings.push(...checkCopy(`${name}.siteStorage.${index}`, text)))
+}
+for (const { id, command } of [
+  ...installWays,
+  ...shells,
+  { id: 'clone', command: cloneCommand },
+  { id: 'cd', command: cdCommand },
+]) {
+  findings.push(...checkCopy(`command.${id}`, command))
+}
 const defined = new Set(sourceKeys)
 codeFiles.forEach((file, index) => {
   const text = sources[index] ?? ''
@@ -66,6 +86,7 @@ codeFiles.forEach((file, index) => {
 })
 
 const titles: Record<FindingKind, string> = {
+  copy: 'Landing copy',
   missing: 'Missing key',
   unknown: 'Key not in the source locale',
   empty: 'Empty text',

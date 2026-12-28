@@ -11,7 +11,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
-import { locales } from '../shared/settings.ts'
+import { locales, siteName } from '../shared/settings.ts'
 import { ogHeight, ogName, ogWidth } from '../shared/og.ts'
 
 const outDir = fileURLToPath(new URL('../public/og', import.meta.url))
@@ -52,10 +52,9 @@ ${lines(headline)
 await mkdir(outDir, { recursive: true })
 for (const locale of locales) {
   const messages = JSON.parse(await readFile(join(localeDir, `${locale}.json`), 'utf8')) as {
-    app: { name: string }
     hero: { title: string }
   }
   const target = join(outDir, ogName(locale))
-  await sharp(Buffer.from(svg(messages.app.name, messages.hero.title))).png({ compressionLevel: 9 }).toFile(target)
+  await sharp(Buffer.from(svg(siteName, messages.hero.title))).png({ compressionLevel: 9 }).toFile(target)
   console.log(`og-image: ${locale} -> ${target}`)
 }

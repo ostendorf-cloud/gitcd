@@ -137,6 +137,8 @@ for (const locale of locales) {
         for (const path of ['', '/imprint', '/privacy']) {
           await page.goto(`/${locale}${path}`)
           await hydrated(page)
+          await expect(page).toHaveTitle(/GitCD/)
+          await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /GitCD/)
           const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
           expect(sideways, `${path} scrolls sideways`).toBeLessThanOrEqual(0)
           const result = await new AxeBuilder({ page }).analyze()

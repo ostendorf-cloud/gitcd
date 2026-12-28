@@ -1,6 +1,8 @@
 // Copyright 2026 Simon Ostendorf
 // SPDX-License-Identifier: Apache-2.0
 
+import { siteName } from '../../shared/settings'
+
 import { ogHeight, ogPath, ogWidth } from '../../shared/og'
 import { buildHead } from '../../shared/seo'
 
@@ -13,13 +15,13 @@ export function useLegalHead(path: string, title: () => string, description: () 
       settings,
       locale: locale.value,
       path,
-      title: `${title()} | ${t('app.name')}`,
+      title: `${title()} | ${siteName}`,
       description: description(),
       image: {
         url: `${settings.siteUrl}${ogPath(locale.value)}`,
         width: ogWidth,
         height: ogHeight,
-        alt: t('meta.imageAlt'),
+        alt: t('meta.imageAlt', { product: siteName }),
       },
     }),
   )

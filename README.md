@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD013 MD033 MD036 MD041 -->
 <div align="center">
 
-# <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/wordmark-dark.svg">![gitcd](.github/assets/wordmark.svg)</picture>
+# <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/wordmark-dark.svg">![GitCD](.github/assets/wordmark.svg)</picture>
 
 **Clones repositories into a predictable path layout, applies a git identity per remote and jumps to any of them from the shell**
 
@@ -19,7 +19,7 @@
 
 ## ✨ What it is
 
-gitcd is a command line tool for Linux, macOS and Windows. It keeps every clone under one root, at a
+GitCD is a command line tool for Linux, macOS and Windows. It keeps every clone under one root, at a
 path rendered from a template, `~/Code/github.com/owner/repo` by default.
 
 - `clone` puts a remote at that path and does nothing when it is already there. It accepts an SSH
@@ -33,23 +33,21 @@ path rendered from a template, `~/Code/github.com/owner/repo` by default.
 - `list`, `status` and `sync` work on every repository under the root, and `adopt` moves an existing
   clone into the layout.
 
-If you only want the layout, `ghq` does that and has no configuration to learn. If one directory per
-identity is enough for you, plain `git clone` with an `includeIf "gitdir:"` block in `~/.gitconfig`
-covers the identity part without a tool. gitcd pays off when the identity depends on the remote, not
-on the directory, or when you want the layout, the identity and the shell jump from one configuration.
+Use GitCD when you switch between work and personal repositories and want one configuration
+for clone paths, identity profiles and shell navigation.
+[Compare GitCD with ghq and Git conditional includes](https://docs.gitcd.dev/guides/comparison).
 
-gitcd opens no network connections of its own. It collects no telemetry and never checks for updates.
+GitCD opens no network connections of its own. It collects no telemetry and never checks for updates.
 With `clone` and `sync`, Git contacts your remotes. `open` opens the page in your browser.
 
 ## 📦 Install
 
 ```sh
 brew install ostendorf-cloud/tap/gitcd      # macOS and Linux
-winget install OstendorfCloud.gitcd         # Windows, not available yet
 ```
 
-A release archive, a signature check and a build from source are in
-[the install page](https://docs.gitcd.dev/getting-started/install). gitcd runs `git`
+[Download a binary for macOS, Linux or Windows and verify its signed checksums](https://docs.gitcd.dev/getting-started/install).
+GitCD runs `git`
 for every command that touches a repository.
 
 ## 🚀 Quick start
@@ -97,6 +95,7 @@ cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$iss
 
 ## 🤝 Contributing
 
+[Build GitCD from source](https://docs.gitcd.dev/guides/contributing).
 [CONTRIBUTING.md](CONTRIBUTING.md) covers setting up the repository, the checks and the commit
 rules. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 

@@ -1,6 +1,8 @@
 // Copyright 2026 Simon Ostendorf
 // SPDX-License-Identifier: Apache-2.0
 
+import { siteName } from '../shared/settings.ts'
+
 // `task landing:screenshot`: makes the picture of the hero, a terminal window with the real output of gitcd.
 //
 // 1. It builds the CLI from this checkout.
@@ -128,7 +130,7 @@ try {
     .sign { color: #4cc3cf; }
     .output { color: #b4bec6; }
   </style></head><body><div class="window">
-    <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span><span class="title">gitcd</span></div>
+    <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span><span class="title">${siteName}</span></div>
     <div class="content">${body}</div>
   </div></body></html>`
 

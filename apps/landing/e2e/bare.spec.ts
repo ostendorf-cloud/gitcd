@@ -12,6 +12,7 @@ for (const code of ['en-US', 'de-DE']) {
     for (const text of ['github.com', 'docs.example.com', 'legal.example.com']) {
       await expect(page.locator(`a[href*="${text}"]`)).toHaveCount(0)
     }
+    await expect(page.locator('#comparison-title')).toHaveCount(0)
     const header = page.getByRole('banner')
     await expect(header.getByRole('link')).toHaveCount(1)
     const footer = page.getByRole('contentinfo')
