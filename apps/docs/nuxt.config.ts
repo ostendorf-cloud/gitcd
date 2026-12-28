@@ -1,6 +1,8 @@
 // Copyright 2026 Simon Ostendorf
 // SPDX-License-Identifier: Apache-2.0
 
+import { productName } from './brand'
+
 // The address of the site. The build of the image passes a placeholder of static-server
 // (build/docs/build.env), and static-server writes the real address into the files.
 const siteUrl = process.env.DOCS_SITE_URL || 'https://docs.gitcd.dev'
@@ -21,7 +23,7 @@ export default defineNuxtConfig({
 
   // The origin of the site: canonical links and the sitemap need it. Without the base address of
   // i18n the canonical link is relative.
-  site: { url: siteUrl, name: 'gitcd' },
+  site: { url: siteUrl, name: productName },
   // The layer defaults to en-GB, the English of these pages is en-US.
   i18n: {
     detectBrowserLanguage: false,

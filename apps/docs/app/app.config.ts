@@ -1,15 +1,17 @@
 // Copyright 2026 Simon Ostendorf
 // SPDX-License-Identifier: Apache-2.0
 
+import { productName } from '../brand'
+
 // Everything the theme shows is data. The pages come from the docs folder at the root of the
 // repository, German pages from docs/de.
 export default defineAppConfig({
   duxt: {
-    title: 'gitcd',
-    organization: { name: 'gitcd' },
+    title: productName,
+    organization: { name: productName },
     // The root of the host is docs/index.md, not the landing page of the layer.
     deployment: 'docs',
-    logo: { src: '/favicon.svg', alt: 'gitcd' },
+    logo: { src: '/favicon.svg', alt: productName },
     locales: ['en-US', 'de-DE'],
     sourceOptions: { defaultLocale: 'en-US' },
     sources: [
