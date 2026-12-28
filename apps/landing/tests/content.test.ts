@@ -12,7 +12,7 @@ const localeDir = new URL('../i18n/locales/', import.meta.url).pathname
 const messages = (locale: string) => JSON.parse(readFileSync(join(localeDir, `${locale}.json`), 'utf8'))
 const repoFile = (name: string) => readFileSync(new URL(`../../../${name}`, import.meta.url), 'utf8')
 const readme = repoFile('README.md')
-const install = repoFile('docs/01.getting-started/1.install.md')
+const install = repoFile('docs/01.getting-started/2.install.md')
 
 /** The text of the first fenced block below a heading of a Markdown file. */
 function blockUnder(markdown: string, heading: string): string {
@@ -49,7 +49,7 @@ describe('the install commands', () => {
   it('matches the README and both installation guides', () => {
     expect(installWays.map(way => way.id)).toEqual(['homebrew', 'macos', 'linux', 'windows'])
     expect(readme).toContain(brew.command)
-    for (const guide of [install, repoFile('docs/de/01.getting-started/1.install.md')]) {
+    for (const guide of [install, repoFile('docs/de/01.getting-started/2.install.md')]) {
       expect(blockUnder(guide, '## Homebrew').split('\n')[0]).toBe(brew.command)
       for (const [heading, way] of [['macOS', mac], ['Linux', linux], ['Windows', windows]] as const) {
         expect(blockUnder(guide, `### ${heading}`).trim()).toBe(way.command)

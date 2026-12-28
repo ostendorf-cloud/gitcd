@@ -7,7 +7,7 @@ on:
     types: [labeled, unlabeled]
   # Pushes the formula of an already published release to the tap, for when
   # the run that released it is gone. Runs the homebrew job alone, from the
-  # default branch. See docs/01.getting-started/1.install.md.
+  # default branch. See docs/02.guides/4.releases.md.
   workflow_dispatch:
     inputs:
       tag:
@@ -309,7 +309,7 @@ jobs:
   # anything but a plain vMAJOR.MINOR.PATCH tag and the release's own flag
   # again. The job is idempotent: a version that is in winget-pkgs already, or
   # has an open, merged or closed pull request, opens no second one. A failure
-  # leaves the release as it is. The manual steps in docs/01.getting-started/1.install.md stay as the
+  # leaves the release as it is. The manual steps in docs/02.guides/4.releases.md stay as the
   # fallback.
   winget-submit:
     needs: [release, winget-test]
@@ -380,6 +380,6 @@ jobs:
             echo >>"${GITHUB_STEP_SUMMARY}"
             {
               echo "The release is untouched. Re-run the failed jobs, or submit by hand."
-              echo "The steps are at https://docs.gitcd.dev/getting-started/install."
+              echo "The steps are at https://docs.gitcd.dev/guides/releases."
             } >>"${GITHUB_STEP_SUMMARY}"
           fi
