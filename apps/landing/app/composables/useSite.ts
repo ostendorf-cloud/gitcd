@@ -16,9 +16,10 @@ export function useSiteSettings(): Settings {
 // comments stay. An empty `v-if` expects a comment that is not there, and the hydration breaks.
 export function useSiteLinks() {
   const settings = useSiteSettings()
+  const { locale } = useI18n()
   const list = (address: string | null) => (address ? [address] : [])
   return computed(() => ({
-    docs: list(settings.docsUrl),
+    docs: list(settings.docsUrl).map(url => locale.value === 'de-DE' ? `${url}/de-DE` : url),
     repository: list(settings.repositoryUrl),
     license: list(settings.repositoryUrl && `${settings.repositoryUrl}/blob/main/LICENSE`),
     // The legal pages have no default: no address, no link.
