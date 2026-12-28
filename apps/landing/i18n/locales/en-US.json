@@ -36,9 +36,9 @@
     "archives": "Learn how to verify signed checksums in the {link}.",
     "archivesLink": "install guide",
     "macos": "macOS",
-    "macosNote": "Start in an empty directory. Move gitcd from there to a directory on your PATH.",
+    "macosNote": "Use sh, Bash or Zsh in an empty directory. Move gitcd from there to a directory on your PATH.",
     "linux": "Linux",
-    "linuxNote": "Start in an empty directory. Move gitcd from there to a directory on your PATH.",
+    "linuxNote": "Use sh, Bash or Zsh in an empty directory. Move gitcd from there to a directory on your PATH.",
     "windows": "Windows",
     "windowsNote": "Start in an empty directory. Move gitcd.exe from there to a directory on your PATH."
   },

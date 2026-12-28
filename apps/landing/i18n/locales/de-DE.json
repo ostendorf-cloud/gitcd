@@ -36,9 +36,9 @@
     "archives": "Wie du die signierten Prüfsummen prüfst, steht in der {link}.",
     "archivesLink": "Installationsanleitung",
     "macos": "macOS",
-    "macosNote": "Starte in einem leeren Ordner. Verschiebe danach gitcd von dort in einen Ordner in deinem PATH.",
+    "macosNote": "Öffne sh, Bash oder Zsh in einem leeren Ordner. Verschiebe danach gitcd von dort in einen Ordner in deinem PATH.",
     "linux": "Linux",
-    "linuxNote": "Starte in einem leeren Ordner. Verschiebe danach gitcd von dort in einen Ordner in deinem PATH.",
+    "linuxNote": "Öffne sh, Bash oder Zsh in einem leeren Ordner. Verschiebe danach gitcd von dort in einen Ordner in deinem PATH.",
     "windows": "Windows",
     "windowsNote": "Starte in einem leeren Ordner. Verschiebe danach gitcd.exe von dort in einen Ordner in deinem PATH."
   },

@@ -8,8 +8,6 @@ import { describe, expect, it } from 'vitest'
 import { cdCommand, cloneCommand, installWays, shells } from '../shared/content'
 import { locales } from '../shared/settings'
 
-// The content of the page: the texts in both languages and the commands, which must be the ones
-// of the README and of docs/01.getting-started/1.install.md.
 const localeDir = new URL('../i18n/locales/', import.meta.url).pathname
 const messages = (locale: string) => JSON.parse(readFileSync(join(localeDir, `${locale}.json`), 'utf8'))
 const repoFile = (name: string) => readFileSync(new URL(`../../../${name}`, import.meta.url), 'utf8')
@@ -34,7 +32,7 @@ function download(command: string, cpu: string, fail = false) {
         ${fail ? "throw 'download failed'" : ''}
       }
       function Expand-Archive($path, $DestinationPath) { Write-Output "expand $path $DestinationPath" }
-      ${command.replace('[System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture', `'${cpu}'`)}
+      ${command.replace('[System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture', `[System.Runtime.InteropServices.Architecture]::${cpu}`)}
     `
     return spawnSync('pwsh', ['-NoProfile', '-Command', script], { encoding: 'utf8' })
   }
@@ -78,7 +76,7 @@ describe('the install commands', () => {
 
   for (const way of [mac, linux, windows]) {
     it(`stops on an unsupported CPU or download error on ${way.id}`, () => {
-      const unsupported = download(way.command, 'mips')
+      const unsupported = download(way.command, way === windows ? 'X86' : 'mips')
       expect(unsupported.status).not.toBe(0)
       expect(unsupported.stdout).toBe('')
       const failed = download(way.command, way === windows ? 'X64' : 'x86_64', true)
