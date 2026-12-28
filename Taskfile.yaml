@@ -323,9 +323,10 @@ tasks:
 
   check:docs-build:
     desc: The user documentation builds as a static site and holds the page of every section
-    deps: [build:docs]
+    deps: [build:docs, install:web-browsers]
     cmds:
       - python scripts/site_build.py verify docs
+      - pnpm --filter @gitcd/landing exec playwright test --config playwright.docs.config.ts
 
   # duxt report exits 0 on a warning, so the script reads its JSON form and fails on both.
   check:docs-report:
