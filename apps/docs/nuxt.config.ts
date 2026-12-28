@@ -35,6 +35,7 @@ export default defineNuxtConfig({
   // The origin of the site: canonical links and the sitemap need it. Without the base address of
   // i18n the canonical link is relative.
   site: { url: siteUrl, name: productName },
+  ogImage: { security: { renderTimeout: 120_000 } },
   sitemap: { exclude: ['/', '/de-DE', '/de-DE/'] },
   nitro: { prerender: { routes: ['/', '/de-DE'] } },
   // The layer defaults to en-GB, the English of these pages is en-US.
