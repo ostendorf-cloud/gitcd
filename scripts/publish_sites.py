@@ -148,7 +148,11 @@ def merge(repository: str, version: str) -> str:
                 *(f"{repository}@{value}" for value in inputs),
             ]
         )
-        return digest(metadata(path.read_text(encoding="utf-8")).get("containerimage.digest"))
+        obj = metadata(path.read_text(encoding="utf-8"))
+        descriptor = obj.get("containerimage.descriptor")
+        if not isinstance(descriptor, dict):
+            raise ValueError("expected an object at containerimage.descriptor")
+        return digest(descriptor.get("digest"))
 
 
 def push_chart(version: str) -> str:
