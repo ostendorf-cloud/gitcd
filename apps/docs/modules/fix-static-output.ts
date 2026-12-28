@@ -1,7 +1,7 @@
 // Copyright 2026 Simon Ostendorf
 // SPDX-License-Identifier: Apache-2.0
 
-import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { glob, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { defineNuxtModule } from 'nuxt/kit'
 
@@ -17,6 +17,7 @@ export default defineNuxtModule({
       const publicDir = nitro.options.output.publicDir
       nitro.hooks.hook('prerender:done', async () => {
         await removeForeignSitemaps(publicDir)
+        await writeRedirects(publicDir)
       })
       // The static files of the layer are copied when the build ends, after the prerender.
       nitro.hooks.hook('compiled', async () => {
@@ -44,6 +45,39 @@ async function removeForeignSitemaps(publicDir: string): Promise<void> {
         const locale = /\/__sitemap__\/([^/<]+)\.xml/.exec(entry)?.[1]
         return locale === undefined || locales.includes(locale) ? entry : ''
       }),
+    )
+  }
+}
+
+// A static host serves each redirect as a document. Resolve section starts to the
+// first page directly so an old English link needs only one navigation.
+async function writeRedirects(publicDir: string): Promise<void> {
+  // Duxt exports a Markdown twin for each public document. Derive the
+  // compatibility paths from these files so new sections work automatically.
+  const pages = new Set<string>()
+  const starts = new Set(['/', '/de-DE'])
+  for await (const file of glob('**/*.md', { cwd: publicDir })) {
+    const path = '/' + file.replaceAll('\\', '/').slice(0, -3)
+    pages.add(path)
+    starts.add(path.slice(0, path.lastIndexOf('/')) || '/')
+  }
+  for (const route of [...pages, ...starts]) {
+    const page = join(publicDir, route, 'index.html')
+    const html = starts.has(route) ? await readFile(page, 'utf8') : ''
+    const target = /<meta http-equiv="refresh" content="0; ?url=([^"]+)"/i.exec(html)?.[1] ?? route
+    if (!/^\/[a-zA-Z0-9_/-]+$/.test(target) || !pages.has(target)) {
+      throw new Error(`Invalid docs destination for ${route}: ${target}`)
+    }
+    const fallback = `<body><a href="${target}">${target}</a></body>`
+    if (html && !html.includes('<a ')) {
+      await writeFile(page, html.replace('</html>', fallback + '</html>'))
+    }
+    if (route === '/de-DE' || route.startsWith('/de-DE/')) continue
+    const folder = join(publicDir, 'en-US', route)
+    await mkdir(folder, { recursive: true })
+    await writeFile(
+      join(folder, 'index.html'),
+      `<!doctype html><html><head><meta http-equiv="refresh" content="0; url=${target}"></head>${fallback}</html>`,
     )
   }
 }

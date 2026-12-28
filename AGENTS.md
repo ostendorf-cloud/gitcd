@@ -41,9 +41,10 @@ not repeated here.
   the same base, its `static-server.yaml` manifest and `build.env`. The footer links come from the
   settings `imprint_url` and `privacy_url`, which have no default.
 - `charts/gitcd/`: the Helm chart of both sites, checked with `check:chart-docs`. Details in `charts/AGENTS.md`.
-- `docs/`: the user documentation, Markdown in the duxt layout (`index.md`, numbered folders,
+- `docs/`: the user documentation, Markdown in the duxt layout (numbered folders,
   front matter on every page). `docs/de/` holds the German pages with the same names and numbers,
-  and a change to a page changes both languages. `docs/concepts/` stays in `docs/` and is not part
+  starting with `1.what-is-gitcd.md` and `2.install.md`. Release operations live in `02.guides/4.releases.md`.
+  A change to a page changes both languages. `docs/concepts/` stays in `docs/` and is not part
   of the built docs.
 - `apps/docs/`: the duxt app that builds `docs/` to a static export for
   `docs.gitcd.dev`, a member of the pnpm workspace, shipped as the image
@@ -200,7 +201,7 @@ task image:docs      # the docs image as gitcd-docs:local, needs a container eng
 - The `winget` entry of `.goreleaser.yaml` only renders the manifest (`skip_upload: true`). Its
   `repository` block is required by goreleaser and never contacted. The `winget-test` and
   `winget-submit` jobs of `release.yaml` test and submit it, the only token for
-  `microsoft/winget-pkgs` sits in the environment `winget-submission` (`docs/01.getting-started/1.install.md`,
+  `microsoft/winget-pkgs` sits in the environment `winget-submission` (`docs/02.guides/4.releases.md`,
   ADR 0007). The release verifies the generated files against skeletons stored in
   `scripts/check-winget-manifest.sh`, with the tag and the checksums file of its own run, before
   it attaches anything. `task check:winget` runs that check on a snapshot build, so a change to

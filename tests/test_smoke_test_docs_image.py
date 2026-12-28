@@ -39,6 +39,28 @@ def good_site() -> dict[str, Response]:
     site["/__sitemap__/de-DE.xml"] = Response(200, german)
     site["/llms.txt"] = Response(200)
     site["/favicon.svg"] = Response(200)
+    for path in smoke.FOOTER_PAGES:
+        german = path.startswith("/de-DE/")
+        label = "Doku" if german else "Docs"
+        section = "Erste Schritte" if german else "Getting started"
+        intro = ("/de-DE" if german else "") + smoke.INTRO
+        site[path] = Response(
+            200,
+            site[path].body + f'<header><img src="/wordmark.svg"><a aria-label="GitHub"></a>'
+            f'<a href="{intro}">{label}</a></header><nav data-duxt-sidebar></nav>'
+            f'<nav data-slot="breadcrumb">{section}</nav><footer><span>dev</span></footer>',
+            site[path].headers,
+        )
+    for path in ("/", "/de-DE/", "/en-US/", "/en-US/getting-started/install"):
+        target = smoke.DOC_REDIRECTS[path]
+        site[path] = Response(
+            200, f'<meta http-equiv="refresh" content="0; url={target}"><a href="{target}">Go</a>'
+        )
+        language = "de-DE" if target.startswith("/de-DE/") else "en-US"
+        heading = "Was ist GitCD?" if language == "de-DE" else "What is GitCD?"
+        if target == smoke.INSTALL:
+            heading = "Install"
+        site[target] = Response(200, f'<html lang="{language}"><h1>{heading}</h1></html>')
     return site
 
 
@@ -56,6 +78,16 @@ class Assertions(unittest.TestCase):
     def test_a_correct_image_passes(self) -> None:
         self.assertEqual(smoke.check(fetch_from(good_site())), [])
 
+    def test_release_links(self) -> None:
+        site = good_site()
+        self.assertTrue(smoke.check_navigation(fetch_from(site), "1.2.3"))
+        for path in smoke.FOOTER_PAGES:
+            link = (
+                '<a href="https://github.com/ostendorf-cloud/gitcd/releases/tag/v1.2.3">v1.2.3</a>'
+            )
+            site[path] = Response(200, site[path].body.replace("<span>dev</span>", link))
+        self.assertEqual(smoke.check_navigation(fetch_from(site), "1.2.3"), [])
+
     def test_each_assertion_fails_on_its_defect(self) -> None:
         def page(body: str, status: int = 200) -> Response:
             return Response(status, body, {"content-security-policy": POLICY})
@@ -64,26 +96,43 @@ class Assertions(unittest.TestCase):
             return Response(200, "<h1>x</h1>", {"content-security-policy": value})
 
         cases = (
+            (
+                "wrong redirect",
+                "/en-US/",
+                page('<meta http-equiv="refresh" content="0; url=/">'),
+                "expected refresh",
+            ),
+            ("missing link", "/de-DE/", page(""), "expected fallback"),
+            ("absent target", smoke.INSTALL, Response(404), "expected en-US"),
+            (
+                "wrong language",
+                smoke.INTRO,
+                page('<html lang="de-DE"><h1>What is GitCD?</h1>'),
+                "expected en-US",
+            ),
+            ("missing brand", smoke.HOME, page(""), "missing wordmark"),
+            ("missing breadcrumb", smoke.HOME, page(""), "missing breadcrumb"),
+            ("missing version", smoke.HOME, page(""), "missing development version"),
             ("page status", "/guides/examples/", page("<h1>", 500), "want status 200"),
             ("empty shell", "/reference/commands/", page(""), "holds no <h1"),
-            ("placeholder", "/", page("<h1>__ss_origin__"), "holds a placeholder"),
-            ("landing page", "/", page("<h1></h1><iframe></iframe>"), "holds an <iframe"),
+            ("placeholder", smoke.HOME, page("<h1>__ss_origin__"), "holds a placeholder"),
+            ("landing page", smoke.INTRO, page("<h1></h1><iframe></iframe>"), "holds an <iframe"),
             (
                 "relative canonical",
                 "/getting-started/install/",
                 page('<h1><link rel="canonical" href="/getting-started/install">'),
                 "no canonical link",
             ),
-            ("no wasm", "/", policy("script-src 'self'"), "lacks wasm-unsafe-eval"),
+            ("no wasm", smoke.HOME, policy("script-src 'self'"), "lacks wasm-unsafe-eval"),
             (
                 "inline script",
-                "/",
+                smoke.HOME,
                 policy("script-src 'wasm-unsafe-eval' 'unsafe-inline'"),
                 "allows unsafe-inline in script-src",
             ),
             (
                 "style of another page not allowed",
-                "/",
+                smoke.HOME,
                 policy("script-src 'wasm-unsafe-eval'; style-src 'self'"),
                 f"style-src lacks {STYLE_HASH}",
             ),

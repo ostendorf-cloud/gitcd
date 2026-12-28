@@ -18,9 +18,11 @@ describe('the text on the local storage', () => {
   })
 })
 
-it('uses identical light and dark tokens on both sites', () => {
-  const tokens = (file: string) => readFileSync(file, 'utf8').match(/(?:\.dark|:root) \{[^}]+\}/g)
+it('shares the light and dark brand accents while docs inherit neutral surfaces', () => {
+  const tokens = (file: string) => readFileSync(file, 'utf8')
+    .match(/--(?:sidebar-)?(?:primary(?:-foreground)?|ring): [^;]+;/g)
   const landing = tokens('app/assets/css/site.css')
-  expect(landing).toHaveLength(2)
+  expect(landing).toHaveLength(12)
   expect(tokens('../docs/app/assets/css/brand.css')).toEqual(landing)
+  expect(readFileSync('../docs/app/assets/css/brand.css', 'utf8')).not.toMatch(/--(?:background|card|sidebar):/)
 })
