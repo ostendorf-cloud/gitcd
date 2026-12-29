@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:go-fmt
 
   vet:
@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - name: Cache Go modules and build output
         # Module cache avoids re-downloading dependencies, build cache keeps
         # a recompile fast instead of starting cold.
@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - name: Cache Go modules, build output and golangci-lint
         # Caches the same module and build directories as the other Go
         # jobs, plus golangci-lint's own analysis cache.
@@ -89,7 +89,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:markdown-lint
 
   yamllint:
@@ -97,7 +97,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:yaml-lint
 
   actionlint:
@@ -105,7 +105,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:actions-lint
 
   goreleaser:
@@ -113,7 +113,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:goreleaser
 
   shellcheck:
@@ -121,7 +121,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:shell-lint
 
   # The job name is what the ruleset `main` requires. It runs the same Task target as local use.
@@ -138,7 +138,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:license-headers
 
   # addlicense only proves a header exists. This compares the SPDX identifier
@@ -148,7 +148,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:license-spdx
 
   # Validates renovate.json with Renovate's own validator. The job name is what the ruleset
@@ -162,7 +162,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: npx --yes --package renovate@45.44.5 renovate-config-validator --strict renovate.json
 
   gitleaks:
@@ -172,7 +172,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:secrets
 
   # The Go tests run on every system the README names as supported. The
@@ -188,7 +188,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       # The cache directories differ per system: ~/.cache/go-build on Linux,
       # ~/Library/Caches/go-build on macOS, %LocalAppData%\go-build on
       # Windows. Go itself knows them, so ask it instead of hardcoding.
@@ -225,7 +225,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - name: Cache Go modules and build output
         # check:pwsh is a go test run too, scoped to one test name, and
         # needs the same module and build cache as the other Go jobs.
@@ -251,7 +251,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:shell-test
 
   # Renders the Homebrew formula from a snapshot build and checks its URLs
@@ -264,7 +264,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:formula
 
   # Runs the tap's own audit, brew audit --strict and brew style, on the
@@ -286,7 +286,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:formula-audit
 
   # Renders the winget manifest from a snapshot build and checks it against
@@ -299,7 +299,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:winget
 
   build:
@@ -307,7 +307,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - name: Cache Go modules and build output
         # Module cache avoids re-downloading dependencies, build cache keeps
         # a recompile fast instead of starting cold.
@@ -335,7 +335,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:landing-lint
 
   site-typecheck:
@@ -343,7 +343,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:landing-typecheck
 
   site-test:
@@ -351,7 +351,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:landing-test
 
   site-i18n:
@@ -359,7 +359,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:landing-i18n
 
   docs-build:
@@ -367,7 +367,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:docs-build
 
   docs-report:
@@ -375,7 +375,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:docs-report
 
   site-build:
@@ -383,7 +383,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:landing-build
 
   site-e2e:
@@ -391,7 +391,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:landing-e2e
 
   hadolint:
@@ -399,7 +399,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:dockerfile-lint
 
   helm-lint:
@@ -407,7 +407,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:chart-lint
 
   chart-docs:
@@ -415,7 +415,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:chart-docs
 
   kubeconform:
@@ -423,7 +423,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:chart-kubeconform
 
   helm-unittest:
@@ -431,7 +431,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:chart-unittest
 
   # The site image, built natively on both platforms and smoke tested right
@@ -463,7 +463,7 @@ jobs:
           push: false
           load: true
           tags: gitcd-landing:smoke
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
         with:
           install_args: node pnpm task
       - run: task install:web-browsers
@@ -487,7 +487,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
         with:
           install_args: python
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
@@ -515,7 +515,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:chart-install
 
   # GitHub reports every commit of the pull request as verified. The job asks the API, so it
@@ -530,7 +530,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:commit-signatures
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -546,7 +546,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:commit-signoff
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -562,7 +562,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:commit-subjects
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -575,7 +575,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:scripts-lint
 
   scripts-test:
@@ -585,7 +585,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:scripts-test
 
   spelling:
@@ -595,7 +595,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:spelling
 
   wording:
@@ -605,5 +605,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
       - run: task check:wording
