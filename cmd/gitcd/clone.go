@@ -94,7 +94,7 @@ func runClone(args []string, stdout, stderr io.Writer) int {
 	cloneURL := input
 	if remote.IsShorthand(input) {
 		protocol := cfg.Hosts[strings.ToLower(r.Host)].Protocol
-		cloneURL, err = r.URL(protocol)
+		cloneURL, err = r.ShorthandURL(input, protocol)
 		if err != nil {
 			fmt.Fprintf(stderr, "gitcd clone: %v\n", err)
 			return 1

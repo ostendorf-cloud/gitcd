@@ -376,3 +376,23 @@ func TestRunClone_RequiresExactlyOneArgument(t *testing.T) {
 		t.Fatalf("clone with no argument = %d, want 2", code)
 	}
 }
+
+func TestRunClone_SSHShorthandAlias(t *testing.T) {
+	home := setupEnv(t)
+	writeFile(t, filepath.Join(home, ".gitcd.yaml"), "hosts:\n  github.com:\n    protocol: ssh\n    aliases: [github-work]\n")
+	source := filepath.Join(home, "upstream")
+	initRepository(t, source)
+	const alias = "git@github-work:acme/widget.git"
+	runGit(t, home, "config", "--global", "url."+testenv.FileURL(source)+".insteadOf", alias)
+	runGit(t, home, "config", "--global", "url."+testenv.FileURL(filepath.Join(home, "missing"))+".insteadOf", "git@github.com:acme/widget.git")
+	dest := filepath.Join(home, "Code", "github.com", "acme", "widget")
+	for _, input := range []string{"github-work/acme/widget", "https://github.com/acme/widget.git", alias} {
+		var out, diag bytes.Buffer
+		if code := run([]string{"clone", input}, &out, &diag); code != 0 || out.String() != dest+"\n" {
+			t.Fatalf("clone %s = %d, %q, %q", input, code, out.String(), diag.String())
+		}
+		if got := runGitOutput(t, dest, "config", "--local", "--get", "remote.origin.url"); got != alias {
+			t.Fatalf("origin = %q, want %q", got, alias)
+		}
+	}
+}

@@ -107,7 +107,7 @@ func Parse(input string, aliases map[string]string) (Remote, error) {
 // clone" cannot fetch it directly, since it names no protocol and, for an
 // SSH host reached through an alias, no identity either: a caller that
 // needs to clone a shorthand input must build a URL from the parsed Remote
-// instead, with Remote.URL.
+// instead, with Remote.ShorthandURL.
 func IsShorthand(input string) bool {
 	if strings.Contains(input, "://") {
 		return false
@@ -115,6 +115,18 @@ func IsShorthand(input string) bool {
 	colon := strings.Index(input, ":")
 	slash := strings.Index(input, "/")
 	return colon == -1 || (slash != -1 && colon >= slash)
+}
+
+// ShorthandURL renders a parsed shorthand for cloning. SSH chooses its key
+// by the supplied host name. Azure always uses its dedicated SSH endpoint.
+func (r Remote) ShorthandURL(input, protocol string) (string, error) {
+	if protocol == "ssh" && r.Project == "" {
+		host, _, _ := strings.Cut(strings.TrimSpace(input), "/")
+		if !strings.EqualFold(host, r.Host) {
+			r.Host = host
+		}
+	}
+	return r.URL(protocol)
 }
 
 // URL renders r back into a URL "git clone" can fetch, for protocol "ssh"
