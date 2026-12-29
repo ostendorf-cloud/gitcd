@@ -255,3 +255,34 @@ func TestIsTerminalFile_APipeIsNotATerminal(t *testing.T) {
 		t.Fatal("isTerminalFile(pipe) = true, want false")
 	}
 }
+
+func TestRunCd_SymlinkRoot(t *testing.T) {
+	root := symlinkRoot(t)
+	var out, diag bytes.Buffer
+	if code := run([]string{"cd", "widget-feature"}, &out, &diag); code != 0 || out.String() != filepath.Join(root, "widget-feature")+"\n" || diag.Len() != 0 {
+		t.Fatalf("cd = %d, %q, %q", code, out.String(), diag.String())
+	}
+}
+
+func TestRunCd_MissingWorktree(t *testing.T) {
+	for _, state := range []string{"prunable", "locked"} {
+		t.Run(state, func(t *testing.T) {
+			home := setupEnv(t)
+			main := filepath.Join(home, "Code", "widget")
+			initRepository(t, main)
+			addRemote(t, main, "https://github.com/acme/widget.git")
+			linked := filepath.Join(main, "feature")
+			runGit(t, main, "worktree", "add", linked)
+			if state == "locked" {
+				runGit(t, main, "worktree", "lock", linked)
+			}
+			if err := os.Rename(linked, filepath.Join(home, "moved")); err != nil {
+				t.Fatal(err)
+			}
+			var out, diag bytes.Buffer
+			if code := run([]string{"cd", "feature"}, &out, &diag); code != 1 || out.Len() != 0 || !strings.Contains(diag.String(), "no repository matches") {
+				t.Fatalf("cd = %d, %q, %q", code, out.String(), diag.String())
+			}
+		})
+	}
+}

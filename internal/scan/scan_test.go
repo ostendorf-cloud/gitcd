@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -447,6 +448,48 @@ func TestWalk_WithOutsideWorktreesReportsOnlyTheWorktreeDirectorysWorktrees(t *t
 				if want := r.Repo.Path != f.main; r.Repo.IsWorktree != want {
 					t.Fatalf("Walk() result for %s has IsWorktree = %v, want %v", r.Repo.Path, r.Repo.IsWorktree, want)
 				}
+			}
+		})
+	}
+}
+
+func TestWalk_WorktreeDiscovery(t *testing.T) {
+	for _, state := range []string{"symlink", "prunable", "locked"} {
+		t.Run(state, func(t *testing.T) {
+			home := setupGitEnv(t)
+			root := filepath.Join(home, "Code")
+			if state == "symlink" {
+				if runtime.GOOS == "windows" {
+					t.Skip("creating symlinks requires privileges on Windows")
+				}
+				target := filepath.Join(home, "actual")
+				if err := os.Mkdir(target, 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(target, root); err != nil {
+					t.Fatal(err)
+				}
+			}
+			main := filepath.Join(root, "widget")
+			initRepository(t, main, "https://github.com/acme/widget.git")
+			linked := filepath.Join(main, "feature")
+			runGit(t, main, "worktree", "add", linked)
+			want := []string{main, linked}
+			if state != "symlink" {
+				if state == "locked" {
+					runGit(t, main, "worktree", "lock", linked)
+				}
+				if err := os.Rename(linked, filepath.Join(home, "moved")); err != nil {
+					t.Fatal(err)
+				}
+				want = []string{main}
+			}
+			results, err := scan.Walk(t.Context(), root, config.Config{}, filepath.Join(home, ".config", "gitcd"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := paths(results); !equalPaths(got, want) {
+				t.Fatalf("paths = %v, want %v", got, want)
 			}
 		})
 	}
