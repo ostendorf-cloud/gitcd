@@ -515,11 +515,15 @@ func TestZsh_Startup(t *testing.T) {
 			if err := os.WriteFile(snippet, []byte(shell.Zsh()), 0o600); err != nil {
 				t.Fatal(err)
 			}
+			if err := os.WriteFile(filepath.Join(home, "gitcd"), []byte("#!/bin/sh\nprintf '%s\\n' \"$HOME\"\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", home+string(os.PathListSeparator)+os.Getenv("PATH"))
 			script := tc.setup + `source "$1" || exit 1
 ` + tc.check + `
-whence -w gitcd`
+gitcd cd widget && [[ "$PWD" == "$HOME" ]]`
 			cmd := exec.CommandContext(t.Context(), zsh, "-f", "-c", script, "zsh", snippet)
-			if out, err := cmd.CombinedOutput(); err != nil || string(out) != "gitcd: function\n" {
+			if out, err := cmd.CombinedOutput(); err != nil || len(out) != 0 {
 				t.Fatalf("startup = %v, %q", err, out)
 			}
 		})

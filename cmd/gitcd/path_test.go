@@ -118,6 +118,7 @@ func TestRunPath_ShorthandOrigin(t *testing.T) {
 		{"alias", "git@github-work:acme/widget.git", ""},
 		{"folder", "", "not a repository"},
 		{"missing", "", "read the origin"},
+		{"unreadable", "", "read the origin"},
 		{"malformed", "invalid", "cannot parse"},
 		{"different", "https://github.com/acme/other.git", "different remote"},
 	} {
@@ -131,6 +132,9 @@ func TestRunPath_ShorthandOrigin(t *testing.T) {
 				}
 			} else {
 				initRepository(t, dest)
+				if tc.name == "unreadable" {
+					writeFile(t, filepath.Join(dest, ".git", "config"), "[broken")
+				}
 				if tc.name == "missing" {
 					runGit(t, home, "config", "--global", "remote.origin.url", "https://github.com/acme/widget.git")
 				}
