@@ -81,11 +81,8 @@ func Walk(ctx context.Context, root string, cfg config.Config, managedDir string
 		return nil, fmt.Errorf("scan: stat %s: %w", root, err)
 	}
 
-	// git reports a worktree's own path resolved through any symlink,
-	// while filepath.WalkDir never resolves one in root itself: root is
-	// resolved once here purely to recognize a path git reports as lying
-	// under root, never to change a Result's own Path, which always stays
-	// expressed against root exactly as given.
+	// WalkDir does not follow a symlink at root. Walk the physical path Git
+	// reports and map both sources back to root before deduplication.
 	resolvedRoot := root
 	if resolved, err := filepath.EvalSymlinks(root); err == nil {
 		resolvedRoot = resolved
@@ -93,11 +90,11 @@ func Walk(ctx context.Context, root string, cfg config.Config, managedDir string
 
 	var results []Result
 	seen := make(map[string]bool)
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(resolvedRoot, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return fmt.Errorf("scan: walk %s: %w", path, err)
 		}
-		if !d.IsDir() {
+		if path == resolvedRoot || !d.IsDir() {
 			return nil
 		}
 		if d.Name() == ".git" {
@@ -105,7 +102,8 @@ func Walk(ctx context.Context, root string, cfg config.Config, managedDir string
 			// never itself a repository boundary one level further down.
 			return filepath.SkipDir
 		}
-		if path == root {
+		path, ok := relocateUnderRoot(path, root, resolvedRoot)
+		if !ok {
 			return nil
 		}
 		if !git.IsRepository(path) {
@@ -193,17 +191,14 @@ func inspectBoundary(ctx context.Context, path, root, resolvedRoot string, cfg c
 	}
 	for _, worktree := range worktrees {
 		candidate, ok := relocateUnderRoot(filepath.Clean(worktree.Path), root, resolvedRoot)
-		if !ok && worktreeDir != "" && !worktree.Prunable {
+		if !ok && worktreeDir != "" {
 			candidate, ok = relocateUnderDir(filepath.Clean(worktree.Path), worktreeDir, resolvedWorktreeDir)
-			if ok {
-				// Git never lists a locked worktree as prunable, even once
-				// its directory is gone, so look for the directory here.
-				if _, err := os.Stat(candidate); err != nil {
-					ok = false
-				}
-			}
 		}
-		if !ok || candidate == path || seen[candidate] {
+		if !ok || worktree.Prunable || candidate == path || seen[candidate] {
+			continue
+		}
+		// Git keeps missing locked worktrees without marking them prunable.
+		if info, err := os.Stat(candidate); err != nil || !info.IsDir() {
 			continue
 		}
 		if err := inspectBoundary(ctx, candidate, root, resolvedRoot, cfg, managedDir, o, results, seen); err != nil {

@@ -311,3 +311,23 @@ func TestRemote_WebURL(t *testing.T) {
 		})
 	}
 }
+
+func TestRemote_ShorthandURL(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, input, protocol, want string }{
+		{"ssh alias", "github-work/acme/widget", "ssh", "git@github-work:acme/widget.git"},
+		{"https alias", "github-work/acme/widget", "https", "https://github.com/acme/widget.git"},
+		{"azure ssh", "azure-work/acme/project/widget", "ssh", "git@ssh.dev.azure.com:v3/acme/project/widget"},
+		{"azure https", "azure-work/acme/project/widget", "https", "https://dev.azure.com/acme/project/_git/widget"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, err := remote.Parse(tc.input, map[string]string{"github-work": "github.com", "azure-work": "dev.azure.com"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, err := r.ShorthandURL(tc.input, tc.protocol); err != nil || got != tc.want {
+				t.Fatalf("ShorthandURL = %q, %v, want %q", got, err, tc.want)
+			}
+		})
+	}
+}

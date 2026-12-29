@@ -6,7 +6,9 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -158,5 +160,43 @@ func TestRunList_NoArgumentsAccepted(t *testing.T) {
 
 	if code != 2 {
 		t.Fatalf("list extra = %d, want 2", code)
+	}
+}
+
+func symlinkRoot(t *testing.T) string {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("creating symlinks requires privileges on Windows")
+	}
+	home := setupEnv(t)
+	target := filepath.Join(home, "actual")
+	if err := os.Mkdir(target, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Join(home, "Code")
+	if err := os.Symlink(target, root); err != nil {
+		t.Fatal(err)
+	}
+	main := filepath.Join(root, "widget")
+	initRepository(t, main)
+	addRemote(t, main, "https://github.com/acme/widget.git")
+	runGit(t, main, "worktree", "add", filepath.Join(root, "widget-feature"))
+	return root
+}
+
+func TestRunList_SymlinkRoot(t *testing.T) {
+	root := symlinkRoot(t)
+	main := filepath.Join(root, "widget")
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"list"}, main + "\n"},
+		{[]string{"list", "--worktrees"}, main + "\n" + filepath.Join(root, "widget-feature") + "\n"},
+	} {
+		var out, diag bytes.Buffer
+		if code := run(tc.args, &out, &diag); code != 0 || out.String() != tc.want || diag.Len() != 0 {
+			t.Fatalf("%v = %d, %q, %q", tc.args, code, out.String(), diag.String())
+		}
 	}
 }

@@ -16,10 +16,8 @@ const (
 	skippedDetail  = "skipped a repository scan could not inspect"
 )
 
-// skippedTree builds a root with one inspectable repository and three a
-// scan cannot inspect: a checkout with no origin remote, a directory whose
-// .git file points nowhere, and a linked worktree whose directory is gone.
-// It returns the root and the three skipped paths.
+// skippedTree returns the two uninspectable checkouts. The missing
+// worktree stays registered but must not count as a skipped checkout.
 func skippedTree(t *testing.T, home string) (root string, skipped []string) {
 	t.Helper()
 	root = filepath.Join(home, "Code")
@@ -40,7 +38,7 @@ func skippedTree(t *testing.T, home string) (root string, skipped []string) {
 	broken := filepath.Join(root, "store", "tmp-1a2b")
 	writeFile(t, filepath.Join(broken, ".git"), "gitdir: "+filepath.Join(home, "missing", "gitdir")+"\n")
 
-	return root, []string{stale, noOrigin, broken}
+	return root, []string{broken, noOrigin}
 }
 
 func logLines(stderr string) []string {
@@ -81,7 +79,7 @@ func TestRunScan_ReportsSkippedRepositoriesOnce(t *testing.T) {
 			}
 			if tt.wantSummary {
 				if !strings.Contains(lines[0], "level=WARN") || !strings.Contains(lines[0], skippedSummary) ||
-					!strings.Contains(lines[0], "count=3") || !strings.Contains(lines[0], "--verbose") {
+					!strings.Contains(lines[0], "count=2") || !strings.Contains(lines[0], "--verbose") {
 					t.Errorf("%v summary = %q, want a warning with the count and a pointer to --verbose", tt.args, lines[0])
 				}
 				if strings.Contains(lines[0], "error=") {
@@ -155,7 +153,7 @@ func TestRunDoctor_FixReportsSkippedRepositoriesOnce(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			home := setupEnv(t)
-			root, _ := skippedTree(t, home)
+			root, skipped := skippedTree(t, home)
 			writeFile(t, filepath.Join(home, ".gitcd.yaml"), "root: "+root+`
 profiles:
   work:
@@ -180,7 +178,7 @@ rules:
 			}
 			wantDetails := 0
 			if verbose {
-				wantDetails = 3
+				wantDetails = len(skipped)
 			}
 			if got := strings.Count(stderr.String(), skippedDetail); got != wantDetails {
 				t.Errorf("doctor --fix logged %d detail lines, want %d, stderr: %s", got, wantDetails, stderr.String())

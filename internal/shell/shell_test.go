@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/ostendorf-cloud/gitcd/internal/shell"
+	"github.com/ostendorf-cloud/gitcd/internal/testenv"
 )
 
 func TestInit(t *testing.T) {
@@ -495,5 +496,36 @@ func TestInit_UnsupportedShellNamesEverySupportedShell(t *testing.T) {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("Init(\"cmd\") error %q does not name %q", err, want)
 		}
+	}
+}
+
+func TestZsh_Startup(t *testing.T) {
+	zsh, err := exec.LookPath("zsh")
+	if err != nil {
+		t.Skip("zsh is not installed")
+	}
+	for _, tc := range []struct{ name, setup, check string }{
+		{"clean", "", ""},
+		{"completion", "autoload -Uz compinit && compinit -D || exit 1\n", `[[ ${_comps[gitcd]} == _gitcd ]] || exit 1`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			home := t.TempDir()
+			testenv.SetHome(t, home)
+			snippet := filepath.Join(home, "init.zsh")
+			if err := os.WriteFile(snippet, []byte(shell.Zsh()), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(home, "gitcd"), []byte("#!/bin/sh\nprintf '%s\\n' \"$HOME\"\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", home+string(os.PathListSeparator)+os.Getenv("PATH"))
+			script := tc.setup + `source "$1" || exit 1
+` + tc.check + `
+gitcd cd widget && [[ "$PWD" == "$HOME" ]]`
+			cmd := exec.CommandContext(t.Context(), zsh, "-f", "-c", script, "zsh", snippet)
+			if out, err := cmd.CombinedOutput(); err != nil || len(out) != 0 {
+				t.Fatalf("startup = %v, %q", err, out)
+			}
+		})
 	}
 }

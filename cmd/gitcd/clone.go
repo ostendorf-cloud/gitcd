@@ -77,11 +77,13 @@ func runClone(args []string, stdout, stderr io.Writer) int {
 	logger.Debug("rendered path", "path", dest)
 
 	if git.IsRepository(dest) {
-		code := existingClone(ctx, stdout, stderr, cfg, dest, input, r)
-		if code == 0 {
-			logIdentity(ctx, stderr, cfg, dest)
+		if err := verifyOrigin(ctx, cfg, dest, input, r); err != nil {
+			fmt.Fprintf(stderr, "gitcd clone: %v\n", err)
+			return 1
 		}
-		return code
+		fmt.Fprintln(stdout, dest)
+		logIdentity(ctx, stderr, cfg, dest)
+		return 0
 	}
 
 	if *dryRun {
@@ -92,7 +94,7 @@ func runClone(args []string, stdout, stderr io.Writer) int {
 	cloneURL := input
 	if remote.IsShorthand(input) {
 		protocol := cfg.Hosts[strings.ToLower(r.Host)].Protocol
-		cloneURL, err = r.URL(protocol)
+		cloneURL, err = r.ShorthandURL(input, protocol)
 		if err != nil {
 			fmt.Fprintf(stderr, "gitcd clone: %v\n", err)
 			return 1
@@ -142,35 +144,19 @@ func logIdentity(ctx context.Context, stderr io.Writer, cfg config.Config, dest 
 	fmt.Fprintf(stderr, "gitcd clone: user.signingkey: %s\n", describeIdentity(repo.SigningKey))
 }
 
-// existingClone handles "gitcd clone" for a dest that already holds a
-// repository: it reads dest's own origin remote and compares it, by its
-// parsed fields rather than its literal text, against the one just
-// requested, so an SSH and an HTTPS URL for the same repository are not
-// mistaken for a conflict.
-func existingClone(
-	ctx context.Context, stdout, stderr io.Writer, cfg config.Config, dest, input string, want remote.Remote,
-) int {
-	existingURL, err := git.RemoteURL(ctx, dest)
+// verifyOrigin compares the local origin before Git applies URL rewrites.
+// A global remote.origin.url cannot identify this checkout.
+func verifyOrigin(ctx context.Context, cfg config.Config, dest, input string, want remote.Remote) error {
+	existingURL, err := git.LocalFetchURL(ctx, dest)
 	if err != nil {
-		fmt.Fprintf(stderr, "gitcd clone: %s already exists: %v\n", dest, err)
-		return 1
+		return fmt.Errorf("%s already exists: cannot read the origin: %w", dest, err)
 	}
-
 	existing, err := remote.Parse(existingURL, cfg.AliasMap())
 	if err != nil {
-		fmt.Fprintf(
-			stderr, "gitcd clone: %s already exists with a remote gitcd cannot parse\n", dest,
-		)
-		return 1
+		return fmt.Errorf("%s already exists with a remote gitcd cannot parse", dest)
 	}
-
-	if existing == want {
-		fmt.Fprintln(stdout, dest)
-		return 0
+	if existing != want {
+		return fmt.Errorf("%s already exists with a different remote: have %s, want %s", dest, remote.RedactRemote(existingURL), remote.RedactRemote(input))
 	}
-
-	fmt.Fprintf(
-		stderr, "gitcd clone: %s already exists with a different remote: have %s, want %s\n", dest, remote.RedactRemote(existingURL), remote.RedactRemote(input),
-	)
-	return 1
+	return nil
 }
