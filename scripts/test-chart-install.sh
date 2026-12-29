@@ -75,12 +75,17 @@ wait_for_health() {
   return 1
 }
 
+# The root of the documentation is a static redirect without a heading, so its first page is checked.
 for component in landing docs; do
+  page="/"
+  if [[ $component == docs ]]; then
+    page="/getting-started/what-is-gitcd/"
+  fi
   kubectl --namespace "$namespace" port-forward "service/$release-$component" 13000:3000 \
     >"$workdir/port-forward.log" 2>&1 &
   forward_pid=$!
   wait_for_health
-  curl --fail --silent --show-error "$base_url/" >"$workdir/page"
+  curl --fail --silent --show-error "$base_url$page" >"$workdir/page"
   grep -q '<h1' "$workdir/page"
   kill "$forward_pid"
   wait "$forward_pid" || true

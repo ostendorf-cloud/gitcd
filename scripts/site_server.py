@@ -292,6 +292,7 @@ def main(argv: Sequence[str]) -> int:
     host, _, port = listen.rpartition(":")
     base = urlsplit(public_url).path.rstrip("/")
     server = ThreadingHTTPServer((host, int(port)), handler(site, base))
+    print(f"Serving site on {listen}", file=sys.stderr, flush=True)
     with contextlib.suppress(KeyboardInterrupt):
         server.serve_forever()
     return 0

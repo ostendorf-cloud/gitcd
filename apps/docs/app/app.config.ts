@@ -9,9 +9,7 @@ export default defineAppConfig({
   duxt: {
     title: productName,
     organization: { name: productName },
-    // The root of the host is docs/index.md, not the landing page of the layer.
-    deployment: 'docs',
-    logo: { src: '/favicon.svg', alt: productName },
+    logo: { src: '/wordmark.svg', srcDark: '/wordmark-dark.svg', alt: productName },
     locales: ['en-US', 'de-DE'],
     sourceOptions: { defaultLocale: 'en-US' },
     sources: [
@@ -37,6 +35,9 @@ export default defineAppConfig({
       { label: { 'en-US': 'Reference', 'de-DE': 'Referenz' }, to: '/reference', icon: 'lucide:list' },
     ],
     navigation: [
+      { label: { 'en-US': 'Docs', 'de-DE': 'Doku' }, to: '/getting-started', icon: 'lucide:book-open' },
+    ],
+    links: [
       { label: 'GitHub', to: 'https://github.com/ostendorf-cloud/gitcd', icon: 'lucide:github' },
     ],
     // No tracking: the page feedback row needs a collector, so it is off.

@@ -11,7 +11,6 @@ import { ogHeight, ogPath, ogWidth } from '../../shared/og'
 const { t, locale } = useI18n()
 const settings = useSiteSettings()
 const links = useSiteLinks()
-const docsPrefix = computed(() => locale.value === 'de-DE' ? '/de-DE' : '')
 const base = useRuntimeConfig().app.baseURL
 
 useHead(() =>
@@ -63,7 +62,7 @@ const steps = ['install', 'shell', 'clone', 'jump'] as const
               <i18n-t keypath="install.archives" tag="span">
                 <template #link>
                   <a
-                    :href="`${href}${docsPrefix}/getting-started/install`"
+                    :href="`${href}/getting-started/install`"
                     class="font-medium text-primary underline underline-offset-4"
                     >{{ t('install.archivesLink') }}</a
                   >
@@ -156,7 +155,7 @@ const steps = ['install', 'shell', 'clone', 'jump'] as const
         </h2>
         <p class="mt-4 max-w-2xl text-muted-foreground">{{ t('comparison.text') }}</p>
         <UiButton as-child variant="outline" class="mt-4">
-          <a :href="`${href}${docsPrefix}/guides/comparison`">{{ t('comparison.link') }}<ArrowRight aria-hidden="true" /></a>
+          <a :href="`${href}/guides/comparison`">{{ t('comparison.link') }}<ArrowRight aria-hidden="true" /></a>
         </UiButton>
       </div>
     </section>

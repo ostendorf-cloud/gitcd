@@ -30,6 +30,7 @@ COPY build/docs/build.env /tmp/build.env
 # The build reads no history, so an empty folder is enough.
 # The result is in apps/docs/.output/public.
 # A module that logs an error line fails the build, as the exit code does not show it.
+ARG VERSION=dev
 RUN mkdir .git; set -a; . /tmp/build.env; set +a; \
     pnpm --filter @gitcd/docs exec nuxt generate > /tmp/generate.log 2>&1; status=$?; \
     cat /tmp/generate.log; \

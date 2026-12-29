@@ -498,8 +498,11 @@ jobs:
           platforms: ${{ matrix.platform }}
           push: false
           load: true
+          build-args: VERSION=1.2.3
           tags: gitcd-docs:smoke
       - run: python scripts/smoke_test_docs_image.py gitcd-docs:smoke
+        env:
+          DOCS_EXPECTED_VERSION: 1.2.3
 
   # Installs the chart into a kind cluster with both images built in this
   # job, "helm install --wait", then runs helm test and probes both Services. kind

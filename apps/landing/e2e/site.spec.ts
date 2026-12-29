@@ -73,7 +73,7 @@ for (const locale of locales) {
     }) => {
       await page.goto(`/${locale.code}/`)
       const header = page.getByRole('banner')
-      await expect(header.getByRole('link', { name: locale.docs })).toHaveAttribute('href', 'https://docs.example.com')
+      await expect(header.getByRole('link', { name: locale.docs })).toHaveAttribute('href', `https://docs.example.com${locale.code === 'de-DE' ? '/de-DE' : ''}`)
       await expect(page.getByRole('main').getByRole('link', { name: locale.installGuide })).toHaveAttribute(
         'href',
         `https://docs.example.com${locale.code === 'de-DE' ? '/de-DE' : ''}/getting-started/install`,

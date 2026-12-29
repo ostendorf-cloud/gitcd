@@ -27,17 +27,19 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from site_build import DOC_REDIRECTS, INSTALL, INTRO, redirect_errors
+
 PUBLIC_URL = "https://docs.example.org"
 CONTAINER_PORT = 3000
 READY_TIMEOUT = 30.0
 
 PAGES = (
-    "/",
+    INTRO + "/",
     "/getting-started/install/",
     "/guides/examples/",
     "/reference/commands/",
     "/reference/configuration/",
-    "/de-DE/",
+    "/de-DE" + INTRO + "/",
     "/de-DE/getting-started/install/",
     "/de-DE/guides/examples/",
     "/de-DE/reference/commands/",
@@ -45,7 +47,13 @@ PAGES = (
 )
 
 # The pages whose footer is checked. The 404 page is a shell without a footer until its script runs.
-FOOTER_PAGES = ("/", "/getting-started/install/", "/de-DE/getting-started/install/")
+HOME = INTRO + "/"
+FOOTER_PAGES = (
+    HOME,
+    "/de-DE" + HOME,
+    "/getting-started/install/",
+    "/de-DE/getting-started/install/",
+)
 # The labels duxt gives the two links, in the languages of the site.
 LEGAL_LABELS = ("Legal notice", "Privacy policy", "Impressum", "Datenschutz")
 # One page each sitemap must list, in the order of the index.
@@ -87,12 +95,70 @@ def check_pages(fetch: Fetch) -> list[str]:
     return problems
 
 
+def fetch_page(fetch: Fetch, path: str) -> Response:
+    """The page at a path. The image answers a path without its last slash with a 301 to it."""
+    response = fetch(path)
+    if response.status == 301 and response.headers.get("location") == path + "/":
+        return fetch(path + "/")
+    return response
+
+
 def check_home(fetch: Fetch) -> list[str]:
-    """The root is the Markdown root page, not the landing page of the theme."""
-    # The landing page shows a page of the site in a frame, which the image forbids.
-    if "<iframe" in fetch("/").body:
-        return ["GET /: holds an <iframe, so it is not the root page of docs/"]
-    return []
+    """Follow static entry points exactly as a browser without scripts would."""
+    problems = []
+    for path in ("/", "/de-DE/", "/en-US/", "/en-US" + INSTALL):
+        target = DOC_REDIRECTS[path]
+        entry = fetch_page(fetch, path)
+        if entry.status != 200:
+            problems.append(f"GET {path}: want status 200, got {entry.status}")
+        problems.extend(redirect_errors(path, entry.body, target))
+        page = fetch_page(fetch, target)
+        german = target.startswith("/de-DE/")
+        language = "de-DE" if german else "en-US"
+        heading = "Was ist GitCD?" if german else "What is GitCD?"
+        if target == INSTALL:
+            heading = "Install"
+        if (
+            page.status != 200
+            or f'lang="{language}"' not in page.body
+            or not re.search(rf"<h1\b[^>]*>{re.escape(heading)}(?:<!---->)?</h1>", page.body)
+        ):
+            problems.append(f"GET {target}: expected {language} page {heading}")
+        if "<iframe" in page.body:
+            problems.append(f"GET {target}: holds an <iframe")
+    return problems
+
+
+def check_navigation(fetch: Fetch, version: str = "dev") -> list[str]:
+    problems = []
+    for path in FOOTER_PAGES:
+        body = fetch(path).body
+        german = path.startswith("/de-DE/")
+        section = "Erste Schritte" if german else "Getting started"
+        label = "Doku" if german else "Docs"
+        intro = ("/de-DE" if german else "") + INTRO
+        header = body.partition("<header")[2].partition("</header>")[0]
+        footer = body.partition("<footer")[2].partition("</footer>")[0]
+        trail = body.partition('data-slot="breadcrumb"')[2].partition("</nav>")[0]
+        if 'src="/wordmark.svg"' not in header or 'aria-label="GitHub"' not in header:
+            problems.append(f"GET {path}: missing wordmark or GitHub link")
+        if (
+            f'href="{intro}"' not in header
+            or f">{label}<" not in header
+            or "data-duxt-sidebar" not in body
+        ):
+            problems.append(f"GET {path}: missing docs navigation")
+        if section not in trail:
+            problems.append(f"GET {path}: missing breadcrumb section {section}")
+        if version == "dev":
+            if ">dev<" not in footer:
+                problems.append(f"GET {path}: missing development version")
+        elif (
+            f'href="https://github.com/ostendorf-cloud/gitcd/releases/tag/v{version}"' not in footer
+            or f">v{version}<" not in footer
+        ):
+            problems.append(f"GET {path}: missing release link for {version}")
+    return problems
 
 
 def check_canonical(fetch: Fetch) -> list[str]:
@@ -106,25 +172,27 @@ def check_canonical(fetch: Fetch) -> list[str]:
 
 def check_policy(fetch: Fetch) -> list[str]:
     """The policy allows the WebAssembly of the search and no inline code."""
-    policy = fetch("/").headers.get("content-security-policy", "")
+    policy = fetch(HOME).headers.get("content-security-policy", "")
     problems = []
     if "wasm-unsafe-eval" not in policy:
-        problems.append("GET /: the Content-Security-Policy lacks wasm-unsafe-eval")
+        problems.append(f"GET {HOME}: the Content-Security-Policy lacks wasm-unsafe-eval")
     # 'unsafe-inline' is allowed for style attributes only, never for a script or a style element.
     for directive in policy.split(";"):
         name, _, sources = directive.strip().partition(" ")
         if name != "style-src-attr" and "'unsafe-inline'" in sources.split():
-            problems.append(f"GET /: the Content-Security-Policy allows unsafe-inline in {name}")
+            problems.append(
+                f"GET {HOME}: the Content-Security-Policy allows unsafe-inline in {name}"
+            )
     return problems
 
 
 def check_styles_of_other_pages(fetch: Fetch) -> list[str]:
-    """The policy of / allows the inline styles of another page, which a navigation adds."""
+    """The introduction policy allows inline styles added by navigation to Install."""
     path = "/getting-started/install/"
     styles = re.findall(r"<style\b[^>]*>(.*?)</style>", fetch(path).body, re.DOTALL)
     if not styles:
-        return [f"GET {path}: holds no <style>, so the policy of / is not checked against one"]
-    policy = fetch("/").headers.get("content-security-policy", "")
+        return [f"GET {path}: holds no <style>, so the policy of {HOME} cannot be checked"]
+    policy = fetch(HOME).headers.get("content-security-policy", "")
     allowed: list[str] = []
     for directive in policy.split(";"):
         name, _, sources = directive.strip().partition(" ")
@@ -134,7 +202,7 @@ def check_styles_of_other_pages(fetch: Fetch) -> list[str]:
     for style in styles:
         digest = base64.b64encode(hashlib.sha256(style.encode()).digest()).decode()
         if f"'sha256-{digest}'" not in allowed:
-            problems.append(f"GET /: style-src lacks 'sha256-{digest}', a style of {path}")
+            problems.append(f"GET {HOME}: style-src lacks 'sha256-{digest}', a style of {path}")
     return problems
 
 
@@ -209,7 +277,9 @@ CHECKS = (
 
 def check(fetch: Fetch) -> list[str]:
     """Every failed assertion of the run without addresses, not only the first."""
-    return [problem for one in CHECKS for problem in one(fetch)]
+    return [problem for one in CHECKS for problem in one(fetch)] + check_navigation(
+        fetch, os.getenv("DOCS_EXPECTED_VERSION", "dev")
+    )
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
