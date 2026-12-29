@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/ostendorf-cloud/gitcd/internal/config"
+	"github.com/ostendorf-cloud/gitcd/internal/git"
 	"github.com/ostendorf-cloud/gitcd/internal/gitconfig"
 	"github.com/ostendorf-cloud/gitcd/internal/layout"
 	"github.com/ostendorf-cloud/gitcd/internal/remote"
@@ -47,7 +48,7 @@ func runPath(args []string, stdout, stderr io.Writer) int {
 	logger.Debug("loaded configuration", "root", cfg.Root)
 
 	if strings.Contains(query, "/") {
-		return pathFromShorthand(stdout, stderr, cfg, query)
+		return pathFromShorthand(ctx, stdout, stderr, cfg, query)
 	}
 
 	home, err := os.UserHomeDir()
@@ -59,8 +60,8 @@ func runPath(args []string, stdout, stderr io.Writer) int {
 }
 
 // pathFromShorthand resolves a "host/owner/repo" query by rendering the
-// path it would clone into and checking it already exists.
-func pathFromShorthand(stdout, stderr io.Writer, cfg config.Config, query string) int {
+// path it would clone into and checking the checkout’s origin.
+func pathFromShorthand(ctx context.Context, stdout, stderr io.Writer, cfg config.Config, query string) int {
 	r, err := remote.Parse(query, cfg.AliasMap())
 	if err != nil {
 		fmt.Fprintf(stderr, "gitcd path: %v\n", err)
@@ -74,6 +75,14 @@ func pathFromShorthand(stdout, stderr io.Writer, cfg config.Config, query string
 	dest := filepath.Join(cfg.Root, rel)
 	if _, err := os.Stat(dest); err != nil {
 		fmt.Fprintf(stderr, "gitcd path: %s has not been cloned yet\n", dest)
+		return 1
+	}
+	if !git.IsRepository(dest) {
+		fmt.Fprintf(stderr, "gitcd path: %s is not a repository\n", dest)
+		return 1
+	}
+	if err := verifyOrigin(ctx, cfg, dest, query, r); err != nil {
+		fmt.Fprintf(stderr, "gitcd path: %v\n", err)
 		return 1
 	}
 	fmt.Fprintln(stdout, dest)
