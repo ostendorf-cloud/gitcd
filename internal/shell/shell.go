@@ -62,7 +62,9 @@ const zshCompletion = `_gitcd() {
       ;;
   esac
 }
-compdef _gitcd gitcd
+if (( $+functions[compdef] )); then
+  compdef _gitcd gitcd
+fi
 `
 
 // fishCompletion is zshCompletion's fish equivalent: "string replace -r"
