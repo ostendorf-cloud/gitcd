@@ -87,6 +87,18 @@ func RemoteURL(ctx context.Context, path string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+// LocalFetchURL returns the first local origin URL, which Git uses for
+// fetch. Read the stored value before insteadOf rewrites, as in RemoteURL.
+func LocalFetchURL(ctx context.Context, path string) (string, error) {
+	cmd := exec.CommandContext(ctx, "git", "-C", path, "config", "--local", "--null", "--get-all", "remote.origin.url")
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("git: read local origin of %s: %w", path, err)
+	}
+	first, _, _ := bytes.Cut(out, []byte{0})
+	return string(first), nil
+}
+
 // IsRepository reports whether path holds a ".git" entry, a directory for
 // an ordinary clone or a file for a linked worktree.
 func IsRepository(path string) bool {

@@ -396,3 +396,42 @@ func TestRunClone_SSHShorthandAlias(t *testing.T) {
 		}
 	}
 }
+
+func TestFirstOriginURL(t *testing.T) {
+	const widget = "https://example.test/acme/widget.git"
+	const other = "https://user:example-password@example.test/acme/other.git"
+	for _, tc := range []struct {
+		name, first, second string
+		wantCode            int
+	}{
+		{"different first", other, widget, 1},
+		{"matching first", widget, other, 0},
+	} {
+		for _, command := range []string{"path", "clone"} {
+			t.Run(command+"/"+tc.name, func(t *testing.T) {
+				home := setupEnv(t)
+				dest := filepath.Join(home, "Code", "example.test", "acme", "widget")
+				initRepository(t, dest)
+				addRemote(t, dest, tc.first)
+				runGit(t, dest, "remote", "set-url", "--add", "origin", tc.second)
+
+				var out, diag bytes.Buffer
+				code := run([]string{command, "example.test/acme/widget"}, &out, &diag)
+				if strings.Contains(diag.String()+out.String(), "example-password") {
+					t.Fatal("output contains the origin credential")
+				}
+				if code != tc.wantCode {
+					t.Fatalf("exit %d, want %d, stderr %q", code, tc.wantCode, diag.String())
+				}
+				if code == 0 {
+					if out.String() != dest+"\n" || (command == "path" && diag.Len() != 0) {
+						t.Fatalf("stdout %q, stderr %q", out.String(), diag.String())
+					}
+				} else if out.Len() != 0 || !strings.Contains(diag.String(), "gitcd "+command+":") ||
+					!strings.Contains(diag.String(), "different remote") || !strings.Contains(diag.String(), "acme/other") {
+					t.Fatalf("expected a remote mismatch, stdout %q, stderr %q", out.String(), diag.String())
+				}
+			})
+		}
+	}
+}

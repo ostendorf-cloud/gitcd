@@ -147,7 +147,7 @@ func logIdentity(ctx context.Context, stderr io.Writer, cfg config.Config, dest 
 // verifyOrigin compares the local origin before Git applies URL rewrites.
 // A global remote.origin.url cannot identify this checkout.
 func verifyOrigin(ctx context.Context, cfg config.Config, dest, input string, want remote.Remote) error {
-	existingURL, err := git.ConfigGetLocal(ctx, dest, "remote.origin.url")
+	existingURL, err := git.LocalFetchURL(ctx, dest)
 	if err != nil {
 		return fmt.Errorf("%s already exists: cannot read the origin: %w", dest, err)
 	}
