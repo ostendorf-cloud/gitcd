@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.4.0](https://github.com/ostendorf-cloud/gitcd/compare/v0.3.1...v0.4.0) (2027-01-01)
+
+### Features
+
+- **docs:** open localized introductions with product navigation (#238)
+- **landing:** offer GitCD downloads and link the bilingual comparison (#237)
+
+### Bug Fixes
+
+- **landing:** show the dispute resolution note in the imprint (#243)
+- **deps:** update vue-router to v5.7.7 (#242)
+- validate clone destinations and restore shell navigation (#241)
+- **deps:** update minor and patch updates (#239)
+- **sites:** read the index digest from the Buildx descriptor (#235)
+
 ## [v0.3.1](https://github.com/ostendorf-cloud/gitcd/compare/v0.3.0...v0.3.1) (2026-12-27)
 
 ### Bug Fixes
