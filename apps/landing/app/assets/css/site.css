@@ -1,6 +1,8 @@
 /* Light contrast on white: text 17.63, muted text 6.72, primary 6.79, input 3.86. */
 :root {
   --radius: 0.5rem;
+  /* The system fonts instead of Inter of the library: a late web font shifts the hero. */
+  --ui-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   --background: #ffffff;
   --foreground: oklch(0.21 0.02 205);
