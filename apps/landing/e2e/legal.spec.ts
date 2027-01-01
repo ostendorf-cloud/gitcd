@@ -16,6 +16,7 @@ const blocks = {
   'en-US': ['Hosting on a rented server', 'Delivery through Cloudflare', 'Server log files'],
   'de-DE': ['Hosting auf einem gemieteten Server', 'Auslieferung über Cloudflare', 'Server-Log-Dateien'],
 }
+const disputeNote = { 'en-US': 'dispute resolution proceedings', 'de-DE': 'Streitbeilegungsverfahren' }
 /** The address of a page. The server adds a slash to the address of a folder. */
 const address = (locale: string, path: string) => new RegExp(`/${locale}${path}/?$`)
 const mail = { 'en-US': 'mail server that we operate', 'de-DE': 'Mailserver verarbeitet' }
@@ -103,6 +104,7 @@ for (const locale of locales) {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titles[locale][name])
       await expect(page.getByRole('main').getByText('Example Operator').first()).toBeVisible()
       await expect(page.getByRole('main').getByRole('link', { name: 'legal@example.com' }).first()).toBeVisible()
+      if (name === 'imprint') await expect(page.getByRole('main')).toContainText(disputeNote[locale])
       expect(await page.content()).not.toContain('__ss_')
       const result = await new AxeBuilder({ page }).analyze()
       expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])

@@ -1,4 +1,6 @@
 :root {
+  /* The system fonts instead of Inter of the library, as on the landing page. */
+  --ui-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --primary: oklch(0.463 0.079 205);
   --primary-foreground: #ffffff;
   --ring: oklch(0.463 0.079 205);
